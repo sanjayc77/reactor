@@ -2,4 +2,4 @@ include: package:lints/recommended.yaml
 
 linter:
   rules:
-    # Add specific rules here if needed
+    - prefer_const_constructors_in_immutables

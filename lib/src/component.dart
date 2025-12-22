@@ -1,5 +1,4 @@
-/// The result of a component's render method.
-typedef RenderResult = Iterable<Component>?;
+import 'package:meta/meta.dart';
 
 /// The base class for all components in the library.
 ///
@@ -19,6 +18,7 @@ typedef RenderResult = Iterable<Component>?;
 ///   }
 /// }
 /// ```
+@immutable
 abstract class Component extends Iterable<Component> {
   const Component();
 
@@ -40,3 +40,6 @@ abstract class Component extends Iterable<Component> {
   /// - `null` (Leaf or no output)
   RenderResult render();
 }
+
+/// The result of a component's render method. Can be a single component, a list of components, or null.
+typedef RenderResult = Iterable<Component>?;
