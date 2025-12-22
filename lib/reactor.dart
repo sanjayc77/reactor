@@ -3,6 +3,6 @@
 /// More dartdocs go here.
 library reactor;
 
-export 'src/reactor_base.dart';
+export 'src/component.dart';
 
 // TODO: Export any libraries intended for clients of this package.
