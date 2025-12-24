@@ -9,21 +9,29 @@ import 'package:meta/meta.dart';
 /// Example:
 /// ```dart
 /// class MyComponent extends Component {
-///   final String name;
-///   const MyComponent(this.name);
+///   const MyComponent([
+///     Map<Symbol, Object>? props,
+///     List<Component> children = const [],
+///   ]) : super(props, children);
+///
+///   String get name => props![#name] as String;
 ///
 ///   @override
 ///   render() {
-///     return Text("Hello, $name");
+///     return [Text("Hello, $name")];
 ///   }
+/// }
+///
+/// void main() {
+///   render(const MyComponent({#name: 'World'}));
 /// }
 /// ```
 @immutable
-abstract class Component extends Iterable<Component> {
-  const Component();
+abstract class Component {
+  final Map<Symbol, Object>? props;
+  final List<Component> children;
 
-  @override
-  Iterator<Component> get iterator => [this].iterator;
+  const Component([this.props, this.children = const []]);
 
   @override
   String toString() => '$runtimeType';
@@ -37,9 +45,6 @@ abstract class Component extends Iterable<Component> {
   /// Returns:
   /// - [Component] (Single child)
   /// - `List<Component>` (Multiple children)
-  /// - `null` (Leaf or no output)
-  RenderResult render();
+  /// - [] (Leaf or no output)
+  List<Component> render() => children;
 }
-
-/// The result of a component's render method. Can be a single component, a list of components, or null.
-typedef RenderResult = Iterable<Component>?;
