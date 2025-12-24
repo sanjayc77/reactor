@@ -8,14 +8,17 @@ import 'package:reactor/reactor.dart';
 /// Example:
 /// ```dart
 /// class MyApp extends Component {
+///   const MyApp();
+///
 ///   @override
-///   render() {
-///     return Text('Hello World');
+///   Element render() {
+///     // Returns an Element describing this component's output
+///     return Element(null, [Text('Hello World')], 'MyApp');
 ///   }
 /// }
 ///
 /// void main() {
-///   render(MyApp());
+///   render(const MyApp());
 /// }
 /// ```
 void render(Component rootComponent) {}

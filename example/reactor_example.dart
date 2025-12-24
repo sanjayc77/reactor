@@ -5,8 +5,8 @@ class App extends Component {
   const App(this.child);
 
   @override
-  RenderResult render() {
-    return child;
+  Element render() {
+    return Element({#child: child}, [child], 'App');
   }
 }
 
@@ -15,8 +15,8 @@ class Text extends Component {
   const Text(this.text);
 
   @override
-  RenderResult render() {
-    return null;
+  Element render() {
+    return Element({#text: text}, [], 'Text');
   }
 
   @override

@@ -1,69 +1,93 @@
 import 'package:reactor/reactor.dart';
 import 'package:test/test.dart';
 
-class OneChild extends Component {
-  const OneChild([
-    Map<Symbol, Object>? props,
-    List<Component> children = const [],
-  ]) : super(props, children);
+class OneChild implements Component {
+  final int id;
+  final Component child;
 
-  int get id => props![#id] as int;
-  Component get child => children.single;
+  const OneChild({
+    required this.id,
+    required this.child,
+  });
+
+  @override
+  Element render() => Element({#id: id}, [child], 'OneChild');
 }
 
-class MultipleChildren extends Component {
-  const MultipleChildren([
-    Map<Symbol, Object>? props,
-    List<Component> children = const [],
-  ]) : super(props, children);
+class MultipleChildren implements Component {
+  final int id;
+  final String name;
+  final List<Component> children;
 
-  int get id => props![#id] as int;
-  String get name => props![#name] as String;
+  const MultipleChildren({
+    required this.id,
+    required this.name,
+    required this.children,
+  });
+
+  @override
+  Element render() => Element(
+        {#id: id, #name: name},
+        children,
+        'MultipleChildren',
+      );
 }
 
-class Leaf extends Component {
+class Leaf implements Component {
   const Leaf();
+
+  @override
+  Element render() => const Element.empty('Leaf');
 }
 
 void main() {
   group('Component Render Logic', () {
-    test('Leaf returns null', () {
-      expect(const Leaf().render(), []);
+    test('Leaf has no children', () {
+      final result = const Leaf().render();
+      expect(result, isA<Element>());
+      expect(result.children, isEmpty);
     });
 
-    test('OneChild returns a Component', () {
-      final result = const OneChild({#id: 1}, [Leaf()]).render();
-      expect(result, isA<List<Component>>());
-      expect(result, hasLength(1));
-      expect(result[0], isA<Component>());
+    test('OneChild returns an Element with one child Component', () {
+      final result = OneChild(id: 1, child: Leaf()).render();
+      expect(result, isA<Element>());
+      expect(result.children, hasLength(1));
+      expect(result.children.first, isA<Component>());
+      expect(result.children.first, isA<Leaf>());
     });
 
-    test('MultipleChildren returns a List of Components', () {
+    test('MultipleChildren returns an Element with child Components', () {
       final result = const MultipleChildren(
-        {#id: 1, #name: 'test'},
-        [
+        id: 1,
+        name: 'test',
+        children: [
           Leaf(),
-          OneChild({#id: 2}, [Leaf()]),
+          OneChild(id: 2, child: Leaf()),
           Leaf(),
         ],
       ).render();
-      expect(result, isA<List>());
-      final list = result as List;
-      expect(list.length, 3);
-      expect(list[0], isA<Component>());
+      expect(result, isA<Element>());
+      expect(result.children, hasLength(3));
+      // Verify children are Components (lazy), not Elements (eagerly rendered)
+      expect(result.children.first, isA<Leaf>());
+      expect(result.children[1], isA<OneChild>());
+      expect(result.children.last, isA<Leaf>());
     });
 
     test('Components can be const constructed', () {
       const leaf = Leaf();
-      const one = OneChild({#id: 1}, [leaf]);
-      const multiple =
-          MultipleChildren({#id: 1, #name: 'const test'}, [leaf, one]);
+      const one = OneChild(id: 1, child: leaf);
+      const multiple = MultipleChildren(
+        id: 1,
+        name: 'const test',
+        children: [leaf, one],
+      );
 
-      expect(one.props, equals({#id: 1}));
-      // Note: OneChild implementation logic might generally expect .single,
-      // but here we just check if data flows through.
-      expect(one.children, equals([leaf]));
-      expect(multiple.children, equals([leaf, one]));
+      final result = multiple.render();
+      expect(result.props, equals({#id: 1, #name: 'const test'}));
+      expect(result.children, hasLength(2));
+      expect(result.children[0], isA<Leaf>());
+      expect(result.children[1], isA<OneChild>());
     });
   });
 }

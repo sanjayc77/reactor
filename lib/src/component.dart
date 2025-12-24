@@ -1,50 +1,53 @@
 import 'package:meta/meta.dart';
 
-/// The base class for all components in the library.
+/// A node in the rendered UI tree.
 ///
-/// Components are the building blocks of the UI. They describe what the UI should look like.
+/// This class holds the resolved properties and children for a part of the UI.
+/// It is typically produced by invoking [Component.render].
 ///
-/// Subclasses must implement the [render] method to return the component's output.
+/// It should be treated as an immutable data structure used by the reconciler.
+@immutable
+class Element {
+  final Map<Symbol, Object>? props;
+  final List<Component> children;
+  final String displayName;
+
+  const Element(
+      [this.props, this.children = const [], this.displayName = 'Element']);
+
+  const Element.empty([this.displayName = 'Element'])
+      : props = null,
+        children = const [];
+
+  @override
+  String toString() => '$displayName(props: $props, children: $children)';
+}
+
+/// The base class for defining UI elements.
+///
+/// Components are configurations that describe how to produce an [Element] tree.
+///
+/// Subclasses must implement [render] to return an [Element] that represents
+/// the component's structure.
 ///
 /// Example:
 /// ```dart
 /// class MyComponent extends Component {
-///   const MyComponent([
-///     Map<Symbol, Object>? props,
-///     List<Component> children = const [],
-///   ]) : super(props, children);
-///
-///   String get name => props![#name] as String;
+///   final String name;
+///   const MyComponent(this.name);
 ///
 ///   @override
-///   render() {
-///     return [Text("Hello, $name")];
+///   Element render() {
+///     return Element(
+///       {#name: name},
+///       [],
+///       'MyComponent',
+///     );
 ///   }
 /// }
-///
-/// void main() {
-///   render(const MyComponent({#name: 'World'}));
-/// }
 /// ```
-@immutable
 abstract class Component {
-  final Map<Symbol, Object>? props;
-  final List<Component> children;
+  const Component();
 
-  const Component([this.props, this.children = const []]);
-
-  @override
-  String toString() => '$runtimeType';
-
-  /// Describes the part of the UI represented by this component.
-  ///
-  /// The [render] method should be pure, meaning it should not modify component state,
-  /// return the same result each time it's invoked, and not directly interact with the host.
-  /// To perform side effects, use `useEffect`.
-  ///
-  /// Returns:
-  /// - [Component] (Single child)
-  /// - `List<Component>` (Multiple children)
-  /// - [] (Leaf or no output)
-  List<Component> render() => children;
+  Element render();
 }
