@@ -5,7 +5,7 @@ class App extends Component {
   const App(this.child);
 
   @override
-  Component render() {
+  Iterable<Component>? render() {
     return child;
   }
 }
@@ -15,8 +15,8 @@ class Text extends Component {
   const Text(this.text);
 
   @override
-  Component render() {
-    return Component.empty;
+  Iterable<Component>? render() {
+    return null;
   }
 
   @override

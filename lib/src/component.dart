@@ -8,7 +8,7 @@ import 'package:meta/meta.dart';
 /// Subclasses must implement [render] to return another [Component] that represents
 /// the component's structure/children.
 ///
-/// For leaf nodes (that do not have children/structure), render should return [Component.empty()].
+/// For leaf nodes (that do not have children/structure), render should return [null].
 ///
 /// Example:
 /// ```dart
@@ -17,32 +17,27 @@ import 'package:meta/meta.dart';
 ///   const MyComponent(this.name);
 ///
 ///   @override
-///   Component render() {
+///   Iterable<Component>? render() {
 ///     // Composition
 ///     return AnotherComponent();
 ///   }
 /// }
 /// ```
 @immutable
-abstract class Component {
+abstract class Component extends Iterable<Component> {
   const Component();
 
-  /// A special empty component used for leaf nodes.
-  static const empty = _EmptyComponent();
+  @override
+  Iterator<Component> get iterator => [this].iterator;
+
+  @override
+  String toString() => '$runtimeType';
 
   /// Returns the child component structure.
-  Component render();
-}
-
-class _EmptyComponent extends Component {
-  const _EmptyComponent();
-
-  @override
-  Component render() {
-    throw UnsupportedError('Component.empty.render() should never be called. '
-        'The reconciler should handle this case implicitly by checking identical(component, Component.empty).');
-  }
-
-  @override
-  String toString() => 'Component.empty()';
+  ///
+  /// Allowed return types:
+  /// - [Component] (which is an Iterable of length 1)
+  /// - [Iterable<Component>] (e.g. strict List)
+  /// - [null] (for leaf nodes)
+  Iterable<Component>? render();
 }

@@ -16,8 +16,10 @@ This project is a **React 16-like UI library written in Dart**. It provides a de
 The `Component` is the fundamental building block. It is strictly **immutable** (marked with `@immutable`) and must always have a `const` constructor.
 
 **Definition:**
-* **`render()`:** Returns the next layer of the UI tree (the child component).
-* **`Component.empty`:** Represents a leaf node. The reconciler stops recursion when it encounters this specific instance.
+* **`render()`:** Returns the next layer of the UI tree. Can return `Iterable<Component>?`.
+    * Return `null` for leaf nodes.
+    * Return `Iterable` (or `List`) for multiple children.
+    * Return a single `Component` (which is also an `Iterable`) for one child.
 
 **Agent Constraint:**
 * Always define components with `const` constructors.
@@ -25,7 +27,7 @@ The `Component` is the fundamental building block. It is strictly **immutable** 
 
 ### 2. The Reconciler & Fibers
 * **Fiber:** The internal node used by the reconciliation algorithm to hold state, side-effects, and tree structure.
-* **Recursive Step:** The reconciler calls `.render()` recursively until it hits a `Component.empty`.
+* **Recursive Step:** The reconciler calls `.render()` recursively until it returns `null` or an `Iterable<Component>`.
 
 **Optimization Rule (CRITICAL):**
 The reconciler checks reference equality (`identical(oldComponent, newComponent)`) before processing updates.
@@ -63,19 +65,19 @@ class MyButton extends Component {
   });
 
   @override
-  Component render() {
+  Iterable<Component>? render() {
     // Return child structure...
   }
 }
 ```
 
-Correct Usage of Empty Component:
+Correct Usage of Leaf Component:
 
 ```dart
 @override
-Component render() {
+Iterable<Component>? render() {
   if (!shouldShow) {
-    return Component.empty;
+    return null;
   }
   return ChildComponent();
 }

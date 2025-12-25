@@ -11,7 +11,7 @@ import 'component.dart';
 ///   const MyApp();
 ///
 ///   @override
-///   Component render() {
+///   Iterable<Component>? render() {
 ///     // Returns a Component describing this component's output
 ///     return const Text('Hello World');
 ///   }
@@ -22,7 +22,5 @@ import 'component.dart';
 /// }
 /// ```
 void render(Component rootComponent) {
-  if (identical(rootComponent, Component.empty)) {
-    return;
-  }
+  // TODO: Implement reconciliation loop
 }
