@@ -1,0 +1,99 @@
+# AGENTS.md
+
+## Project Overview
+This project is a **React 16-like UI library written in Dart**. It provides a declarative, component-based architecture similar to Flutter Widgets but utilizes a generic, platform-agnostic reconciler.
+
+### Core Philosophy
+* **Const Declarative UI:** The UI is composed of immutable `Component` configurations.
+* **Platform Agnostic:** The core reconciliation logic is decoupled from the rendering backend (DOM, Canvas, Terminal, etc.).
+* **Performance by Reference:** The primary optimization strategy relies on Dart's canonicalized constants. If two component references are equal, no reconciliation is performed for that subtree.
+
+---
+
+## Architecture & Concepts
+
+### 1. The Component
+The `Component` is the fundamental building block. It is strictly **immutable** (marked with `@immutable`) and must always have a `const` constructor.
+
+**Definition:**
+* **`render()`:** Returns the next layer of the UI tree (the child component).
+* **`Component.empty()`:** Represents a leaf node. The reconciler stops recursion when it encounters this specific instance.
+
+**Agent Constraint:**
+* Always define components with `const` constructors.
+* Never add mutable state fields to a `Component` class. State must be handled via Hooks.
+
+### 2. The Reconciler & Fibers
+* **Fiber:** The internal node used by the reconciliation algorithm to hold state, side-effects, and tree structure.
+* **Recursive Step:** The reconciler calls `.render()` recursively until it hits a `Component.empty()`.
+
+**Optimization Rule (CRITICAL):**
+The reconciler checks reference equality (`identical(oldComponent, newComponent)`) before processing updates.
+* **If true:** The update is skipped entirely (bailout).
+* **Implication:** Agents must ensure that props changes result in new instances, while stable props leverage `const` to maintain reference identity.
+
+### 3. Hooks & Side Effects
+Side effects (layout, subscriptions, timers) are managed via Hooks, which interact with the `HostInterface`.
+
+* **`HostInterface`:** The bridge to the underlying platform.
+* **Lifecycle:** Resources are registered on **mount** and cleaned up on **unmount**.
+* **Agent Constraint:** Do not perform side effects inside `render()`. All side effects must be wrapped in `useEffect` or equivalent hook primitives.
+
+---
+
+## Coding Standards
+
+### Dart Specifics
+* **Version:** Dart 3.x+
+* **Style:** Follow standard Linter rules (`pedantic` or `lints`).
+* **Constructors:** Prefer `const` constructors for all classes involved in the UI tree.
+
+### Pattern Examples
+
+**Correct Component Definition:**
+```dart
+class MyButton extends Component {
+  final String label;
+  final VoidCallback onPressed;
+
+  // MUST be const to allow reference equality checks
+  const MyButton({
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Component render() {
+    // Return child structure...
+  }
+}
+```
+
+Correct Usage of Empty Component:
+
+```dart
+@override
+Component render() {
+  if (!shouldShow) {
+    return const Component.empty();
+  }
+  return ChildComponent();
+}
+```
+
+### Development Workflow
+
+#### Build & Test
+Agents should use the following commands to verify work:
+
+- Run Tests: dart test
+- Format Code: dart format .
+- Analyze: dart analyze
+
+#### Verification Checklist
+Before submitting changes, the agent must verify:
+
+- All new Components have const constructors.
+- render() methods are pure and free of side effects.
+- Tests pass using dart test.
+- No mutable fields exist on Component classes.

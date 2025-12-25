@@ -24,6 +24,6 @@ class Text extends Component {
 }
 
 void main() {
-  var app = App(Text('Hello, World!'));
+  var app = const App(Text('Hello, World!'));
   print('app: ${app.render()}');
 }

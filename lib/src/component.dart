@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 /// The base class for defining UI elements.
 ///
 /// Components are configurations that describe how to produce a UI tree.
@@ -21,6 +23,7 @@
 ///   }
 /// }
 /// ```
+@immutable
 abstract class Component {
   const Component();
 

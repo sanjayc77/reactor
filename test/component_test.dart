@@ -54,7 +54,7 @@ void main() {
 
     test('OneChild returns its child Component', () {
       const child = Leaf();
-      final result = OneChild(id: 1, child: child).render();
+      final result = const OneChild(id: 1, child: child).render();
       expect(result, equals(child));
     });
 
