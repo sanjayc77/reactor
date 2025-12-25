@@ -1,7 +1,16 @@
 import 'package:reactor/reactor.dart';
 import 'package:test/test.dart';
 
-class OneChild implements Component {
+// Mock Host Component (Leaf in the recursion sense)
+class Group extends Component {
+  final List<Component> children;
+  const Group({this.children = const []});
+
+  @override
+  Component render() => const Component.empty();
+}
+
+class OneChild extends Component {
   final int id;
   final Component child;
 
@@ -11,10 +20,10 @@ class OneChild implements Component {
   });
 
   @override
-  Element render() => Element({#id: id}, [child], 'OneChild');
+  Component render() => child;
 }
 
-class MultipleChildren implements Component {
+class MultipleChildren extends Component {
   final int id;
   final String name;
   final List<Component> children;
@@ -26,68 +35,68 @@ class MultipleChildren implements Component {
   });
 
   @override
-  Element render() => Element(
-        {#id: id, #name: name},
-        children,
-        'MultipleChildren',
-      );
+  Component render() => Group(children: children);
 }
 
-class Leaf implements Component {
+class Leaf extends Component {
   const Leaf();
 
   @override
-  Element render() => const Element.empty('Leaf');
+  Component render() => const Component.empty();
 }
 
 void main() {
   group('Component Render Logic', () {
-    test('Leaf has no children', () {
+    test('Leaf returns Component.empty()', () {
       final result = const Leaf().render();
-      expect(result, isA<Element>());
-      expect(result.children, isEmpty);
+      expect(result, equals(const Component.empty()));
     });
 
-    test('OneChild returns an Element with one child Component', () {
-      final result = OneChild(id: 1, child: Leaf()).render();
-      expect(result, isA<Element>());
-      expect(result.children, hasLength(1));
-      expect(result.children.first, isA<Component>());
-      expect(result.children.first, isA<Leaf>());
+    test('OneChild returns its child Component', () {
+      const child = Leaf();
+      final result = OneChild(id: 1, child: child).render();
+      expect(result, equals(child));
     });
 
-    test('MultipleChildren returns an Element with child Components', () {
+    test('MultipleChildren returns a Group with child Components', () {
+      const leaf = Leaf();
+      const one = OneChild(id: 2, child: leaf);
+
       final result = const MultipleChildren(
         id: 1,
         name: 'test',
         children: [
-          Leaf(),
-          OneChild(id: 2, child: Leaf()),
-          Leaf(),
+          leaf,
+          one,
+          leaf,
         ],
       ).render();
-      expect(result, isA<Element>());
-      expect(result.children, hasLength(3));
-      // Verify children are Components (lazy), not Elements (eagerly rendered)
-      expect(result.children.first, isA<Leaf>());
-      expect(result.children[1], isA<OneChild>());
-      expect(result.children.last, isA<Leaf>());
+
+      expect(result, isA<Group>());
+      final group = result as Group;
+      expect(group.children, hasLength(3));
+
+      expect(group.children.first, isA<Leaf>());
+      expect(group.children[1], isA<OneChild>());
+      expect(group.children.last, isA<Leaf>());
     });
 
-    test('Components can be const constructed', () {
-      const leaf = Leaf();
-      const one = OneChild(id: 1, child: leaf);
-      const multiple = MultipleChildren(
-        id: 1,
-        name: 'const test',
-        children: [leaf, one],
-      );
+    test('Components const equality works', () {
+      const leaf1 = Leaf();
+      const leaf2 = Leaf();
+      expect(leaf1, equals(leaf2));
+      expect(identical(leaf1, leaf2), isTrue);
 
-      final result = multiple.render();
-      expect(result.props, equals({#id: 1, #name: 'const test'}));
-      expect(result.children, hasLength(2));
-      expect(result.children[0], isA<Leaf>());
-      expect(result.children[1], isA<OneChild>());
+      // Note: List equality in Dart const constructors requires the list instance to be const/identical
+      // or standard equality check.
+      // Since we pass const list literals? No, we passed variable.
+      // Let's use const list literal to be safe for canonicalization check.
+
+      const c1 = Group(children: [Leaf()]);
+      const c2 = Group(children: [Leaf()]);
+
+      expect(c1, equals(c2));
+      expect(identical(c1, c2), isTrue);
     });
   });
 }

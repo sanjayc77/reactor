@@ -1,34 +1,12 @@
-import 'package:meta/meta.dart';
-
-/// A node in the rendered UI tree.
-///
-/// This class holds the resolved properties and children for a part of the UI.
-/// It is typically produced by invoking [Component.render].
-///
-/// It should be treated as an immutable data structure used by the reconciler.
-@immutable
-class Element {
-  final Map<Symbol, Object>? props;
-  final List<Component> children;
-  final String displayName;
-
-  const Element(
-      [this.props, this.children = const [], this.displayName = 'Element']);
-
-  const Element.empty([this.displayName = 'Element'])
-      : props = null,
-        children = const [];
-
-  @override
-  String toString() => '$displayName(props: $props, children: $children)';
-}
-
 /// The base class for defining UI elements.
 ///
-/// Components are configurations that describe how to produce an [Element] tree.
+/// Components are configurations that describe how to produce a UI tree.
+/// They are immutable and typically [const].
 ///
-/// Subclasses must implement [render] to return an [Element] that represents
-/// the component's structure.
+/// Subclasses must implement [render] to return another [Component] that represents
+/// the component's structure/children.
+///
+/// For leaf nodes (that do not have children/structure), render should return [Component.empty()].
 ///
 /// Example:
 /// ```dart
@@ -37,17 +15,30 @@ class Element {
 ///   const MyComponent(this.name);
 ///
 ///   @override
-///   Element render() {
-///     return Element(
-///       {#name: name},
-///       [],
-///       'MyComponent',
-///     );
+///   Component render() {
+///     // Composition
+///     return AnotherComponent();
 ///   }
 /// }
 /// ```
 abstract class Component {
   const Component();
 
-  Element render();
+  /// Returns a special empty component used for leaf nodes.
+  const factory Component.empty() = _EmptyComponent;
+
+  /// Returns the child component structure.
+  Component render();
+}
+
+class _EmptyComponent extends Component {
+  const _EmptyComponent();
+
+  @override
+  Component render() {
+    return this; // Should strictly not be called or handled by reconciler as recursive stop
+  }
+
+  @override
+  String toString() => 'Component.empty()';
 }

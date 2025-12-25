@@ -1,4 +1,4 @@
-import 'package:reactor/reactor.dart';
+import 'component.dart';
 
 /// Renders a [Component] tree to the host environment.
 ///
@@ -11,9 +11,9 @@ import 'package:reactor/reactor.dart';
 ///   const MyApp();
 ///
 ///   @override
-///   Element render() {
-///     // Returns an Element describing this component's output
-///     return Element(null, [Text('Hello World')], 'MyApp');
+///   Component render() {
+///     // Returns a Component describing this component's output
+///     return const Text('Hello World');
 ///   }
 /// }
 ///
