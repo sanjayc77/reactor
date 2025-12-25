@@ -16,7 +16,7 @@ class Text extends Component {
 
   @override
   Component render() {
-    return const Component.empty();
+    return Component.empty;
   }
 
   @override

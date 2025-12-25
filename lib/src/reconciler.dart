@@ -21,4 +21,8 @@ import 'component.dart';
 ///   render(const MyApp());
 /// }
 /// ```
-void render(Component rootComponent) {}
+void render(Component rootComponent) {
+  if (identical(rootComponent, Component.empty)) {
+    return;
+  }
+}

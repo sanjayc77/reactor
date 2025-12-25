@@ -27,8 +27,8 @@ import 'package:meta/meta.dart';
 abstract class Component {
   const Component();
 
-  /// Returns a special empty component used for leaf nodes.
-  const factory Component.empty() = _EmptyComponent;
+  /// A special empty component used for leaf nodes.
+  static const empty = _EmptyComponent();
 
   /// Returns the child component structure.
   Component render();
@@ -39,7 +39,8 @@ class _EmptyComponent extends Component {
 
   @override
   Component render() {
-    return this; // Should strictly not be called or handled by reconciler as recursive stop
+    throw UnsupportedError('Component.empty.render() should never be called. '
+        'The reconciler should handle this case implicitly by checking identical(component, Component.empty).');
   }
 
   @override

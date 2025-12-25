@@ -17,7 +17,7 @@ The `Component` is the fundamental building block. It is strictly **immutable** 
 
 **Definition:**
 * **`render()`:** Returns the next layer of the UI tree (the child component).
-* **`Component.empty()`:** Represents a leaf node. The reconciler stops recursion when it encounters this specific instance.
+* **`Component.empty`:** Represents a leaf node. The reconciler stops recursion when it encounters this specific instance.
 
 **Agent Constraint:**
 * Always define components with `const` constructors.
@@ -25,7 +25,7 @@ The `Component` is the fundamental building block. It is strictly **immutable** 
 
 ### 2. The Reconciler & Fibers
 * **Fiber:** The internal node used by the reconciliation algorithm to hold state, side-effects, and tree structure.
-* **Recursive Step:** The reconciler calls `.render()` recursively until it hits a `Component.empty()`.
+* **Recursive Step:** The reconciler calls `.render()` recursively until it hits a `Component.empty`.
 
 **Optimization Rule (CRITICAL):**
 The reconciler checks reference equality (`identical(oldComponent, newComponent)`) before processing updates.
@@ -75,7 +75,7 @@ Correct Usage of Empty Component:
 @override
 Component render() {
   if (!shouldShow) {
-    return const Component.empty();
+    return Component.empty;
   }
   return ChildComponent();
 }
@@ -97,3 +97,4 @@ Before submitting changes, the agent must verify:
 - render() methods are pure and free of side effects.
 - Tests pass using dart test.
 - No mutable fields exist on Component classes.
+- Update AGENTS.md if core architectural patterns change.

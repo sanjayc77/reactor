@@ -7,7 +7,7 @@ class Group extends Component {
   const Group({this.children = const []});
 
   @override
-  Component render() => const Component.empty();
+  Component render() => Component.empty;
 }
 
 class OneChild extends Component {
@@ -42,14 +42,14 @@ class Leaf extends Component {
   const Leaf();
 
   @override
-  Component render() => const Component.empty();
+  Component render() => Component.empty;
 }
 
 void main() {
   group('Component Render Logic', () {
     test('Leaf returns Component.empty()', () {
       final result = const Leaf().render();
-      expect(result, equals(const Component.empty()));
+      expect(result, equals(Component.empty));
     });
 
     test('OneChild returns its child Component', () {
