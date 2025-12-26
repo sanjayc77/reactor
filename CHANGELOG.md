@@ -7,3 +7,9 @@ All notable changes to this project will be documented in this file.
 - Enforce component immutability using `package:meta`.
 - Define core `Component` type.
 - Initial commit.
+
+## [Unreleased]
+
+- Added public hooks API: `useState` and `useEffect`.
+- Implemented hooks infrastructure in `reconciler.dart`.
+- Refactored commit phase to handle non-DOM effects.

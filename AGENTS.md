@@ -41,6 +41,11 @@ Side effects (layout, subscriptions, timers) are managed via Hooks, which intera
 * **Lifecycle:** Resources are registered on **mount** and cleaned up on **unmount**.
 * **Agent Constraint:** Do not perform side effects inside `render()`. All side effects must be wrapped in `useEffect` or equivalent hook primitives.
 
+### 4. Hook Usage
+* **`useState`:** For managing local component state.
+* **`useEffect`:** For performing side effects (data fetching, subscriptions). Must return a cleanup function if needed.
+* **Rules:** Only call hooks at the top level of `render()`. Do not call them inside loops or conditionals.
+
 ---
 
 ## Coding Standards

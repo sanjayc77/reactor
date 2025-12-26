@@ -1,5 +1,38 @@
 import 'component.dart';
 
+/// A function that cleans up an effect.
+typedef EffectCleanup = void Function();
+
+/// A function that performs an effect and optionally returns a cleanup function.
+typedef EffectCallback = EffectCleanup? Function();
+
+/// Public hook: useState
+///
+/// Returns a stateful value, and a function to update it.
+///
+/// Example:
+/// ```dart
+/// final (count, setCount) = useState(0);
+/// ```
+(T, void Function(T)) useState<T>(T initialState) {
+  return _Reconciler.instance.useState<T>(initialState);
+}
+
+/// Public hook: useEffect
+///
+/// Accepts a function that contains imperative, possibly effectful code.
+///
+/// Example:
+/// ```dart
+/// useEffect(() {
+///   print('Mounted');
+///   return () => print('Unmounted');
+/// }, []);
+/// ```
+void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
+  _Reconciler.instance.useEffect(effect, dependencies);
+}
+
 /// Renders a [Component] tree to the host environment.
 ///
 /// This is the entry point for mounting a DartReact application.
@@ -30,6 +63,8 @@ class _Reconciler {
   _Fiber? _currentRoot;
   _Fiber? _nextUnitOfWork;
 
+  _Fiber? _currentlyRenderingFiber;
+
   _Reconciler._();
 
   static final _Reconciler instance = _Reconciler._();
@@ -44,6 +79,13 @@ class _Reconciler {
     }
 
     _wipRoot = _Fiber(rootComponent)..alternate = _currentRoot;
+
+    if (_currentRoot != null) {
+      _wipRoot!.effectTag = _EffectTag.update;
+    } else {
+      _wipRoot!.effectTag = _EffectTag.placement;
+    }
+
     _nextUnitOfWork = _wipRoot;
 
     _workLoop();
@@ -63,7 +105,10 @@ class _Reconciler {
     // 1. Render the component to get children
     // In Reactor, the component instance itself IS the configuration.
     // We simply call render() on it.
+    _currentlyRenderingFiber = fiber;
+    fiber.hookIndex = 0;
     Iterable<Component>? children = fiber.component.render();
+    _currentlyRenderingFiber = null;
 
     if (children == null) {
       return null;
@@ -235,6 +280,80 @@ class _Reconciler {
       }
     }
   }
+
+  Hook _getWorkInProgressHook() {
+    final fiber = _currentlyRenderingFiber!;
+    final index = fiber.hookIndex;
+
+    // Check if we have an existing hook from the previous render (alternate)
+    // AND that we are updating the same component type.
+    final bool isSameType =
+        fiber.alternate?.component.runtimeType == fiber.component.runtimeType;
+
+    if (isSameType &&
+        fiber.alternate != null &&
+        fiber.alternate!.hooks.length > index) {
+      // Reuse the hook object itself to maintain identity for stable setters
+      final oldHook = fiber.alternate!.hooks[index];
+
+      // In a more complex implementation we might copy and move pointers,
+      // but sharing the instance works for our mutable state approach.
+      fiber.hooks.add(oldHook);
+      fiber.hookIndex++;
+      return oldHook;
+    } else {
+      // This is a new hook
+      final newHook = Hook();
+      fiber.hooks.add(newHook);
+      fiber.hookIndex++;
+      return newHook;
+    }
+  }
+
+  (T, void Function(T)) useState<T>(T initialState) {
+    final hook = _getWorkInProgressHook();
+
+    if (hook.memoizedState == const Object()) {
+      hook.memoizedState = initialState;
+    }
+
+    T currentState = hook.memoizedState as T;
+
+    void setState(T newState) {
+      // Basic state update: set value and re-render root
+      hook.memoizedState = newState;
+      if (_currentRoot != null) {
+        reconcile(_currentRoot!.component);
+      }
+    }
+
+    return (currentState, setState);
+  }
+
+  void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
+    final hook = _getWorkInProgressHook();
+
+    bool hasChanged = true;
+
+    if (hook.dependencies != null && dependencies != null) {
+      hasChanged = !_areDependenciesEqual(hook.dependencies!, dependencies);
+    }
+
+    if (hasChanged) {
+      hook.hasPendingEffect = true;
+      hook.pendingEffect = effect;
+    }
+
+    hook.dependencies = dependencies;
+  }
+
+  bool _areDependenciesEqual(List<Object?> oldDeps, List<Object?> newDeps) {
+    if (oldDeps.length != newDeps.length) return false;
+    for (int i = 0; i < oldDeps.length; i++) {
+      if (oldDeps[i] != newDeps[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// Represents a unit of work in the fiber tree.
@@ -278,7 +397,7 @@ enum _EffectTag {
 /// A generic class to hold state for any hook (useState, useEffect, etc.)
 class Hook {
   /// The stored value (e.g., current count for useState, or cleanup fn for useEffect)
-  dynamic memoizedState;
+  dynamic memoizedState = const Object();
 
   /// The dependencies array from the last render (specific to useEffect/useMemo)
   List<Object?>? dependencies;
