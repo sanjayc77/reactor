@@ -6,7 +6,14 @@ import 'tui.dart';
 void main() {
   final tui = TUI();
 
-  render(App(tui: tui, child: const Text('Hello, World!')));
+  render(
+    ContextProvider(
+      value: tui,
+      child: const App(
+        child: Text('Hello, World!'),
+      ),
+    ),
+  );
 
   tui.runUntilQuit();
 }

@@ -3,12 +3,15 @@ import 'package:reactor/reactor.dart';
 import 'tui.dart';
 
 class App extends Component {
-  final TUI tui;
   final Component child;
-  const App({required this.tui, required this.child});
+  const App({required this.child});
 
   @override
   Iterable<Component>? render() {
+    // ignore: unused_local_variable
+    final tui = useContext<TUI>();
+    // For now, we just consume it to verify standard compliance.
+    // In a real app, we might check tui.inputStream or similar.
     return child;
   }
 }
