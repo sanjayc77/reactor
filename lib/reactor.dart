@@ -1,4 +1,4 @@
-library reactor;
+library;
 
 export 'src/component.dart';
 export 'src/reconciler.dart'
