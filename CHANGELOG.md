@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-- Added public hooks API: `useState` and `useEffect`.
+- Added public hooks API: `useState`, `useEffect` and `useContext`.
+- Added `ContextProvider` component for dependency injection.
 - Implemented hooks infrastructure in `reconciler.dart`.
 - Refactored commit phase to handle non-DOM effects.

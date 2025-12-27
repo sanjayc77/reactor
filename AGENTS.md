@@ -44,7 +44,12 @@ Side effects (layout, subscriptions, timers) are managed via Hooks, which intera
 ### 4. Hook Usage
 * **`useState`:** For managing local component state.
 * **`useEffect`:** For performing side effects (data fetching, subscriptions). Must return a cleanup function if needed.
+* **`useContext`:** For accessing values from the nearest `ContextProvider<T>` ancestor.
 * **Rules:** Only call hooks at the top level of `render()`. Do not call them inside loops or conditionals.
+
+### 5. Context & Dependency Injection
+* **`ContextProvider<T>`:** A component that injects a value of type `T` into the tree.
+* **Purpose:** Allows passing runtime dependencies (like services or themes) through `const` component boundaries without prop drilling.
 
 ---
 

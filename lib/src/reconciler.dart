@@ -1,4 +1,5 @@
 import 'component.dart';
+import 'context.dart';
 
 /// A function that cleans up an effect.
 typedef EffectCleanup = void Function();
@@ -31,6 +32,21 @@ typedef EffectCallback = EffectCleanup? Function();
 /// ```
 void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
   _Reconciler.instance.useEffect(effect, dependencies);
+}
+
+/// Public hook: useContext
+///
+/// Accepts a context type and returns the current value for that context.
+/// The current value is determined by the nearest [ContextProvider<T>] above the calling component in the tree.
+///
+/// Throws if no provider for the given type is found.
+///
+/// Example:
+/// ```dart
+/// final theme = useContext<Theme>();
+/// ```
+T useContext<T>() {
+  return _Reconciler.instance.useContext<T>();
 }
 
 /// Renders a [Component] tree to the host environment.
@@ -353,6 +369,23 @@ class _Reconciler {
       if (oldDeps[i] != newDeps[i]) return false;
     }
     return true;
+  }
+
+  T useContext<T>() {
+    // 1. Start from the parent of the currently rendering fiber
+    _Fiber? fiber = _currentlyRenderingFiber?.parent;
+
+    // 2. Traverse up the tree
+    while (fiber != null) {
+      if (fiber.component is ContextProvider<T>) {
+        return (fiber.component as ContextProvider<T>).value;
+      }
+      fiber = fiber.parent;
+    }
+
+    // 3. If not found, throw error (or return null if we change design)
+    throw StateError(
+        'useContext<$T>(): No ContextProvider<$T> found in the ancestor tree.');
   }
 }
 
