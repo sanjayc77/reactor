@@ -1,19 +1,17 @@
 import 'package:reactor/reactor.dart';
 
 import 'app.dart';
-import 'tui.dart';
+import 'terminal.dart';
 
 void main() {
-  final tui = TUI();
+  final terminal = Terminal();
 
   render(
     ContextProvider(
-      value: tui,
-      child: const App(
-        child: Text('Hello, World!'),
-      ),
+      value: terminal,
+      child: const App(),
     ),
   );
 
-  tui.runUntilQuit();
+  terminal.runUntilQuit();
 }
