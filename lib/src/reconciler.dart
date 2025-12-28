@@ -1,53 +1,6 @@
 import 'component.dart';
 import 'context.dart';
-
-/// A function that cleans up an effect.
-typedef EffectCleanup = void Function();
-
-/// A function that performs an effect and optionally returns a cleanup function.
-typedef EffectCallback = EffectCleanup? Function();
-
-/// Public hook: useState
-///
-/// Returns a stateful value, and a function to update it.
-///
-/// Example:
-/// ```dart
-/// final (count, setCount) = useState(0);
-/// ```
-(T, void Function(T)) useState<T>(T initialState) {
-  return _Reconciler.instance.useState<T>(initialState);
-}
-
-/// Public hook: useEffect
-///
-/// Accepts a function that contains imperative, possibly effectful code.
-///
-/// Example:
-/// ```dart
-/// useEffect(() {
-///   print('Mounted');
-///   return () => print('Unmounted');
-/// }, []);
-/// ```
-void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
-  _Reconciler.instance.useEffect(effect, dependencies);
-}
-
-/// Public hook: useContext
-///
-/// Accepts a context type and returns the current value for that context.
-/// The current value is determined by the nearest [ContextProvider<T>] above the calling component in the tree.
-///
-/// Throws if no provider for the given type is found.
-///
-/// Example:
-/// ```dart
-/// final theme = useContext<Theme>();
-/// ```
-T useContext<T>() {
-  return _Reconciler.instance.useContext<T>();
-}
+import 'hooks.dart';
 
 /// Renders a [Component] tree to the host environment.
 ///
@@ -71,19 +24,19 @@ T useContext<T>() {
 /// }
 /// ```
 void render(Component rootComponent) {
-  _Reconciler.render(rootComponent);
+  Reconciler.render(rootComponent);
 }
 
-class _Reconciler {
-  _Fiber? _wipRoot;
-  _Fiber? _currentRoot;
-  _Fiber? _nextUnitOfWork;
+class Reconciler {
+  Fiber? _wipRoot;
+  Fiber? _currentRoot;
+  Fiber? _nextUnitOfWork;
 
-  _Fiber? _currentlyRenderingFiber;
+  Fiber? _currentlyRenderingFiber;
 
-  _Reconciler._();
+  Reconciler._();
 
-  static final _Reconciler instance = _Reconciler._();
+  static final Reconciler instance = Reconciler._();
 
   static void render(Component rootComponent) {
     instance.reconcile(rootComponent);
@@ -94,12 +47,12 @@ class _Reconciler {
       return;
     }
 
-    _wipRoot = _Fiber(rootComponent)..alternate = _currentRoot;
+    _wipRoot = Fiber(rootComponent)..alternate = _currentRoot;
 
     if (_currentRoot != null) {
-      _wipRoot!.effectTag = _EffectTag.update;
+      _wipRoot!.effectTag = EffectTag.update;
     } else {
-      _wipRoot!.effectTag = _EffectTag.placement;
+      _wipRoot!.effectTag = EffectTag.placement;
     }
 
     _nextUnitOfWork = _wipRoot;
@@ -117,7 +70,7 @@ class _Reconciler {
     }
   }
 
-  _Fiber? _performUnitOfWork(_Fiber fiber) {
+  Fiber? _performUnitOfWork(Fiber fiber) {
     // 1. Render the component to get children
     // In Reactor, the component instance itself IS the configuration.
     // We simply call render() on it.
@@ -138,7 +91,7 @@ class _Reconciler {
       return fiber.child;
     }
 
-    _Fiber? nextFiber = fiber;
+    Fiber? nextFiber = fiber;
     while (nextFiber != null) {
       if (nextFiber.sibling != null) {
         return nextFiber.sibling;
@@ -148,9 +101,9 @@ class _Reconciler {
     return null;
   }
 
-  void _reconcileChildren(_Fiber wipFiber, Iterable<Component> newComponents) {
-    _Fiber? oldFiber = wipFiber.alternate?.child;
-    _Fiber? prevSibling;
+  void _reconcileChildren(Fiber wipFiber, Iterable<Component> newComponents) {
+    Fiber? oldFiber = wipFiber.alternate?.child;
+    Fiber? prevSibling;
 
     int index = 0;
 
@@ -161,7 +114,7 @@ class _Reconciler {
         component = newComponents.elementAt(index);
       }
 
-      _Fiber? newFiber;
+      Fiber? newFiber;
 
       final bool sameType = oldFiber != null &&
           component != null &&
@@ -170,20 +123,20 @@ class _Reconciler {
       if (sameType) {
         // Update existing fiber
         // We reuse the fiber and just update the component (which holds the new props)
-        newFiber = _Fiber(component)
+        newFiber = Fiber(component)
           ..parent = wipFiber
           ..alternate = oldFiber
-          ..effectTag = _EffectTag.update;
+          ..effectTag = EffectTag.update;
       } else {
         if (component != null) {
           // Create new fiber
-          newFiber = _Fiber(component)
+          newFiber = Fiber(component)
             ..parent = wipFiber
-            ..effectTag = _EffectTag.placement;
+            ..effectTag = EffectTag.placement;
         }
 
         if (oldFiber != null) {
-          oldFiber.effectTag = _EffectTag.deletion;
+          oldFiber.effectTag = EffectTag.deletion;
           wipFiber.deletions ??= [];
           wipFiber.deletions!.add(oldFiber);
         }
@@ -214,7 +167,7 @@ class _Reconciler {
     _wipRoot = null;
   }
 
-  void _commitWork(_Fiber fiber) {
+  void _commitWork(Fiber fiber) {
     // 1. Commit deletions found in this fiber
     // These are children that were removed.
     if (fiber.deletions != null) {
@@ -224,11 +177,11 @@ class _Reconciler {
     }
 
     // 2. Handle the effect on this fiber
-    if (fiber.effectTag == _EffectTag.placement) {
+    if (fiber.effectTag == EffectTag.placement) {
       // For a new component, we just run its effects (if any).
       // e.g. useEffect(() { print('mounted'); }, [])
       _runEffects(fiber);
-    } else if (fiber.effectTag == _EffectTag.update) {
+    } else if (fiber.effectTag == EffectTag.update) {
       // For an update, we might need to run cleanup for previous effects
       // and then run new effects.
       // e.g. useEffect(() { print('updated'); }, [count])
@@ -245,8 +198,8 @@ class _Reconciler {
     }
   }
 
-  void _commitDeletion(_Fiber fiber) {
-    if (fiber.effectTag == _EffectTag.deletion) {
+  void _commitDeletion(Fiber fiber) {
+    if (fiber.effectTag == EffectTag.deletion) {
       // Unmounting: Run cleanup functions for all effects on this fiber.
       // e.g. return () => print('unmounted'); inside useEffect
       _runCleanup(fiber);
@@ -259,7 +212,7 @@ class _Reconciler {
     }
   }
 
-  void _runEffects(_Fiber fiber) {
+  void _runEffects(Fiber fiber) {
     for (final hook in fiber.hooks) {
       if (hook.hasPendingEffect) {
         // 1. Run the effect
@@ -276,12 +229,12 @@ class _Reconciler {
     }
   }
 
-  void _runCleanup(_Fiber fiber) {
+  void _runCleanup(Fiber fiber) {
     // Iterate over all hooks for this fiber
     for (final hook in fiber.hooks) {
       // We only care about hooks that have effect logic
 
-      final isUnmounting = fiber.effectTag == _EffectTag.deletion;
+      final isUnmounting = fiber.effectTag == EffectTag.deletion;
       final willReRun = hook.hasPendingEffect;
 
       // If we are unmounting, OR if the effect is about to re-run,
@@ -373,7 +326,7 @@ class _Reconciler {
 
   T useContext<T>() {
     // 1. Start from the parent of the currently rendering fiber
-    _Fiber? fiber = _currentlyRenderingFiber?.parent;
+    Fiber? fiber = _currentlyRenderingFiber?.parent;
 
     // 2. Traverse up the tree
     while (fiber != null) {
@@ -390,29 +343,29 @@ class _Reconciler {
 }
 
 /// Represents a unit of work in the fiber tree.
-class _Fiber {
+class Fiber {
   /// The component instance associated with this fiber.
   Component component;
 
   /// The parent fiber in the fiber tree.
-  _Fiber? parent;
+  Fiber? parent;
 
   /// The child fiber in the fiber tree.
-  _Fiber? child;
+  Fiber? child;
 
   /// The sibling fiber in the fiber tree.
-  _Fiber? sibling;
+  Fiber? sibling;
 
   /// The alternate fiber in the fiber tree (used for reconciliation).
-  _Fiber? alternate;
+  Fiber? alternate;
 
-  _Fiber(this.component);
+  Fiber(this.component);
 
   /// The effect to be applied to the fiber during commit.
-  _EffectTag? effectTag;
+  EffectTag? effectTag;
 
   /// List of effects (deletions) to process for children.
-  List<_Fiber>? deletions;
+  List<Fiber>? deletions;
 
   /// The list of hooks for this component.
   List<Hook> hooks = [];
@@ -421,7 +374,7 @@ class _Fiber {
   int hookIndex = 0;
 }
 
-enum _EffectTag {
+enum EffectTag {
   placement,
   update,
   deletion,
