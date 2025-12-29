@@ -27,6 +27,53 @@ void render(Component rootComponent) {
   Reconciler.render(rootComponent);
 }
 
+/// Represents a unit of work in the fiber tree.
+class Fiber {
+  /// The component instance associated with this fiber.
+  Component component;
+
+  /// The parent fiber in the fiber tree.
+  Fiber? parent;
+
+  /// The child fiber in the fiber tree.
+  Fiber? child;
+
+  /// The sibling fiber in the fiber tree.
+  Fiber? sibling;
+
+  /// The alternate fiber in the fiber tree (used for reconciliation).
+  Fiber? alternate;
+
+  Fiber(this.component);
+
+  /// The effect to be applied to the fiber during commit.
+  EffectTag? effectTag;
+
+  /// List of effects (deletions) to process for children.
+  List<Fiber>? deletions;
+
+  /// List of hooks for this component.
+  List<HookState> hooks = [];
+
+  /// Index to track which hook we are processing during render.
+  int hookIndex = 0;
+
+  /// The context visible to this fiber and its children.
+  FiberContext context = FiberContext.empty();
+
+  /// OPTIMIZATION: Context Subscription
+
+  /// If this fiber is a ContextProvider, this set tracks all fibers that subscribe to it.
+  Set<Fiber> contextSubscribers = {};
+
+  /// Optimization: If true, this fiber must render even if props match.
+  bool forceUpdate = false;
+
+  /// Optimization: If true, a descendant of this fiber requires an update.
+  /// This is used to skip traversal of subtrees that don't need updates.
+  bool hasChildWork = false;
+}
+
 class Reconciler {
   Fiber? _wipRoot;
   Fiber? _currentRoot;
@@ -47,10 +94,16 @@ class Reconciler {
       return;
     }
 
-    _wipRoot = Fiber(rootComponent)..alternate = _currentRoot;
+    _wipRoot = Fiber(rootComponent);
 
     if (_currentRoot != null) {
-      _wipRoot!.effectTag = EffectTag.update;
+      if (_currentRoot!.component.runtimeType == rootComponent.runtimeType) {
+        _wipRoot!.alternate = _currentRoot;
+        _wipRoot!.effectTag = EffectTag.update;
+      } else {
+        _wipRoot!.effectTag = EffectTag.placement;
+        _wipRoot!.deletions = [_currentRoot!];
+      }
     } else {
       _wipRoot!.effectTag = EffectTag.placement;
     }
@@ -98,13 +151,16 @@ class Reconciler {
         fiber.child = fiber.alternate!.child;
         isBailout = true;
       } else {
-        // Partial Bailout: This component's configuration is stable (props matched),
+        // Partial Bailout: This component's configuration is stable (referential equality held),
         // so we skip invoking `render()`. However, a descendant has scheduled an update
         // (marked via hasChildWork). We must traverse down to find and update that descendant.
         //
         // We clone the existing child fibers to create a new tree path consistent with the
-        // work-in-progress tree, allowing us to continue traversal.
-        _cloneChildFibers(fiber, fiber.alternate!.child);
+        // work-in-progress tree, allowing us to continue traversal. We also ensure that
+        // current context is correctly propagated to the cloned children.
+        final FiberContext childContext = _resolveContext(fiber);
+
+        _cloneChildFibers(fiber, fiber.alternate!.child, childContext);
 
         isBailout = true;
       }
@@ -117,26 +173,22 @@ class Reconciler {
       return fiber.child;
     }
 
-    if (isBailout) {
-      // Logic Flow:
-      // If we reached here with isBailout=true, it means either:
-      // 1. Full Bailout occurred (reused child, traversal stops).
-      // 2. Partial Bailout occurred but there were no children (rare/impossible if hasChildWork is true).
-      // In either case, we do not descend further. The `_workLoop` will proceed to the sibling or parent.
-    } else {
-      // STANDARD RENDER FLOW
+    // Determine the context that this fiber's children should see.
+    final FiberContext childContext = _resolveContext(fiber);
 
-      // Context Provider Update Check:
-      // If this component is a ContextProvider and its value has changed,
-      // we must propagate the update to all subscribed consumers.
-      if (fiber.component is ContextProvider) {
-        final newProvider = fiber.component as ContextProvider;
-        final oldProvider = fiber.alternate?.component as ContextProvider?;
+    // If this component is a ContextProvider and its value has changed,
+    // we must propagate the update to all subscribed consumers.
+    if (fiber.component is ContextProvider) {
+      final provider = fiber.component as ContextProvider;
+      final oldProvider = fiber.alternate?.component as ContextProvider?;
 
-        if (oldProvider != null && newProvider.value != oldProvider.value) {
-          _notifyContextSubscribers(fiber.alternate!);
-        }
+      if (oldProvider != null && provider.value != oldProvider.value) {
+        _notifyContextSubscribers(fiber.alternate!);
       }
+    }
+
+    if (!isBailout) {
+      // STANDARD RENDER FLOW
 
       // 1. Render: Execute the component's render method to obtain the new child configuration.
       _currentlyRenderingFiber = fiber;
@@ -146,7 +198,7 @@ class Reconciler {
 
       // 2. Reconcile: Compare new children with old fibers to update the tree.
       if (children != null) {
-        _reconcileChildren(fiber, children);
+        _reconcileChildren(fiber, children, childContext);
       }
     }
 
@@ -187,7 +239,8 @@ class Reconciler {
 
   /// Clones the child fibers of [currentChild] and attaches them to [parent].
   /// Used during partial bailout to create a new tree path for traversal.
-  void _cloneChildFibers(Fiber parent, Fiber? currentChild) {
+  void _cloneChildFibers(
+      Fiber parent, Fiber? currentChild, FiberContext childContext) {
     if (currentChild == null) return;
 
     Fiber? prevNewFiber;
@@ -195,6 +248,7 @@ class Reconciler {
 
     while (oldFiber != null) {
       final newFiber = Fiber(oldFiber.component);
+      newFiber.context = childContext; // Propagate context
       newFiber.alternate = oldFiber;
       newFiber.parent = parent;
 
@@ -224,7 +278,8 @@ class Reconciler {
 
   /// Reconciles the children of [wipFiber] with the [newComponents].
   /// This process assumes a list reconciliation strategy.
-  void _reconcileChildren(Fiber wipFiber, Iterable<Component> newComponents) {
+  void _reconcileChildren(Fiber wipFiber, Iterable<Component> newComponents,
+      FiberContext childContext) {
     Fiber? oldFiber = wipFiber.alternate?.child;
     Fiber? prevSibling;
 
@@ -247,6 +302,7 @@ class Reconciler {
         // Update existing fiber
         // We reuse the fiber and just update the component (which holds the new props)
         newFiber = Fiber(component)
+          ..context = childContext // Propagate context
           ..parent = wipFiber
           ..alternate = oldFiber
           ..effectTag = EffectTag.update;
@@ -254,6 +310,7 @@ class Reconciler {
         if (component != null) {
           // Create new fiber
           newFiber = Fiber(component)
+            ..context = childContext // Propagate context
             ..parent = wipFiber
             ..effectTag = EffectTag.placement;
         }
@@ -479,75 +536,76 @@ class Reconciler {
     return true;
   }
 
-  T useContext<T>() {
-    // 1. Start from the parent of the currently rendering fiber
-    Fiber? fiber = _currentlyRenderingFiber?.parent;
-
-    // 2. Traverse up the tree
-    while (fiber != null) {
-      if (fiber.component is ContextProvider<T>) {
-        final provider = fiber.component as ContextProvider<T>;
-
-        // OPTIMIZATION: Subscribe to the provider
-        // We add the *currently rendering fiber* (the consumer) to the provider's subscribers list.
-        // We are adding to the WIP provider fiber.
-        if (_currentlyRenderingFiber != null) {
-          fiber.contextSubscribers.add(_currentlyRenderingFiber!);
-        }
-
-        return provider.value;
-      }
-      fiber = fiber.parent;
+  T useContext<T>(Context<T> context) {
+    final fiber = _currentlyRenderingFiber;
+    if (fiber == null) {
+      throw StateError('useContext must be called during the render phase.');
     }
 
-    // 3. If not found, throw error (or return null if we change design)
-    throw StateError(
-        'useContext<$T>(): No ContextProvider<$T> found in the ancestor tree.');
+    // 1. O(1) Lookup
+    // We try to find the value in the fiber's context map.
+    // If not found, we use the default value from the Context object.
+    final dynamic value = fiber.context.values[context] ?? context.defaultValue;
+
+    // 2. Dependency Tracking
+    // We need to subscribe to the provider that provided this value.
+    final Fiber? providerFiber = fiber.context.roots[context];
+
+    if (providerFiber != null) {
+      // Add this workspace (consumer) to the provider's subscribers.
+      // Note: providerFiber is likely the ALTERNATE (from the previous tree)
+      // or the CURRENT (if we are dealing with a fresh tree).
+      // Typically we want to subscribe to the fiber that will be the 'current' one.
+      // But since we are rendering 'fiber' (WIP), we want to make sure future updates hit us.
+      // 'providerFiber' stored in the context map is the fiber that created the context state.
+      providerFiber.contextSubscribers.add(fiber);
+    }
+
+    return value as T;
+  }
+
+  /// Helper to determine the context for a fiber's children.
+  ///
+  /// If [fiber] is a [ContextProvider], it returns a new context with the provided value.
+  /// Otherwise, it returns [fiber.context] (inherited from parent).
+  FiberContext _resolveContext(Fiber fiber) {
+    if (fiber.component is ContextProvider) {
+      final provider = fiber.component as ContextProvider;
+      return fiber.context.fork(
+        provider.context,
+        provider.value,
+        fiber,
+      );
+    }
+    return fiber.context;
   }
 }
 
-/// Represents a unit of work in the fiber tree.
-class Fiber {
-  /// The component instance associated with this fiber.
-  Component component;
+/// A persistent (copy-on-write) structure holding context values.
+class FiberContext {
+  final Map<Context, dynamic> values;
+  final Map<Context, Fiber> roots;
 
-  /// The parent fiber in the fiber tree.
-  Fiber? parent;
+  const FiberContext._(this.values, this.roots);
 
-  /// The child fiber in the fiber tree.
-  Fiber? child;
+  /// Creates an empty context (root context).
+  factory FiberContext.empty() {
+    return const FiberContext._({}, {});
+  }
 
-  /// The sibling fiber in the fiber tree.
-  Fiber? sibling;
+  /// Creates a new context with [value] for [key], shadowing any previous value.
+  /// [providerFiber] is the fiber producing this value (for dependency tracking).
+  FiberContext fork(Context key, dynamic value, Fiber providerFiber) {
+    // Shallow copy maps
+    final newValues = Map<Context, dynamic>.of(values);
+    final newRoots = Map<Context, Fiber>.of(roots);
 
-  /// The alternate fiber in the fiber tree (used for reconciliation).
-  Fiber? alternate;
+    // Update
+    newValues[key] = value;
+    newRoots[key] = providerFiber;
 
-  Fiber(this.component);
-
-  /// The effect to be applied to the fiber during commit.
-  EffectTag? effectTag;
-
-  /// List of effects (deletions) to process for children.
-  List<Fiber>? deletions;
-
-  /// List of hooks for this component.
-  List<HookState> hooks = [];
-
-  /// Index to track which hook we are processing during render.
-  int hookIndex = 0;
-
-  /// OPTIMIZATION: Context Subscription
-
-  /// If this fiber is a ContextProvider, this set tracks all fibers that subscribe to it.
-  Set<Fiber> contextSubscribers = {};
-
-  /// Optimization: If true, this fiber must render even if props match.
-  bool forceUpdate = false;
-
-  /// Optimization: If true, a descendant of this fiber requires an update.
-  /// This is used to skip traversal of subtrees that don't need updates.
-  bool hasChildWork = false;
+    return FiberContext._(newValues, newRoots);
+  }
 }
 
 enum EffectTag {

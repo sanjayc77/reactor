@@ -8,6 +8,7 @@ void main() {
 
   render(
     ContextProvider(
+      context: TerminalContext,
       value: terminal,
       child: const App(),
     ),

@@ -1,3 +1,4 @@
+import 'context.dart';
 import 'reconciler.dart';
 
 /// A function that cleans up an effect.
@@ -42,8 +43,17 @@ void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
 ///
 /// Example:
 /// ```dart
-/// final theme = useContext<Theme>();
+/// final themeContext = createContext(Theme());
+/// final theme = useContext(themeContext);
 /// ```
-T useContext<T>() {
-  return Reconciler.instance.useContext<T>();
+T useContext<T>(Context<T> context) {
+  return Reconciler.instance.useContext<T>(context);
+}
+
+/// Creates a [Context] object with a default value.
+///
+/// The default value is returned by [useContext] when there is no matching
+/// [ContextProvider] above the component in the tree.
+Context<T> createContext<T>(T defaultValue) {
+  return Context<T>(defaultValue);
 }

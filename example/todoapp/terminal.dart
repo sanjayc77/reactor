@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dart_console/dart_console.dart';
+import 'package:reactor/reactor.dart';
 
 class Terminal {
   final Console console;
@@ -64,3 +65,6 @@ class Terminal {
     }
   }
 }
+
+// ignore: non_constant_identifier_names
+final TerminalContext = createContext<Terminal>(Terminal());

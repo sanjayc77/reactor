@@ -1,22 +1,23 @@
+// ignore_for_file: non_constant_identifier_names for Contexts
+
 import 'package:reactor/reactor.dart';
 import 'package:test/test.dart';
 
 // Helper to track renders/values
 final List<String> logs = [];
 
-class MyContext {
-  final String value;
-  MyContext(this.value);
-}
+// Define Contexts
+final MyContext = createContext<String>('default');
+final IntContext = createContext<int>(0);
 
 class Consumer extends Component {
   const Consumer();
 
   @override
   Iterable<Component>? render() {
-    final ctx = useContext<MyContext>();
-    logs.add('Consumer: ${ctx.value}');
-    return Text(ctx.value);
+    final value = useContext(MyContext);
+    logs.add('Consumer: $value');
+    return Text(value);
   }
 }
 
@@ -25,8 +26,8 @@ class MultiConsumer extends Component {
 
   @override
   render() {
-    final str = useContext<MyContext>().value;
-    final num = useContext<int>();
+    final str = useContext(MyContext);
+    final num = useContext(IntContext);
 
     logs.add('Multi: $str, $num');
     return null;
@@ -48,7 +49,8 @@ void main() {
 
   test('useContext finds provider', () {
     final provider = ContextProvider(
-      value: MyContext('foo'),
+      context: MyContext,
+      value: 'foo',
       child: const Consumer(),
     );
 
@@ -56,16 +58,19 @@ void main() {
     expect(logs, ['Consumer: foo']);
   });
 
-  test('useContext throws if no provider', () {
+  test('useContext uses default value if no provider', () {
     const consumer = Consumer();
-    expect(() => render(consumer), throwsStateError);
+    render(consumer);
+    expect(logs, ['Consumer: default']);
   });
 
   test('nested providers return nearest value', () {
     render(ContextProvider(
-      value: MyContext('outer'),
+      context: MyContext,
+      value: 'outer',
       child: ContextProvider(
-        value: MyContext('inner'),
+        context: MyContext,
+        value: 'inner',
         child: const Consumer(),
       ),
     ));
@@ -74,10 +79,12 @@ void main() {
 
   test('nested providers - accessing outer', () {
     render(ContextProvider(
-      value: MyContext('outer'),
-      child: const ContextProvider(
-        value: 123, // Different type, acts as passthrough for MyContext
-        child: Consumer(),
+      context: MyContext,
+      value: 'outer',
+      child: ContextProvider(
+        context: IntContext,
+        value: 123,
+        child: const Consumer(),
       ),
     ));
     expect(logs, ['Consumer: outer']);
@@ -85,10 +92,12 @@ void main() {
 
   test('multiple context types', () {
     render(ContextProvider(
-      value: MyContext('foo'),
-      child: const ContextProvider(
+      context: MyContext,
+      value: 'foo',
+      child: ContextProvider(
+        context: IntContext,
         value: 123,
-        child: MultiConsumer(),
+        child: const MultiConsumer(),
       ),
     ));
     expect(logs, ['Multi: foo, 123']);
@@ -132,6 +141,8 @@ class Theme {
   int get hashCode => color.hashCode;
 }
 
+final ThemeContext = createContext<Theme>(const Theme('light'));
+
 class OptimizedRoot extends Component {
   const OptimizedRoot();
 
@@ -145,6 +156,7 @@ class OptimizedRoot extends Component {
     }, []);
 
     return ContextProvider(
+      context: ThemeContext,
       value: theme,
       child: const OptimizedIntermediate(),
     );
@@ -167,7 +179,7 @@ class OptimizedConsumer extends Component {
   @override
   Iterable<Component>? render() {
     logs.add('Consumer');
-    final theme = useContext<Theme>();
+    final theme = useContext(ThemeContext);
     logs.add('Consumer:${theme.color}');
     return null;
   }

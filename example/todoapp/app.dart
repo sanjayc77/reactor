@@ -14,7 +14,7 @@ class App extends Component {
 
   @override
   Iterable<Component>? render() {
-    final terminal = useContext<Terminal>();
+    final terminal = useContext(TerminalContext);
 
     // State
     final (tasks, setTasks) =
@@ -75,7 +75,7 @@ class Tasks extends Component {
 
   @override
   render() {
-    final terminal = useContext<Terminal>();
+    final terminal = useContext(TerminalContext);
 
     useEffect(() {
       terminal.clear();
