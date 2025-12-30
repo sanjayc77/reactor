@@ -29,6 +29,9 @@ void render(Component rootComponent) {
 
 /// Represents a unit of work in the fiber tree.
 class Fiber {
+  // Creates a new fiber for the given component.
+  Fiber(this.component);
+
   /// The component instance associated with this fiber.
   Component component;
 
@@ -43,8 +46,6 @@ class Fiber {
 
   /// The alternate fiber in the fiber tree (used for reconciliation).
   Fiber? alternate;
-
-  Fiber(this.component);
 
   /// The effect to be applied to the fiber during commit.
   EffectTag? effectTag;
@@ -61,11 +62,6 @@ class Fiber {
   /// The context visible to this fiber and its children.
   FiberContext context = FiberContext.empty();
 
-  /// OPTIMIZATION: Context Subscription
-
-  /// If this fiber is a ContextProvider, this set tracks all fibers that subscribe to it.
-  Set<Fiber> contextSubscribers = {};
-
   /// Optimization: If true, this fiber must render even if props match.
   bool forceUpdate = false;
 
@@ -80,6 +76,10 @@ class Reconciler {
   Fiber? _nextUnitOfWork;
 
   Fiber? _currentlyRenderingFiber;
+
+  // Centralized Dependency Tracking
+  final Map<Fiber, Set<Fiber>> _dependencies = {}; // Provider -> Consumers
+  final Map<Fiber, Set<Fiber>> _precedents = {}; // Consumer -> Providers
 
   Reconciler._();
 
@@ -166,6 +166,13 @@ class Reconciler {
       }
     }
 
+    // Clear dependencies for the alternate fiber (if it exists)
+    // to prevent memory leaks and double-subscriptions.
+    // The previous render's fiber is no longer the active consumer.
+    if (fiber.alternate != null) {
+      _clearDependencies(fiber.alternate!);
+    }
+
     // Return Early for Partial Bailout:
     // If we performed a partial bailout, we have already prepared the child tree (via cloning).
     // We return the first child to continue traversing down towards the dirty node.
@@ -221,8 +228,12 @@ class Reconciler {
   /// Notifies all consumers subscribed to the [oldProviderFiber] that the context value changed.
   /// This marks the subscribers as dirty to trigger a re-render.
   void _notifyContextSubscribers(Fiber oldProviderFiber) {
-    for (final subscriber in oldProviderFiber.contextSubscribers) {
-      _markDirty(subscriber);
+    final subscribers = _dependencies[oldProviderFiber];
+    if (subscribers != null) {
+      // Iterate over a copy to avoid modification issues if any
+      for (final subscriber in List.of(subscribers)) {
+        _markDirty(subscriber);
+      }
     }
   }
 
@@ -260,10 +271,16 @@ class Reconciler {
       newFiber.hooks = List.of(oldFiber.hooks);
       newFiber.hookIndex = oldFiber.hookIndex;
 
-      // Copy Context Subscription info
-      // We must preserve these so future updates to the provider can find these fibers (via alternate)
-      // or if this fiber IS a provider, it keeps its subscribers.
-      newFiber.contextSubscribers = Set.of(oldFiber.contextSubscribers);
+      // Move Dependencies
+      // The new fiber takes over the role of consumer from the old fiber.
+      final providers = _precedents[oldFiber];
+      if (providers != null) {
+        for (final provider in providers) {
+          _addDependency(newFiber, provider);
+        }
+        // We can effectively clear the old fiber's dependencies since it's being replaced/cloned
+        _clearDependencies(oldFiber);
+      }
 
       if (prevNewFiber != null) {
         prevNewFiber.sibling = newFiber;
@@ -389,6 +406,9 @@ class Reconciler {
       // Unmounting: Run cleanup functions for all effects on this fiber.
       // e.g. return () => print('unmounted'); inside useEffect
       _runCleanup(fiber);
+
+      // Cleanup dependency tracking
+      _clearDependencies(fiber);
     }
 
     // Recurse to cleanup children. Even though we don't have DOM nodes to remove,
@@ -552,13 +572,7 @@ class Reconciler {
     final Fiber? providerFiber = fiber.context.roots[context];
 
     if (providerFiber != null) {
-      // Add this workspace (consumer) to the provider's subscribers.
-      // Note: providerFiber is likely the ALTERNATE (from the previous tree)
-      // or the CURRENT (if we are dealing with a fresh tree).
-      // Typically we want to subscribe to the fiber that will be the 'current' one.
-      // But since we are rendering 'fiber' (WIP), we want to make sure future updates hit us.
-      // 'providerFiber' stored in the context map is the fiber that created the context state.
-      providerFiber.contextSubscribers.add(fiber);
+      Reconciler.instance._addDependency(fiber, providerFiber);
     }
 
     return value as T;
@@ -578,6 +592,24 @@ class Reconciler {
       );
     }
     return fiber.context;
+  }
+
+  /// Registers a dependency: [consumer] depends on [provider].
+  void _addDependency(Fiber consumer, Fiber provider) {
+    _dependencies.putIfAbsent(provider, () => {}).add(consumer);
+    _precedents.putIfAbsent(consumer, () => {}).add(provider);
+  }
+
+  /// Clears all dependencies for [consumer].
+  /// This removes [consumer] from all providers it was subscribed to.
+  void _clearDependencies(Fiber consumer) {
+    final providers = _precedents[consumer];
+    if (providers != null) {
+      for (final provider in providers) {
+        _dependencies[provider]?.remove(consumer);
+      }
+      _precedents.remove(consumer);
+    }
   }
 }
 
