@@ -7,6 +7,16 @@ typedef EffectCleanup = void Function();
 /// A function that performs an effect and optionally returns a cleanup function.
 typedef EffectCallback = EffectCleanup? Function();
 
+/// Helper to get the current reconciler or throw.
+Reconciler get currentReconciler {
+  final reconciler = Reconciler.current;
+  if (reconciler == null) {
+    throw StateError(
+        'Hooks can only be called while a component is rendering.');
+  }
+  return reconciler;
+}
+
 /// Public hook: useState
 ///
 /// Returns a stateful value, and a function to update it.
@@ -16,7 +26,7 @@ typedef EffectCallback = EffectCleanup? Function();
 /// final (count, setCount) = useState(0);
 /// ```
 (T, void Function(T)) useState<T>(T initialState) {
-  return Reconciler.instance.useState<T>(initialState);
+  return currentReconciler.useState<T>(initialState);
 }
 
 /// Public hook: useEffect
@@ -31,7 +41,7 @@ typedef EffectCallback = EffectCleanup? Function();
 /// }, []);
 /// ```
 void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
-  Reconciler.instance.useEffect(effect, dependencies);
+  currentReconciler.useEffect(effect, dependencies);
 }
 
 /// Public hook: useContext
@@ -47,13 +57,5 @@ void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
 /// final theme = useContext(themeContext);
 /// ```
 T useContext<T>(Context<T> context) {
-  return Reconciler.instance.useContext<T>(context);
-}
-
-/// Creates a [Context] object with a default value.
-///
-/// The default value is returned by [useContext] when there is no matching
-/// [ContextProvider] above the component in the tree.
-Context<T> createContext<T>(T defaultValue) {
-  return Context<T>(defaultValue);
+  return currentReconciler.useContext<T>(context);
 }

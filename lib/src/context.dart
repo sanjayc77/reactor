@@ -9,6 +9,14 @@ class Context<T> {
   const Context(this.defaultValue);
 }
 
+/// Creates a [Context] object with a default value.
+///
+/// The default value is returned by [useContext] when there is no matching
+/// [ContextProvider] above the component in the tree.
+Context<T> createContext<T>(T defaultValue) {
+  return Context<T>(defaultValue);
+}
+
 /// A component that provides a value for a specific [Context] to its descendants.
 class ContextProvider<T> extends Component {
   final T value;

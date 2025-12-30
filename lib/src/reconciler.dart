@@ -24,7 +24,7 @@ import 'hooks.dart';
 /// }
 /// ```
 void render(Component rootComponent) {
-  Reconciler.render(rootComponent);
+  Reconciler().reconcile(rootComponent);
 }
 
 /// Represents a unit of work in the fiber tree.
@@ -81,18 +81,18 @@ class Reconciler {
   final Map<Fiber, Set<Fiber>> _dependencies = {}; // Provider -> Consumers
   final Map<Fiber, Set<Fiber>> _precedents = {}; // Consumer -> Providers
 
-  Reconciler._();
+  Reconciler();
 
-  static final Reconciler instance = Reconciler._();
-
-  static void render(Component rootComponent) {
-    instance.reconcile(rootComponent);
-  }
+  /// The currently active reconciler (processing a component render).
+  /// Hooks use this to find the correct instance.
+  static Reconciler? current;
 
   void reconcile(Component? rootComponent) {
     if (rootComponent == null) {
       return;
     }
+
+    Reconciler.current = this;
 
     _wipRoot = Fiber(rootComponent);
 
@@ -111,6 +111,8 @@ class Reconciler {
     _nextUnitOfWork = _wipRoot;
 
     _workLoop();
+
+    Reconciler.current = null;
   }
 
   /// The main work loop that processes units of work until the work is complete.
@@ -259,6 +261,7 @@ class Reconciler {
 
     while (oldFiber != null) {
       final newFiber = Fiber(oldFiber.component);
+      newFiber.effectTag = EffectTag.update; // Ensure effects run if needed
       newFiber.context = childContext; // Propagate context
       newFiber.alternate = oldFiber;
       newFiber.parent = parent;
@@ -510,6 +513,9 @@ class Reconciler {
 
     T currentState = hook.memoizedState as T;
 
+    // Capture the current reconciler instance to ensure updates happen on the correct tree.
+    final reconciler = this;
+
     void setState(T newState) {
       if (newState == currentState) return; // Optimization
 
@@ -518,11 +524,11 @@ class Reconciler {
 
       // OPTIMIZATION: Mark this fiber as dirty
       if (hook.fiber != null) {
-        _markDirty(hook.fiber!);
+        reconciler._markDirty(hook.fiber!);
       }
 
-      if (_currentRoot != null) {
-        reconcile(_currentRoot!.component);
+      if (reconciler._currentRoot != null) {
+        reconciler.reconcile(reconciler._currentRoot!.component);
       }
     }
 
@@ -572,7 +578,7 @@ class Reconciler {
     final Fiber? providerFiber = fiber.context.roots[context];
 
     if (providerFiber != null) {
-      Reconciler.instance._addDependency(fiber, providerFiber);
+      _addDependency(fiber, providerFiber);
     }
 
     return value as T;
