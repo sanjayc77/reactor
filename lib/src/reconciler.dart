@@ -4,8 +4,9 @@ import 'hooks.dart';
 
 /// Renders a [Component] tree to the host environment.
 ///
-/// This is the entry point for mounting a DartReact application.
-/// It creates the root Fiber and initiates the reconciliation loop.
+/// This is the entry point for mounting a Reactor application.
+/// Each call to [render] creates a new [Reconciler] instance, effectively
+/// starting a new, independent component tree.
 ///
 /// Example:
 /// ```dart
@@ -97,7 +98,8 @@ class Reconciler {
     _wipRoot = Fiber(rootComponent);
 
     if (_currentRoot != null) {
-      if (_currentRoot!.component.runtimeType == rootComponent.runtimeType) {
+      if (_currentRoot!.component.runtimeType ==
+          _wipRoot!.component.runtimeType) {
         _wipRoot!.alternate = _currentRoot;
         _wipRoot!.effectTag = EffectTag.update;
       } else {
@@ -112,6 +114,7 @@ class Reconciler {
 
     _workLoop();
 
+    // Reset the current reconciler instance.
     Reconciler.current = null;
   }
 
@@ -130,7 +133,12 @@ class Reconciler {
   /// Performs a unit of work for the given [fiber].
   /// It returns the next unit of work (child, sibling, or parent) to process.
   Fiber? _performUnitOfWork(Fiber fiber) {
-    bool isBailout = false;
+    // Clear dependencies for the alternate fiber (if it exists)
+    // to prevent memory leaks and double-subscriptions.
+    // The previous render's fiber is no longer the active consumer.
+    if (fiber.alternate != null) {
+      _clearDependencies(fiber.alternate!);
+    }
 
     // PERFORMANCE OPTIMIZATION: Bailout Mechanism
     // The goal is to skip the expensive render() and reconciliation steps for subtrees
@@ -151,7 +159,6 @@ class Reconciler {
         // We reuse the entire child fiber chain from the alternate (previous) tree.
         // This effectively prunes the recursion, as we won't return a child to process.
         fiber.child = fiber.alternate!.child;
-        isBailout = true;
       } else {
         // Partial Bailout: This component's configuration is stable (referential equality held),
         // so we skip invoking `render()`. However, a descendant has scheduled an update
@@ -164,40 +171,25 @@ class Reconciler {
 
         _cloneChildFibers(fiber, fiber.alternate!.child, childContext);
 
-        isBailout = true;
+        // Continue traversal to child
+        return fiber.child;
       }
-    }
-
-    // Clear dependencies for the alternate fiber (if it exists)
-    // to prevent memory leaks and double-subscriptions.
-    // The previous render's fiber is no longer the active consumer.
-    if (fiber.alternate != null) {
-      _clearDependencies(fiber.alternate!);
-    }
-
-    // Return Early for Partial Bailout:
-    // If we performed a partial bailout, we have already prepared the child tree (via cloning).
-    // We return the first child to continue traversing down towards the dirty node.
-    if (isBailout && fiber.child != null && fiber.alternate!.hasChildWork) {
-      return fiber.child;
-    }
-
-    // Determine the context that this fiber's children should see.
-    final FiberContext childContext = _resolveContext(fiber);
-
-    // If this component is a ContextProvider and its value has changed,
-    // we must propagate the update to all subscribed consumers.
-    if (fiber.component is ContextProvider) {
-      final provider = fiber.component as ContextProvider;
-      final oldProvider = fiber.alternate?.component as ContextProvider?;
-
-      if (oldProvider != null && provider.value != oldProvider.value) {
-        _notifyContextSubscribers(fiber.alternate!);
-      }
-    }
-
-    if (!isBailout) {
+    } else {
       // STANDARD RENDER FLOW
+
+      // Determine the context that this fiber's children should see.
+      final FiberContext childContext = _resolveContext(fiber);
+
+      // If this component is a ContextProvider and its value has changed,
+      // we must propagate the update to all subscribed consumers.
+      if (fiber.component is ContextProvider) {
+        final provider = fiber.component as ContextProvider;
+        final oldProvider = fiber.alternate?.component as ContextProvider?;
+
+        if (oldProvider != null && provider.value != oldProvider.value) {
+          _notifyContextSubscribers(fiber.alternate!);
+        }
+      }
 
       // 1. Render: Execute the component's render method to obtain the new child configuration.
       _currentlyRenderingFiber = fiber;
@@ -209,12 +201,11 @@ class Reconciler {
       if (children != null) {
         _reconcileChildren(fiber, children, childContext);
       }
-    }
 
-    // 3. Continue Traversal
-    // If we did strictly standard rendering (not bailout), we descend to child.
-    if (!isBailout && fiber.child != null) {
-      return fiber.child;
+      // 3. Continue Traversal
+      if (fiber.child != null) {
+        return fiber.child;
+      }
     }
 
     Fiber? nextFiber = fiber;
@@ -225,6 +216,69 @@ class Reconciler {
       nextFiber = nextFiber.parent;
     }
     return null;
+  }
+
+  /// Reconciles the children of [wipFiber] with the [newComponents].
+  /// This process assumes a list reconciliation strategy.
+  void _reconcileChildren(Fiber wipFiber, Iterable<Component> newComponents,
+      FiberContext childContext) {
+    Fiber? oldFiber = wipFiber.alternate?.child;
+    Fiber? prevSibling;
+
+    int index = 0;
+
+    // Simple Loop for list reconciliation
+    while (index < newComponents.length || oldFiber != null) {
+      Component? component;
+      if (index < newComponents.length) {
+        component = newComponents.elementAt(index);
+      }
+
+      Fiber? newFiber;
+
+      final bool sameType = oldFiber != null &&
+          component != null &&
+          oldFiber.component.runtimeType == component.runtimeType;
+
+      if (sameType) {
+        // Update existing fiber
+        // We reuse the fiber and just update the component (which holds the new props)
+        newFiber = Fiber(component)
+          ..context = childContext // Propagate context
+          ..parent = wipFiber
+          ..alternate = oldFiber
+          ..effectTag = EffectTag.update;
+      } else {
+        if (component != null) {
+          // Create new fiber
+          newFiber = Fiber(component)
+            ..context = childContext // Propagate context
+            ..parent = wipFiber
+            ..effectTag = EffectTag.placement;
+        }
+
+        if (oldFiber != null) {
+          oldFiber.effectTag = EffectTag.deletion;
+          wipFiber.deletions ??= [];
+          wipFiber.deletions!.add(oldFiber);
+        }
+      }
+
+      // Advance old fiber chain
+      if (oldFiber != null) {
+        oldFiber = oldFiber.sibling;
+      }
+
+      // Link structure
+      if (index == 0) {
+        wipFiber.child = newFiber;
+      } else if (component != null) {
+        prevSibling?.sibling = newFiber;
+      }
+
+      prevSibling = newFiber;
+      index++;
+    }
   }
 
   /// Notifies all consumers subscribed to the [oldProviderFiber] that the context value changed.
@@ -293,69 +347,6 @@ class Reconciler {
 
       prevNewFiber = newFiber;
       oldFiber = oldFiber.sibling;
-    }
-  }
-
-  /// Reconciles the children of [wipFiber] with the [newComponents].
-  /// This process assumes a list reconciliation strategy.
-  void _reconcileChildren(Fiber wipFiber, Iterable<Component> newComponents,
-      FiberContext childContext) {
-    Fiber? oldFiber = wipFiber.alternate?.child;
-    Fiber? prevSibling;
-
-    int index = 0;
-
-    // Simple Loop for list reconciliation
-    while (index < newComponents.length || oldFiber != null) {
-      Component? component;
-      if (index < newComponents.length) {
-        component = newComponents.elementAt(index);
-      }
-
-      Fiber? newFiber;
-
-      final bool sameType = oldFiber != null &&
-          component != null &&
-          oldFiber.component.runtimeType == component.runtimeType;
-
-      if (sameType) {
-        // Update existing fiber
-        // We reuse the fiber and just update the component (which holds the new props)
-        newFiber = Fiber(component)
-          ..context = childContext // Propagate context
-          ..parent = wipFiber
-          ..alternate = oldFiber
-          ..effectTag = EffectTag.update;
-      } else {
-        if (component != null) {
-          // Create new fiber
-          newFiber = Fiber(component)
-            ..context = childContext // Propagate context
-            ..parent = wipFiber
-            ..effectTag = EffectTag.placement;
-        }
-
-        if (oldFiber != null) {
-          oldFiber.effectTag = EffectTag.deletion;
-          wipFiber.deletions ??= [];
-          wipFiber.deletions!.add(oldFiber);
-        }
-      }
-
-      // Advance old fiber chain
-      if (oldFiber != null) {
-        oldFiber = oldFiber.sibling;
-      }
-
-      // Link structure
-      if (index == 0) {
-        wipFiber.child = newFiber;
-      } else if (component != null) {
-        prevSibling?.sibling = newFiber;
-      }
-
-      prevSibling = newFiber;
-      index++;
     }
   }
 
@@ -552,16 +543,6 @@ class Reconciler {
     hook.dependencies = dependencies;
   }
 
-  /// Compares dependency lists for equality to determine if an effect should re-run.
-  /// Returns true if all dependencies match; otherwise false.
-  bool _areDependenciesEqual(List<Object?> oldDeps, List<Object?> newDeps) {
-    if (oldDeps.length != newDeps.length) return false;
-    for (int i = 0; i < oldDeps.length; i++) {
-      if (oldDeps[i] != newDeps[i]) return false;
-    }
-    return true;
-  }
-
   T useContext<T>(Context<T> context) {
     final fiber = _currentlyRenderingFiber;
     if (fiber == null) {
@@ -582,6 +563,16 @@ class Reconciler {
     }
 
     return value as T;
+  }
+
+  /// Compares dependency lists for equality to determine if an effect should re-run.
+  /// Returns true if all dependencies match; otherwise false.
+  bool _areDependenciesEqual(List<Object?> oldDeps, List<Object?> newDeps) {
+    if (oldDeps.length != newDeps.length) return false;
+    for (int i = 0; i < oldDeps.length; i++) {
+      if (oldDeps[i] != newDeps[i]) return false;
+    }
+    return true;
   }
 
   /// Helper to determine the context for a fiber's children.
