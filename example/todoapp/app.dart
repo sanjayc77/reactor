@@ -22,30 +22,34 @@ class App extends Component {
     final (selectedIndex, setSelectedIndex) = useState<int>(0);
     final (completed, setCompleted) = useState<Set<int>>({});
 
-    final currentTasks = tasks;
-    final currentIndex = selectedIndex;
-    final currentCompleted = completed;
-
-    // Input handling.
-    useEffect(() {
-      final subscription = terminal.inputStream.listen((key) {
-        if (key.controlChar == ControlCharacter.arrowDown || key.char == 'j') {
-          setSelectedIndex((currentIndex + 1) % currentTasks.length);
-        } else if (key.controlChar == ControlCharacter.arrowUp ||
-            key.char == 'k') {
-          setSelectedIndex(
-              (currentIndex - 1 + currentTasks.length) % currentTasks.length);
-        } else if (key.controlChar == ControlCharacter.enter ||
-            key.char == ' ') {
-          if (currentCompleted.contains(currentIndex)) {
-            setCompleted(currentCompleted.difference({currentIndex}));
-          } else {
-            setCompleted(currentCompleted.union({currentIndex}));
-          }
+    // Define a handler that processes input keys and updates state closing over correct state
+    void handleInput(Key key) {
+      if (key.controlChar == ControlCharacter.arrowDown || key.char == 'j') {
+        setSelectedIndex((selectedIndex + 1) % tasks.length);
+      } else if (key.controlChar == ControlCharacter.arrowUp ||
+          key.char == 'k') {
+        setSelectedIndex((selectedIndex - 1 + tasks.length) % tasks.length);
+      } else if (key.controlChar == ControlCharacter.enter || key.char == ' ') {
+        if (completed.contains(selectedIndex)) {
+          setCompleted(completed.difference({selectedIndex}));
+        } else {
+          setCompleted(completed.union({selectedIndex}));
         }
+      }
+    }
+
+    // Keep the latest handler in a Ref
+    final inputHandlerRef = useLatestRef(handleInput);
+
+    // Input listener resource - stable subscription
+    useResource((onDispose) {
+      final subscription = terminal.inputStream.listen((key) {
+        // Always call the LATEST version from the Ref
+        inputHandlerRef.value(key);
       });
-      return subscription.cancel;
-    }, [currentTasks, currentIndex, currentCompleted]);
+      onDispose(subscription.cancel);
+      return subscription;
+    }, []);
 
     return Tasks(
       tasks: tasks,

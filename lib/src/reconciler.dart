@@ -207,9 +207,7 @@ class Reconciler {
       _cleanupUnclaimedHooks(fiber);
 
       // 3. Reconcile: Compare new children with old fibers to update the tree.
-      if (children != null) {
-        _reconcileChildren(fiber, children, childContext);
-      }
+      _reconcileChildren(fiber, children ?? const [], childContext);
 
       // 3. Continue Traversal
       if (fiber.child != null) {
@@ -430,8 +428,7 @@ class Reconciler {
         final cleanup = hook.pendingEffect?.call();
 
         // 2. Store the cleanup function for the next cycle
-        // (This replaces whatever was there, but _runCleanup already cleared it)
-        hook.memoizedState = cleanup;
+        hook.cleanup = cleanup;
 
         // 3. Reset the flag
         hook.hasPendingEffect = false;
@@ -453,12 +450,12 @@ class Reconciler {
       // If we are unmounting, OR if the effect is about to re-run,
       // we must clean up the previous run.
       if (isUnmounting || willReRun) {
-        final cleanup = hook.memoizedState;
-        if (cleanup is Function) {
+        final cleanup = hook.cleanup;
+        if (cleanup != null) {
           cleanup();
+          // Clear the stored cleanup since it has been run
+          hook.cleanup = null;
         }
-        // Clear the stored cleanup since it has been run
-        hook.memoizedState = null;
       }
     }
   }
@@ -518,11 +515,12 @@ class Reconciler {
 
       if (!fiber.claimedHooks.contains(index)) {
         // This hook was skipped this time. Run its cleanup.
-        final cleanup = hook.memoizedState;
-        if (cleanup is Function) {
+        final cleanup = hook.cleanup;
+        if (cleanup != null) {
           cleanup();
+          // Clear state
+          hook.cleanup = null;
         }
-        // Clear state to ensure it starts fresh if it ever comes back
         hook.memoizedState = null;
         hook.hasPendingEffect = false;
         hook.pendingEffect = null;
@@ -603,6 +601,46 @@ class Reconciler {
     }
 
     return value as T;
+  }
+
+  Ref<T> useRef<T>(T initialValue, {Object? id}) {
+    final hook = _getWorkInProgressHook(id: id);
+    if (hook.memoizedState == const Object()) {
+      hook.memoizedState = Ref(initialValue);
+    }
+    return hook.memoizedState as Ref<T>;
+  }
+
+  T useResource<T>(T Function(void Function(void Function()) onDispose) create,
+      List<Object?> keys,
+      {Object? id}) {
+    final hook = _getWorkInProgressHook(id: id);
+
+    bool hasChanged = true;
+    if (hook.dependencies != null) {
+      hasChanged = !_areDependenciesEqual(hook.dependencies!, keys);
+    }
+
+    if (hasChanged) {
+      // 1. Cleanup previous resource if it existed
+      if (hook.cleanup != null) {
+        if (hook.cleanup is Function) {
+          hook.cleanup!();
+        }
+        hook.cleanup = null;
+      }
+
+      // 2. Create new resource
+      void registerCleanup(void Function() cleanupFn) {
+        hook.cleanup = cleanupFn;
+      }
+
+      final resource = create(registerCleanup);
+      hook.memoizedState = resource;
+      hook.dependencies = keys;
+    }
+
+    return hook.memoizedState as T;
   }
 
   /// Compares dependency lists for equality to determine if an effect should re-run.
@@ -687,6 +725,11 @@ enum EffectTag {
 class HookState {
   /// The stored value (e.g., current count for useState, or cleanup fn for useEffect)
   dynamic memoizedState = const Object();
+
+  /// Explicit cleanup function.
+  /// For useEffect: the return value of the effect.
+  /// For useResource: the onDispose callback.
+  Function? cleanup;
 
   /// The dependencies array from the last render (specific to useEffect/useMemo)
   List<Object?>? dependencies;

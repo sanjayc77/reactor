@@ -17,6 +17,12 @@ Reconciler get currentReconciler {
   return reconciler;
 }
 
+/// A mutable object that persists across renders.
+class Ref<T> {
+  T value;
+  Ref(this.value);
+}
+
 /// Public hook: useState
 ///
 /// Returns a stateful value, and a function to update it.
@@ -58,4 +64,56 @@ void useEffect(EffectCallback effect, List<Object> dependencies, {Object? id}) {
 /// ```
 T useContext<T>(Context<T> context, {Object? id}) {
   return currentReconciler.useContext<T>(context, id: id);
+}
+
+/// Public hook: useRef
+///
+/// Returns a mutable ref object whose `.value` property is initialized to the passed argument.
+/// The returned object will persist for the full lifetime of the component.
+///
+/// Example:
+/// ```dart
+/// final ref = useRef(0);
+/// ref.value++;
+/// ```
+Ref<T> useRef<T>(T initialValue, {Object? id}) {
+  return currentReconciler.useRef<T>(initialValue, id: id);
+}
+
+/// Public hook: useResource
+///
+/// Creates and manages a resource that requires cleanup.
+/// The resource is created synchronously and cleaned up when dependencies change or the component unmounts.
+///
+/// Example:
+/// ```dart
+/// useResource((onDispose) {
+///   final sub = stream.listen((_) {});
+///   onDispose(() => sub.cancel());
+///   return sub;
+/// }, [stream]);
+/// ```
+T useResource<T>(T Function(void Function(void Function()) onDispose) create,
+    List<Object?> keys,
+    {Object? id}) {
+  return currentReconciler.useResource<T>(create, keys, id: id);
+}
+
+/// Public hook: useLatestRef
+///
+/// Returns a [Ref] that always holds the latest value passed to this hook.
+/// This is useful for accessing the latest version of a callback or value
+/// inside a stable effect or resource without triggering re-execution.
+///
+/// Example:
+/// ```dart
+/// final handlerRef = useLatestRef(myHandler);
+/// useEffect(() {
+///   handlerRef.value(); // Always calls the latest myHandler
+/// }, []);
+/// ```
+Ref<T> useLatestRef<T>(T value, {Object? id}) {
+  final ref = useRef(value, id: id);
+  ref.value = value;
+  return ref;
 }
