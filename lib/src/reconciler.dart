@@ -54,10 +54,13 @@ class Fiber {
   /// List of effects (deletions) to process for children.
   List<Fiber>? deletions;
 
-  /// List of hooks for this component.
-  List<HookState> hooks = [];
+  /// Map of hook identities (int for positional, Object for keyed) to their state.
+  Map<Object, HookState> hooks = {};
 
-  /// Index to track which hook we are processing during render.
+  /// Set of hook identities that were claimed DURING the current render pass.
+  Set<Object> claimedHooks = {};
+
+  /// Index to track which positional hook we are processing during render.
   int hookIndex = 0;
 
   /// The context visible to this fiber and its children.
@@ -194,10 +197,16 @@ class Reconciler {
       // 1. Render: Execute the component's render method to obtain the new child configuration.
       _currentlyRenderingFiber = fiber;
       fiber.hookIndex = 0;
+      fiber.claimedHooks.clear();
       Iterable<Component>? children = fiber.component.render();
       _currentlyRenderingFiber = null;
 
-      // 2. Reconcile: Compare new children with old fibers to update the tree.
+      // 2. Trailing Hook Cleanup
+      // If the component returned early or skipped some hooks that existed previously,
+      // we must run cleanup for those "unclaimed" hook slots.
+      _cleanupUnclaimedHooks(fiber);
+
+      // 3. Reconcile: Compare new children with old fibers to update the tree.
       if (children != null) {
         _reconcileChildren(fiber, children, childContext);
       }
@@ -324,8 +333,8 @@ class Reconciler {
       newFiber.forceUpdate = oldFiber.forceUpdate;
       newFiber.hasChildWork = oldFiber.hasChildWork;
 
-      // Copy Hooks (Shallow copy)
-      newFiber.hooks = List.of(oldFiber.hooks);
+      // Copy Hooks (Shallow copy of the Map)
+      newFiber.hooks = Map<Object, HookState>.of(oldFiber.hooks);
       newFiber.hookIndex = oldFiber.hookIndex;
 
       // Move Dependencies
@@ -415,7 +424,7 @@ class Reconciler {
   /// Runs the pending effects for the given [fiber].
   /// Stores the cleanup function returned by the effect.
   void _runEffects(Fiber fiber) {
-    for (final hook in fiber.hooks) {
+    for (final hook in fiber.hooks.values) {
       if (hook.hasPendingEffect) {
         // 1. Run the effect
         final cleanup = hook.pendingEffect?.call();
@@ -435,7 +444,7 @@ class Reconciler {
   /// This is called before re-running effects or when unmounting.
   void _runCleanup(Fiber fiber) {
     // Iterate over all hooks for this fiber
-    for (final hook in fiber.hooks) {
+    for (final hook in fiber.hooks.values) {
       // We only care about hooks that have effect logic
 
       final isUnmounting = fiber.effectTag == EffectTag.deletion;
@@ -456,9 +465,19 @@ class Reconciler {
 
   /// Retrieves or creates the work-in-progress hook for the currently rendering fiber.
   /// Handles hook reuse during updates and creation during initial render.
-  HookState _getWorkInProgressHook() {
+  /// If [id] is provided, the hook is identified by that object and positional
+  /// indexing is skipped.
+  HookState _getWorkInProgressHook({Object? id}) {
     final fiber = _currentlyRenderingFiber!;
-    final index = fiber.hookIndex;
+
+    // Identity logic: Use explicit ID if provided, otherwise fallback to positional index.
+    final Object identity = id ?? fiber.hookIndex++;
+
+    // Collision Check
+    if (fiber.claimedHooks.contains(identity)) {
+      throw StateError(
+          'Hook identity collision: $identity. Ensure IDs are unique and do not conflict with positional indices.');
+    }
 
     // Check if we have an existing hook from the previous render (alternate)
     // AND that we are updating the same component type.
@@ -467,36 +486,52 @@ class Reconciler {
 
     if (isSameType &&
         fiber.alternate != null &&
-        fiber.alternate!.hooks.length > index) {
+        fiber.alternate!.hooks.containsKey(identity)) {
       // Reuse the hook object itself to maintain identity for stable setters
-      final oldHook = fiber.alternate!.hooks[index];
+      final oldHook = fiber.alternate!.hooks[identity]!;
 
       // Update the fiber reference to the CURRENT fiber (Work In Progress).
-      // This ensures that when this hook triggers an update (e.g. setState),
-      // it marks the currently active fiber tree as dirty.
-      //
-      // Note: React typically tracks the fiber that *created* the hook.
-      // Here we simply update the reference to point to the WIP fiber, which will
-      // become the current fiber after commit.
       oldHook.fiber = fiber;
 
-      // In a more complex implementation we might copy and move pointers,
-      // but sharing the instance works for our mutable state approach.
-      fiber.hooks.add(oldHook);
-      fiber.hookIndex++;
+      fiber.hooks[identity] = oldHook;
+      fiber.claimedHooks.add(identity);
       return oldHook;
     } else {
       // This is a new hook
       final newHook = HookState();
       newHook.fiber = fiber;
-      fiber.hooks.add(newHook);
-      fiber.hookIndex++;
+      fiber.hooks[identity] = newHook;
+      fiber.claimedHooks.add(identity);
       return newHook;
     }
   }
 
-  (T, void Function(T)) useState<T>(T initialState) {
-    final hook = _getWorkInProgressHook();
+  /// Runs cleanup for any hooks that were present in the previous render (alternate)
+  /// but were not called (claimed) in the current render pass.
+  void _cleanupUnclaimedHooks(Fiber fiber) {
+    final alternate = fiber.alternate;
+    if (alternate == null) return;
+
+    for (final entry in alternate.hooks.entries) {
+      final index = entry.key;
+      final hook = entry.value;
+
+      if (!fiber.claimedHooks.contains(index)) {
+        // This hook was skipped this time. Run its cleanup.
+        final cleanup = hook.memoizedState;
+        if (cleanup is Function) {
+          cleanup();
+        }
+        // Clear state to ensure it starts fresh if it ever comes back
+        hook.memoizedState = null;
+        hook.hasPendingEffect = false;
+        hook.pendingEffect = null;
+      }
+    }
+  }
+
+  (T, void Function(T)) useState<T>(T initialState, {Object? id}) {
+    final hook = _getWorkInProgressHook(id: id);
 
     if (hook.memoizedState == const Object()) {
       hook.memoizedState = initialState;
@@ -526,8 +561,9 @@ class Reconciler {
     return (currentState, setState);
   }
 
-  void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
-    final hook = _getWorkInProgressHook();
+  void useEffect(EffectCallback effect,
+      {List<Object?>? dependencies, Object? id}) {
+    final hook = _getWorkInProgressHook(id: id);
 
     bool hasChanged = true;
 
@@ -543,7 +579,11 @@ class Reconciler {
     hook.dependencies = dependencies;
   }
 
-  T useContext<T>(Context<T> context) {
+  T useContext<T>(Context<T> context, {Object? id}) {
+    // Note: We access the hook even for context to allow for keyed identity/stability tracking
+    // although the value lookup is O(1) from the fiber context.
+    _getWorkInProgressHook(id: id);
+
     final fiber = _currentlyRenderingFiber;
     if (fiber == null) {
       throw StateError('useContext must be called during the render phase.');

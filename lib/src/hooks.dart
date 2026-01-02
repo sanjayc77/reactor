@@ -25,8 +25,8 @@ Reconciler get currentReconciler {
 /// ```dart
 /// final (count, setCount) = useState(0);
 /// ```
-(T, void Function(T)) useState<T>(T initialState) {
-  return currentReconciler.useState<T>(initialState);
+(T, void Function(T)) useState<T>(T initialState, {Object? id}) {
+  return currentReconciler.useState<T>(initialState, id: id);
 }
 
 /// Public hook: useEffect
@@ -40,8 +40,8 @@ Reconciler get currentReconciler {
 ///   return () => print('Unmounted');
 /// }, []);
 /// ```
-void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
-  currentReconciler.useEffect(effect, dependencies);
+void useEffect(EffectCallback effect, List<Object> dependencies, {Object? id}) {
+  currentReconciler.useEffect(effect, dependencies: dependencies, id: id);
 }
 
 /// Public hook: useContext
@@ -56,6 +56,6 @@ void useEffect(EffectCallback effect, [List<Object?>? dependencies]) {
 /// final themeContext = createContext(Theme());
 /// final theme = useContext(themeContext);
 /// ```
-T useContext<T>(Context<T> context) {
-  return currentReconciler.useContext<T>(context);
+T useContext<T>(Context<T> context, {Object? id}) {
+  return currentReconciler.useContext<T>(context, id: id);
 }

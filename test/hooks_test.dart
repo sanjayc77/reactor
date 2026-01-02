@@ -59,6 +59,71 @@ class EffectTest extends Component {
   }
 }
 
+class TrailingConditional extends Component {
+  final void Function(void Function(bool)) onMount;
+  const TrailingConditional(this.onMount);
+
+  @override
+  render() {
+    final (showHook, setShowHook) = useState(true);
+    // Expose setter to test
+    useEffect(() {
+      onMount(setShowHook);
+      return null;
+    }, []);
+
+    logs.add('Render: showHook=$showHook');
+    if (showHook) {
+      useEffect(() {
+        logs.add('Effect: Conditional');
+        return () => logs.add('Cleanup: Conditional');
+      }, []);
+    }
+    return const Leaf('trailing');
+  }
+}
+
+class ShiftingLoop extends Component {
+  final void Function(void Function(int)) onMount;
+  const ShiftingLoop(this.onMount);
+
+  @override
+  render() {
+    final (count, setCount) = useState(3);
+    useEffect(() {
+      onMount(setCount);
+      return null;
+    }, []);
+
+    logs.add('Render: count=$count');
+    for (var i = 0; i < count; i++) {
+      useState(i);
+    }
+    return const Leaf('loop');
+  }
+}
+
+class Breakage extends Component {
+  final void Function(void Function(bool)) onMount;
+  const Breakage(this.onMount);
+
+  @override
+  render() {
+    final (skipFirst, setSkipFirst) = useState(false);
+    useEffect(() {
+      onMount(setSkipFirst);
+      return null;
+    }, []);
+
+    if (!skipFirst) {
+      useState('first');
+    }
+    final (second, _) = useState('second');
+    logs.add('Second: $second');
+    return const Leaf('breakage');
+  }
+}
+
 void main() {
   setUp(() {
     logs.clear();
@@ -83,7 +148,6 @@ void main() {
     render(const EffectTest());
 
     // Initial render: Render run, then Effect run
-    // Note: Effect runs during commit, which happens after render loop.
     expect(logs, ['Render: 0', 'Effect: 0']);
 
     logs.clear();
@@ -91,5 +155,45 @@ void main() {
 
     // Update: Render 1, Cleanup 0, Effect 1
     expect(logs, ['Render: 1', 'Cleanup: 0', 'Effect: 1']);
+  });
+
+  test('trailing conditional cleanup', () {
+    late void Function(bool) setShowHook;
+    render(TrailingConditional((setter) => setShowHook = setter));
+    expect(logs, ['Render: showHook=true', 'Effect: Conditional']);
+
+    logs.clear();
+    setShowHook(false);
+    // Should render, and then trigger cleanup of the "unclaimed" hook at index 2
+    // Index 0: useState(showHook), Index 1: useEffect(onMount), Index 2: useEffect(Conditional)
+    expect(logs, ['Render: showHook=false', 'Cleanup: Conditional']);
+  });
+
+  test('shrinking loop cleanup', () {
+    late void Function(int) setCount;
+    render(ShiftingLoop((setter) => setCount = setter));
+    expect(logs, ['Render: count=3']);
+
+    logs.clear();
+    setCount(1);
+    // Extra hooks at indices 3 and 4 should be cleaned up
+    expect(logs, ['Render: count=1']);
+  });
+
+  test(
+      'demonstrate index shift breakage (known limitation of positional hooks)',
+      () {
+    late void Function(bool) setSkipFirst;
+    render(Breakage((setter) => setSkipFirst = setter));
+    expect(logs, ['Second: second']);
+
+    logs.clear();
+    setSkipFirst(true);
+    // Index 0: useState(skipFirst)
+    // Index 1: useEffect(onMount)
+    // Index 2: useState('first') -> SKIPPED
+    // Index 3: useState('second') -> Now gets index 2!
+    // Alternate at index 2 was 'first'.
+    expect(logs, ['Second: first']);
   });
 }
