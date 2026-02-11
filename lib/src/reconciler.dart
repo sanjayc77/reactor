@@ -136,85 +136,29 @@ class Reconciler {
   /// Performs a unit of work for the given [fiber].
   /// It returns the next unit of work (child, sibling, or parent) to process.
   Fiber? _performUnitOfWork(Fiber fiber) {
-    // Clear dependencies for the alternate fiber (if it exists)
-    // to prevent memory leaks and double-subscriptions.
-    // The previous render's fiber is no longer the active consumer.
     if (fiber.alternate != null) {
-      _clearDependencies(fiber.alternate!);
+      _unsubscribeFromContext(fiber.alternate!);
     }
 
-    // PERFORMANCE OPTIMIZATION: Bailout Mechanism
-    // The goal is to skip the expensive render() and reconciliation steps for subtrees
-    // that have not changed. This is achieved by checking:
-    // 1. Referential Equality: If the component instance is identical to the previous render,
-    //    it means props haven't changed (assuming immutable props).
-    // 2. Local State: If this component didn't schedule a forced update (setState).
-    // 3. Descendant Work: If no child component requested an update (e.g. context consumer).
-    //
-    // If all conditions are met, we can safely skip processing this node.
-    if (fiber.alternate != null &&
-        identical(fiber.component, fiber.alternate!.component) &&
-        !fiber.alternate!.forceUpdate) {
-      final bool fullBailout = !fiber.alternate!.hasChildWork;
+    Fiber? next;
 
-      if (fullBailout) {
-        // Full Bailout: The entire subtree needs no work.
-        // We reuse the entire child fiber chain from the alternate (previous) tree.
-        // This effectively prunes the recursion, as we won't return a child to process.
-        fiber.child = fiber.alternate!.child;
-      } else {
-        // Partial Bailout: This component's configuration is stable (referential equality held),
-        // so we skip invoking `render()`. However, a descendant has scheduled an update
-        // (marked via hasChildWork). We must traverse down to find and update that descendant.
-        //
-        // We clone the existing child fibers to create a new tree path consistent with the
-        // work-in-progress tree, allowing us to continue traversal. We also ensure that
-        // current context is correctly propagated to the cloned children.
-        final FiberContext childContext = _resolveContext(fiber);
-
-        _cloneChildFibers(fiber, fiber.alternate!.child, childContext);
-
-        // Continue traversal to child
-        return fiber.child;
-      }
+    // 1. Check for Updates (Bailout)
+    if (fiber.alternate != null && !_shouldComponentUpdate(fiber)) {
+      next = _cloneChildFibers(fiber);
     } else {
-      // STANDARD RENDER FLOW
-
-      // Determine the context that this fiber's children should see.
-      final FiberContext childContext = _resolveContext(fiber);
-
-      // If this component is a ContextProvider and its value has changed,
-      // we must propagate the update to all subscribed consumers.
-      if (fiber.component is ContextProvider) {
-        final provider = fiber.component as ContextProvider;
-        final oldProvider = fiber.alternate?.component as ContextProvider?;
-
-        if (oldProvider != null && provider.value != oldProvider.value) {
-          _notifyContextSubscribers(fiber.alternate!);
-        }
-      }
-
-      // 1. Render: Execute the component's render method to obtain the new child configuration.
-      _currentlyRenderingFiber = fiber;
-      fiber.hookIndex = 0;
-      fiber.claimedHooks.clear();
-      Iterable<Component>? children = fiber.component.render();
-      _currentlyRenderingFiber = null;
-
-      // 2. Trailing Hook Cleanup
-      // If the component returned early or skipped some hooks that existed previously,
-      // we must run cleanup for those "unclaimed" hook slots.
-      _cleanupUnclaimedHooks(fiber);
-
-      // 3. Reconcile: Compare new children with old fibers to update the tree.
-      _reconcileChildren(fiber, children ?? const [], childContext);
-
-      // 3. Continue Traversal
-      if (fiber.child != null) {
-        return fiber.child;
+      // 2. Render
+      if (fiber.alternate == null) {
+        next = _mountComponent(fiber);
+      } else {
+        next = _updateComponent(fiber);
       }
     }
 
+    if (next != null) {
+      return next;
+    }
+
+    // 3. Traversal (Complete work)
     Fiber? nextFiber = fiber;
     while (nextFiber != null) {
       if (nextFiber.sibling != null) {
@@ -223,6 +167,125 @@ class Reconciler {
       nextFiber = nextFiber.parent;
     }
     return null;
+  }
+
+  /// Checks if the component should update.
+  /// Returns false if we can skip rendering (Bailout).
+  bool _shouldComponentUpdate(Fiber fiber) {
+    // 1. Referential Equality of Props
+    if (!identical(fiber.component, fiber.alternate!.component)) {
+      return true;
+    }
+    // 2. Scheduled Updates (setState)
+    if (fiber.alternate!.forceUpdate) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Optimization path for when a component does not need to update.
+  /// Handles both Full Bailout (skip subtree) and Partial Bailout (traverse to children).
+  Fiber? _cloneChildFibers(Fiber fiber) {
+    final bool fullBailout = !fiber.alternate!.hasChildWork;
+
+    if (fullBailout) {
+      // Full Bailout: The entire subtree needs no work.
+      fiber.child = fiber.alternate!.child;
+      return null; // Stop traversing down
+    }
+
+    // Partial Bailout: A descendant has work.
+    // We must clone the path to that descendant.
+    final FiberContext childContext = _resolveContext(fiber);
+
+    Fiber? currentChild = fiber.alternate!.child;
+    if (currentChild == null) return null;
+
+    Fiber? prevNewFiber;
+    Fiber? oldFiber = currentChild;
+
+    while (oldFiber != null) {
+      final newFiber = Fiber(oldFiber.component);
+      newFiber.effectTag = EffectTag.update; // Ensure effects run if needed
+      newFiber.context = childContext; // Propagate context
+      newFiber.alternate = oldFiber;
+      newFiber.parent = fiber;
+
+      // Copy Flags
+      newFiber.forceUpdate = oldFiber.forceUpdate;
+      newFiber.hasChildWork = oldFiber.hasChildWork;
+
+      // Copy Hooks (Shallow copy of the Map)
+      newFiber.hooks = Map<Object, HookState>.of(oldFiber.hooks);
+      newFiber.hookIndex = oldFiber.hookIndex;
+
+      // Move Dependencies
+      // The new fiber takes over the role of consumer from the old fiber.
+      final providers = _precedents[oldFiber];
+      if (providers != null) {
+        for (final provider in providers) {
+          _addDependency(newFiber, provider);
+        }
+        // We can effectively clear the old fiber's dependencies since it's being replaced/cloned
+        _unsubscribeFromContext(oldFiber);
+      }
+
+      if (prevNewFiber != null) {
+        prevNewFiber.sibling = newFiber;
+      } else {
+        fiber.child = newFiber;
+      }
+
+      prevNewFiber = newFiber;
+      oldFiber = oldFiber.sibling;
+    }
+
+    return fiber.child; // Continue traversing down
+  }
+
+  /// Mounts a new component (Initial Render).
+  Fiber? _mountComponent(Fiber fiber) {
+    final FiberContext childContext = _resolveContext(fiber);
+
+    _renderFiber(fiber, childContext);
+
+    return fiber.child;
+  }
+
+  /// Updates an existing component (Re-render).
+  Fiber? _updateComponent(Fiber fiber) {
+    final FiberContext childContext = _resolveContext(fiber);
+
+    // If this component is a ContextProvider and its value has changed,
+    // we must propagate the update to all subscribed consumers.
+    if (fiber.component is ContextProvider) {
+      final provider = fiber.component as ContextProvider;
+      final oldProvider = fiber.alternate?.component as ContextProvider?;
+
+      if (oldProvider != null && provider.value != oldProvider.value) {
+        _notifyContextSubscribers(fiber.alternate!);
+      }
+    }
+
+    _renderFiber(fiber, childContext);
+
+    // Cleanup hooks from previous render that weren't used this time
+    _cleanupUnclaimedHooks(fiber);
+
+    return fiber.child;
+  }
+
+  /// Common render logic for both mount and update.
+  void _renderFiber(Fiber fiber, FiberContext childContext) {
+    _currentlyRenderingFiber = fiber;
+    fiber.hookIndex = 0;
+    fiber.claimedHooks.clear();
+
+    Iterable<Component>? children = fiber.component.render();
+
+    _currentlyRenderingFiber = null;
+
+    _reconcileChildren(fiber, children ?? const [], childContext);
   }
 
   /// Reconciles the children of [wipFiber] with the [newComponents].
@@ -311,52 +374,6 @@ class Reconciler {
     }
   }
 
-  /// Clones the child fibers of [currentChild] and attaches them to [parent].
-  /// Used during partial bailout to create a new tree path for traversal.
-  void _cloneChildFibers(
-      Fiber parent, Fiber? currentChild, FiberContext childContext) {
-    if (currentChild == null) return;
-
-    Fiber? prevNewFiber;
-    Fiber? oldFiber = currentChild;
-
-    while (oldFiber != null) {
-      final newFiber = Fiber(oldFiber.component);
-      newFiber.effectTag = EffectTag.update; // Ensure effects run if needed
-      newFiber.context = childContext; // Propagate context
-      newFiber.alternate = oldFiber;
-      newFiber.parent = parent;
-
-      // Copy Flags
-      newFiber.forceUpdate = oldFiber.forceUpdate;
-      newFiber.hasChildWork = oldFiber.hasChildWork;
-
-      // Copy Hooks (Shallow copy of the Map)
-      newFiber.hooks = Map<Object, HookState>.of(oldFiber.hooks);
-      newFiber.hookIndex = oldFiber.hookIndex;
-
-      // Move Dependencies
-      // The new fiber takes over the role of consumer from the old fiber.
-      final providers = _precedents[oldFiber];
-      if (providers != null) {
-        for (final provider in providers) {
-          _addDependency(newFiber, provider);
-        }
-        // We can effectively clear the old fiber's dependencies since it's being replaced/cloned
-        _clearDependencies(oldFiber);
-      }
-
-      if (prevNewFiber != null) {
-        prevNewFiber.sibling = newFiber;
-      } else {
-        parent.child = newFiber;
-      }
-
-      prevNewFiber = newFiber;
-      oldFiber = oldFiber.sibling;
-    }
-  }
-
   /// Commits the work-in-progress tree to the current root.
   /// This applies all side effects (DOM updates in a real DOM, effects here).
   void _commitRoot() {
@@ -370,8 +387,7 @@ class Reconciler {
   /// Recursively commits effects for the given [fiber] and its descendants.
   /// Handles placements, updates, and deletions.
   void _commitWork(Fiber fiber) {
-    // 1. Commit deletions found in this fiber
-    // These are children that were removed.
+    // 1. Commit deletions found in this fiber (Unmount siblings/children)
     if (fiber.deletions != null) {
       for (final deletion in fiber.deletions!) {
         _commitDeletion(deletion);
@@ -380,15 +396,9 @@ class Reconciler {
 
     // 2. Handle the effect on this fiber
     if (fiber.effectTag == EffectTag.placement) {
-      // For a new component, we just run its effects (if any).
-      // e.g. useEffect(() { print('mounted'); }, [])
-      _runEffects(fiber);
+      _didMount(fiber);
     } else if (fiber.effectTag == EffectTag.update) {
-      // For an update, we might need to run cleanup for previous effects
-      // and then run new effects.
-      // e.g. useEffect(() { print('updated'); }, [count])
-      _runCleanup(fiber); // Cleanup old effects from the previous render
-      _runEffects(fiber); // Run new effects
+      _didUpdate(fiber);
     }
 
     // 3. Recurse on children
@@ -400,22 +410,40 @@ class Reconciler {
     }
   }
 
+  void _didMount(Fiber fiber) {
+    // For a new component, we just run its effects (if any).
+    // e.g. useEffect(() { print('mounted'); }, [])
+    _runEffects(fiber);
+  }
+
+  void _didUpdate(Fiber fiber) {
+    // For an update, we might need to run cleanup for previous effects
+    // and then run new effects.
+    // e.g. useEffect(() { print('updated'); }, [count])
+    _runCleanup(fiber); // Cleanup old effects from the previous render
+    _runEffects(fiber); // Run new effects
+  }
+
   /// Recursively commits deletions for the given [fiber] and its descendants.
   /// Ensures that cleanup effects are run for unmounted components.
   void _commitDeletion(Fiber fiber) {
+    _willUnmount(fiber);
+
+    // Recurse to cleanup children. Even though we don't have DOM nodes to remove,
+    // we MUST traverse down to trigger unmount/cleanup hooks for the entire subtree.
+    if (fiber.child != null) {
+      _commitDeletion(fiber.child!);
+    }
+  }
+
+  void _willUnmount(Fiber fiber) {
     if (fiber.effectTag == EffectTag.deletion) {
       // Unmounting: Run cleanup functions for all effects on this fiber.
       // e.g. return () => print('unmounted'); inside useEffect
       _runCleanup(fiber);
 
       // Cleanup dependency tracking
-      _clearDependencies(fiber);
-    }
-
-    // Recurse to cleanup children. Even though we don't have DOM nodes to remove,
-    // we MUST traverse down to trigger unmount/cleanup hooks for the entire subtree.
-    if (fiber.child != null) {
-      _commitDeletion(fiber.child!);
+      _unsubscribeFromContext(fiber);
     }
   }
 
@@ -677,7 +705,7 @@ class Reconciler {
 
   /// Clears all dependencies for [consumer].
   /// This removes [consumer] from all providers it was subscribed to.
-  void _clearDependencies(Fiber consumer) {
+  void _unsubscribeFromContext(Fiber consumer) {
     final providers = _precedents[consumer];
     if (providers != null) {
       for (final provider in providers) {
