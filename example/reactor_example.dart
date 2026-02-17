@@ -23,30 +23,16 @@ class Text extends Component {
   String toString() => 'Text($text)';
 }
 
-abstract class State {
-  const State();
-  State create();
-}
-
-abstract class Widget<T extends State> extends Component {
-  const Widget();
-
-  T createState();
-
-  Component build(T state);
-
-  @override
-  Component render() {
-    T state = createState()..create();
-    return build(state);
-  }
-}
+typedef ButtonState = ({int count, Function(int) setCount});
 
 class Button extends Widget<ButtonState> {
   const Button();
 
   @override
-  ButtonState createState() => ButtonState();
+  ButtonState createState() {
+    final (count, setCount) = useState<int>(0);
+    return (count: count, setCount: setCount);
+  }
 
   @override
   Component build(ButtonState state) {
@@ -54,20 +40,10 @@ class Button extends Widget<ButtonState> {
   }
 }
 
-class ButtonState implements State {
-  late int count;
-  late Function(int) setCount;
-
-  @override
-  ButtonState create() {
-    final (count, setCount) = useState<int>(0);
-    this.count = count;
-    this.setCount = setCount;
-    return this;
-  }
-}
-
 void main() {
+  final user = ('Alice', 30);
+  print(user); // Output: (Alice, 30)
+
   // var app = const App(Text('Hello, World!'));
   var app = const App(Button());
   render(app);
