@@ -55,10 +55,10 @@ class Fiber {
   List<Fiber>? deletions;
 
   /// Map of hook identities (int for positional, Object for keyed) to their state.
-  Map<Object, HookState> hooks = {};
+  Map<Object, HookState>? hooks;
 
   /// Set of hook identities that were claimed DURING the current render pass.
-  Set<Object> claimedHooks = {};
+  Set<Object>? claimedHooks;
 
   /// Index to track which positional hook we are processing during render.
   int hookIndex = 0;
@@ -215,8 +215,10 @@ class Reconciler {
       newFiber.forceUpdate = oldFiber.forceUpdate;
       newFiber.hasChildWork = oldFiber.hasChildWork;
 
-      // Copy Hooks (Shallow copy of the Map)
-      newFiber.hooks = Map<Object, HookState>.of(oldFiber.hooks);
+      // Copy Hooks (Shallow copy of the Map if it exists)
+      newFiber.hooks = oldFiber.hooks != null
+          ? Map<Object, HookState>.of(oldFiber.hooks!)
+          : null;
       newFiber.hookIndex = oldFiber.hookIndex;
 
       // Move Dependencies
@@ -279,7 +281,7 @@ class Reconciler {
   void _renderFiber(Fiber fiber, FiberContext childContext) {
     _currentlyRenderingFiber = fiber;
     fiber.hookIndex = 0;
-    fiber.claimedHooks.clear();
+    fiber.claimedHooks?.clear();
 
     Iterable<Component>? children = fiber.component.render();
 
@@ -296,12 +298,14 @@ class Reconciler {
     Fiber? prevSibling;
 
     int index = 0;
+    final iterator = newComponents.iterator;
+    bool hasNext = iterator.moveNext();
 
     // Simple Loop for list reconciliation
-    while (index < newComponents.length || oldFiber != null) {
+    while (hasNext || oldFiber != null) {
       Component? component;
-      if (index < newComponents.length) {
-        component = newComponents.elementAt(index);
+      if (hasNext) {
+        component = iterator.current;
       }
 
       Fiber? newFiber;
@@ -347,6 +351,10 @@ class Reconciler {
       }
 
       prevSibling = newFiber;
+
+      if (hasNext) {
+        hasNext = iterator.moveNext();
+      }
       index++;
     }
   }
@@ -450,7 +458,8 @@ class Reconciler {
   /// Runs the pending effects for the given [fiber].
   /// Stores the cleanup function returned by the effect.
   void _runEffects(Fiber fiber) {
-    for (final hook in fiber.hooks.values) {
+    if (fiber.hooks == null) return;
+    for (final hook in fiber.hooks!.values) {
       if (hook.hasPendingEffect) {
         // 1. Run the effect
         final cleanup = hook.pendingEffect?.call();
@@ -468,8 +477,10 @@ class Reconciler {
   /// Runs the cleanup functions for the effects on the given [fiber].
   /// This is called before re-running effects or when unmounting.
   void _runCleanup(Fiber fiber) {
+    if (fiber.hooks == null) return;
+
     // Iterate over all hooks for this fiber
-    for (final hook in fiber.hooks.values) {
+    for (final hook in fiber.hooks!.values) {
       // We only care about hooks that have effect logic
 
       final isUnmounting = fiber.effectTag == EffectTag.deletion;
@@ -495,11 +506,14 @@ class Reconciler {
   HookState _getWorkInProgressHook({Object? id}) {
     final fiber = _currentlyRenderingFiber!;
 
+    fiber.hooks ??= {};
+    fiber.claimedHooks ??= {};
+
     // Identity logic: Use explicit ID if provided, otherwise fallback to positional index.
     final Object identity = id ?? fiber.hookIndex++;
 
     // Collision Check
-    if (fiber.claimedHooks.contains(identity)) {
+    if (fiber.claimedHooks!.contains(identity)) {
       throw StateError(
           'Hook identity collision: $identity. Ensure IDs are unique and do not conflict with positional indices.');
     }
@@ -511,22 +525,23 @@ class Reconciler {
 
     if (isSameType &&
         fiber.alternate != null &&
-        fiber.alternate!.hooks.containsKey(identity)) {
+        fiber.alternate!.hooks != null &&
+        fiber.alternate!.hooks!.containsKey(identity)) {
       // Reuse the hook object itself to maintain identity for stable setters
-      final oldHook = fiber.alternate!.hooks[identity]!;
+      final oldHook = fiber.alternate!.hooks![identity]!;
 
       // Update the fiber reference to the CURRENT fiber (Work In Progress).
       oldHook.fiber = fiber;
 
-      fiber.hooks[identity] = oldHook;
-      fiber.claimedHooks.add(identity);
+      fiber.hooks![identity] = oldHook;
+      fiber.claimedHooks!.add(identity);
       return oldHook;
     } else {
       // This is a new hook
       final newHook = HookState();
       newHook.fiber = fiber;
-      fiber.hooks[identity] = newHook;
-      fiber.claimedHooks.add(identity);
+      fiber.hooks![identity] = newHook;
+      fiber.claimedHooks!.add(identity);
       return newHook;
     }
   }
@@ -535,13 +550,13 @@ class Reconciler {
   /// but were not called (claimed) in the current render pass.
   void _cleanupUnclaimedHooks(Fiber fiber) {
     final alternate = fiber.alternate;
-    if (alternate == null) return;
+    if (alternate == null || alternate.hooks == null) return;
 
-    for (final entry in alternate.hooks.entries) {
+    for (final entry in alternate.hooks!.entries) {
       final index = entry.key;
       final hook = entry.value;
 
-      if (!fiber.claimedHooks.contains(index)) {
+      if (fiber.claimedHooks == null || !fiber.claimedHooks!.contains(index)) {
         // This hook was skipped this time. Run its cleanup.
         final cleanup = hook.cleanup;
         if (cleanup != null) {
@@ -676,7 +691,9 @@ class Reconciler {
   bool _areDependenciesEqual(List<Object?> oldDeps, List<Object?> newDeps) {
     if (oldDeps.length != newDeps.length) return false;
     for (int i = 0; i < oldDeps.length; i++) {
-      if (oldDeps[i] != newDeps[i]) return false;
+      if (!identical(oldDeps[i], newDeps[i]) && oldDeps[i] != newDeps[i]) {
+        return false;
+      }
     }
     return true;
   }
