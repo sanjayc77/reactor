@@ -41,7 +41,6 @@ The reconciler checks reference equality (`identical(oldComponent, newComponent)
 ### 3. Hooks & Side Effects
 Side effects (layout, subscriptions, timers) are managed via Hooks, which interact with the `HostInterface`.
 
-* **`HostInterface`:** The bridge to the underlying platform.
 * **Lifecycle:** Resources are registered on **mount** and cleaned up on **unmount**.
 * **Agent Constraint:** Do not perform side effects inside `render()`. All side effects must be wrapped in `useEffect` or equivalent hook primitives.
 
