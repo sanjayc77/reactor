@@ -46,7 +46,8 @@ class Ref<T> {
 ///   return () => print('Unmounted');
 /// }, []);
 /// ```
-void useEffect(EffectCallback effect, List<Object> dependencies, {Object? id}) {
+void useEffect(EffectCallback effect, List<Object?> dependencies,
+    {Object? id}) {
   currentReconciler.useEffect(effect, dependencies: dependencies, id: id);
 }
 

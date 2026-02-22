@@ -1,4 +1,4 @@
-import 'package:reactor/reactor.dart';
+import 'package:reactor_core/reactor_core.dart';
 
 import 'app.dart';
 import 'terminal.dart';

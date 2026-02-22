@@ -1,6 +1,6 @@
 // ignore_for_file: non_constant_identifier_names for Contexts
 
-import 'package:reactor/reactor.dart';
+import 'package:reactor_core/reactor_core.dart';
 import 'package:test/test.dart';
 
 // Helper to track renders/values

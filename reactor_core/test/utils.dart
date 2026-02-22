@@ -1,4 +1,4 @@
-import 'package:reactor/reactor.dart';
+import 'package:reactor_core/reactor_core.dart';
 
 class TestComponent extends Component {
   final Iterable<Component>? Function(dynamic props) renderFn;

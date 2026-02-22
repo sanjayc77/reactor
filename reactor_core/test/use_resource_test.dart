@@ -1,5 +1,5 @@
-import 'package:reactor/reactor.dart';
-import 'package:reactor/src/reconciler.dart';
+import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_core/src/reconciler.dart';
 import 'package:test/test.dart';
 
 import 'utils.dart';

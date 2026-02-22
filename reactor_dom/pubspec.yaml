@@ -1,0 +1,17 @@
+name: reactor_dom
+description: A DOM rendering backend for the reactor component library.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  meta: ^1.17.0
+  web: ^1.1.0
+  reactor_core:
+    path: ../reactor_core
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6
