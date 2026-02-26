@@ -1,0 +1,199 @@
+import 'package:reactor_core/reactor_core.dart';
+import 'package:test/test.dart';
+
+final stringCapture = createCaptureContext<String>(debugName: 'stringCapture');
+
+class Item extends Component {
+  final String value;
+  const Item(this.value);
+
+  @override
+  Iterable<Component>? render() {
+    useCapture(stringCapture, value);
+    return null;
+  }
+}
+
+class Parent extends Component {
+  final List<String> values;
+  const Parent(this.values);
+
+  @override
+  Iterable<Component>? render() {
+    return values.map((v) => Item(v)).toList();
+  }
+}
+
+class Layout extends Component {
+  final List<String> values;
+  const Layout(this.values);
+
+  @override
+  Iterable<Component>? render() {
+    return null; // A simple leaf node to hold values
+  }
+}
+
+class App extends Component {
+  final List<String> initialValues;
+  const App(this.initialValues);
+
+  @override
+  Iterable<Component>? render() {
+    final (values, setValues) = useState(initialValues);
+
+    // Test specific hook to orchestrate updates from outside
+    useResource((onDispose) {
+      testSetValues = setValues;
+      return null;
+    }, []);
+
+    return [
+      Capture<String>(
+        context: stringCapture,
+        then: (captured) {
+          testCapturedValues = captured;
+          return [Layout(captured)];
+        },
+        child: Parent(values),
+      )
+    ];
+  }
+}
+
+// Globals used for verifying renders from outside
+void Function(List<String>)? testSetValues;
+List<String>? testCapturedValues;
+
+List<String>? testOuterValues;
+List<String>? testInnerValues;
+void Function(String)? testSetDeepValue;
+
+class NestedStructure extends Component {
+  const NestedStructure();
+
+  @override
+  Iterable<Component>? render() {
+    return [
+      const Item('Outer1'),
+      Capture<String>(
+        context: stringCapture,
+        then: (innerValues) {
+          testInnerValues = innerValues;
+          return null;
+        },
+        child: const Item('Inner'), // 'Inner' should not leak to outerValues
+      ),
+      const Item('Outer2'),
+    ];
+  }
+}
+
+class NestedCaptureApp extends Component {
+  const NestedCaptureApp();
+
+  @override
+  Iterable<Component>? render() {
+    return [
+      Capture<String>(
+        context: stringCapture,
+        then: (outerValues) {
+          testOuterValues = outerValues;
+          return null;
+        },
+        child: const NestedStructure(),
+      )
+    ];
+  }
+}
+
+class DeepStateChild extends Component {
+  const DeepStateChild();
+
+  @override
+  Iterable<Component>? render() {
+    final (value, setValue) = useState('Initial');
+
+    // Test specific hook to orchestrate updates from outside
+    useResource((onDispose) {
+      testSetDeepValue = setValue;
+      return null;
+    }, []);
+
+    useCapture(stringCapture, value);
+    return null;
+  }
+}
+
+class BailedOutCaptureApp extends Component {
+  const BailedOutCaptureApp();
+
+  @override
+  Iterable<Component>? render() {
+    // This Capture and App both have NO props that change.
+    // They will bail out of the rendering traversal.
+    // But Capture MUST still evaluate its 'then' callback
+    // when 'propagatedCaptures' changes from the child.
+    return [
+      Capture<String>(
+        context: stringCapture,
+        then: (values) {
+          testOuterValues = values;
+          return null;
+        },
+        child: const DeepStateChild(),
+      )
+    ];
+  }
+}
+
+void main() {
+  setUp(() {
+    testSetValues = null;
+    testCapturedValues = null;
+    testOuterValues = null;
+    testInnerValues = null;
+    testSetDeepValue = null;
+  });
+
+  test('Captures string values from descendants correctly', () {
+    render(const App(['A', 'B', 'C']));
+    expect(testCapturedValues, equals(['A', 'B', 'C']));
+  });
+
+  test('Re-evaluates then callback when nested state triggers re-capture', () {
+    render(const App(['A', 'B']));
+    expect(testCapturedValues, equals(['A', 'B']));
+
+    // Trigger update
+    testSetValues!(['A', 'B', 'C', 'D']);
+    expect(testCapturedValues, equals(['A', 'B', 'C', 'D']));
+  });
+
+  test('Preserves captured values during a full bailout', () {
+    render(const App(['A', 'B', 'C']));
+    expect(testCapturedValues, equals(['A', 'B', 'C']));
+
+    // Trigger an update with the same state (should cause App to bailout)
+    testSetValues!(['A', 'B', 'C']);
+    expect(testCapturedValues, equals(['A', 'B', 'C']));
+  });
+
+  test('Nested captures prevent values from leaking across boundaries', () {
+    render(const NestedCaptureApp());
+
+    expect(testInnerValues, equals(['Inner']));
+    expect(testOuterValues, equals(['Outer1', 'Outer2']));
+  });
+
+  test(
+      'Bailed-out Capture evaluates then callback when deep descendant changes captures',
+      () {
+    render(const BailedOutCaptureApp());
+    expect(testOuterValues, equals(['Initial']));
+
+    // Trigger state change deep inside the tree
+    testSetDeepValue!('Updated');
+    expect(testOuterValues, equals(['Updated']));
+  });
+}

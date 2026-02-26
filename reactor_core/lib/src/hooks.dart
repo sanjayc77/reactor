@@ -1,3 +1,4 @@
+import 'capture.dart';
 import 'context.dart';
 import 'reconciler.dart';
 
@@ -117,4 +118,16 @@ Ref<T> useLatestRef<T>(T value, {Object? id}) {
   final ref = useRef(value, id: id);
   ref.value = value;
   return ref;
+}
+
+/// Public hook: useCapture
+///
+/// Yields a value upwards to the nearest [Capture] boundary matching the given context.
+///
+/// Example:
+/// ```dart
+/// useCapture(lightCaptureContext, PointLight(...));
+/// ```
+void useCapture<T>(CaptureContext<T> context, T value, {Object? id}) {
+  currentReconciler.useCapture<T>(context, value, id: id);
 }
