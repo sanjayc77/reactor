@@ -59,16 +59,6 @@ class Collision extends Component {
   }
 }
 
-class IndexConflict extends Component {
-  const IndexConflict();
-  @override
-  render() {
-    useState(1, id: 0); // Claims identity 0
-    useState(2); // Tries to claim identity 0 (positional index 0)
-    return null;
-  }
-}
-
 void main() {
   setUp(() {
     logs.clear();
@@ -107,9 +97,5 @@ void main() {
 
   test('explicit ID collision throws error', () {
     expect(() => render(const Collision()), throwsStateError);
-  });
-
-  test('ID conflict with positional index throws error', () {
-    expect(() => render(const IndexConflict()), throwsStateError);
   });
 }

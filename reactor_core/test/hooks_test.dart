@@ -193,7 +193,7 @@ void main() {
     // Index 1: useEffect(onMount)
     // Index 2: useState('first') -> SKIPPED
     // Index 3: useState('second') -> Now gets index 2!
-    // Alternate at index 2 was 'first'.
+    // Alternate at index 2 was 'first', so second gets state 'first'.
     expect(logs, ['Second: first']);
   });
 }

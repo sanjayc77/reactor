@@ -73,11 +73,14 @@ class Fiber {
   /// List of effects (deletions) to process for children.
   List<Fiber>? deletions;
 
-  /// Map of hook identities (int for positional, Object for keyed) to their state.
-  Map<Object, HookState>? hooks;
+  /// List of positional hooks claimed during the current render pass.
+  List<HookState>? positionalHooks;
 
-  /// Set of hook identities that were claimed DURING the current render pass.
-  Set<Object>? claimedHooks;
+  /// Map of keyed hooks (explicit ID provided) claimed during the current render pass.
+  Map<Object, HookState>? keyedHooks;
+
+  /// Set of keyed hook identities that were claimed DURING the current render pass.
+  Set<Object>? claimedKeyedHooks;
 
   /// Index to track which positional hook we are processing during render.
   int hookIndex = 0;
@@ -293,8 +296,17 @@ class Reconciler {
     }
 
     // 1. Add captures from this fiber's hooks
-    if (fiber.hooks != null) {
-      for (final hook in fiber.hooks!.values) {
+    if (fiber.positionalHooks != null) {
+      for (final hook in fiber.positionalHooks!) {
+        if (hook.isCapture && hook.captureContext != null) {
+          merge({
+            hook.captureContext!: [hook.memoizedState]
+          });
+        }
+      }
+    }
+    if (fiber.keyedHooks != null) {
+      for (final hook in fiber.keyedHooks!.values) {
         if (hook.isCapture && hook.captureContext != null) {
           merge({
             hook.captureContext!: [hook.memoizedState]
@@ -378,8 +390,11 @@ class Reconciler {
       newFiber.hasChildWork = oldFiber.hasChildWork;
 
       // Copy Hooks
-      newFiber.hooks = oldFiber.hooks != null
-          ? Map<Object, HookState>.of(oldFiber.hooks!)
+      newFiber.positionalHooks = oldFiber.positionalHooks != null
+          ? List<HookState>.of(oldFiber.positionalHooks!)
+          : null;
+      newFiber.keyedHooks = oldFiber.keyedHooks != null
+          ? Map<Object, HookState>.of(oldFiber.keyedHooks!)
           : null;
       newFiber.hookIndex = oldFiber.hookIndex;
 
@@ -442,7 +457,7 @@ class Reconciler {
   void _renderFiber(Fiber fiber, FiberContext childContext) {
     _currentlyRenderingFiber = fiber;
     fiber.hookIndex = 0;
-    fiber.claimedHooks?.clear();
+    fiber.claimedKeyedHooks?.clear();
 
     Iterable<Component>? children = fiber.component.render();
 
@@ -624,43 +639,60 @@ class Reconciler {
   /// Runs the pending effects for the given [fiber].
   /// Stores the cleanup function returned by the effect.
   void _runEffects(Fiber fiber) {
-    if (fiber.hooks == null) return;
-    for (final hook in fiber.hooks!.values) {
-      if (hook.hasPendingEffect) {
-        // 1. Run the effect
-        final cleanup = hook.pendingEffect?.call();
-
-        // 2. Store the cleanup function for the next cycle
-        hook.cleanup = cleanup;
-
-        // 3. Reset the flag
-        hook.hasPendingEffect = false;
-        hook.pendingEffect = null;
+    if (fiber.positionalHooks != null) {
+      for (final hook in fiber.positionalHooks!) {
+        _runHookEffect(hook);
       }
+    }
+    if (fiber.keyedHooks != null) {
+      for (final hook in fiber.keyedHooks!.values) {
+        _runHookEffect(hook);
+      }
+    }
+  }
+
+  void _runHookEffect(HookState hook) {
+    if (hook.hasPendingEffect) {
+      // 1. Run the effect
+      final cleanup = hook.pendingEffect?.call();
+
+      // 2. Store the cleanup function for the next cycle
+      hook.cleanup = cleanup;
+
+      // 3. Reset the flag
+      hook.hasPendingEffect = false;
+      hook.pendingEffect = null;
     }
   }
 
   /// Runs the cleanup functions for the effects on the given [fiber].
   /// This is called before re-running effects or when unmounting.
   void _runCleanup(Fiber fiber) {
-    if (fiber.hooks == null) return;
+    if (fiber.positionalHooks != null) {
+      for (final hook in fiber.positionalHooks!) {
+        _runHookCleanup(fiber, hook);
+      }
+    }
+    if (fiber.keyedHooks != null) {
+      for (final hook in fiber.keyedHooks!.values) {
+        _runHookCleanup(fiber, hook);
+      }
+    }
+  }
 
-    // Iterate over all hooks for this fiber
-    for (final hook in fiber.hooks!.values) {
-      // We only care about hooks that have effect logic
+  void _runHookCleanup(Fiber fiber, HookState hook) {
+    // We only care about hooks that have effect logic
+    final isUnmounting = fiber.effectTag == EffectTag.deletion;
+    final willReRun = hook.hasPendingEffect;
 
-      final isUnmounting = fiber.effectTag == EffectTag.deletion;
-      final willReRun = hook.hasPendingEffect;
-
-      // If we are unmounting, OR if the effect is about to re-run,
-      // we must clean up the previous run.
-      if (isUnmounting || willReRun) {
-        final cleanup = hook.cleanup;
-        if (cleanup != null) {
-          cleanup();
-          // Clear the stored cleanup since it has been run
-          hook.cleanup = null;
-        }
+    // If we are unmounting, OR if the effect is about to re-run,
+    // we must clean up the previous run.
+    if (isUnmounting || willReRun) {
+      final cleanup = hook.cleanup;
+      if (cleanup != null) {
+        cleanup();
+        // Clear the stored cleanup since it has been run
+        hook.cleanup = null;
       }
     }
   }
@@ -672,58 +704,109 @@ class Reconciler {
   HookState _getWorkInProgressHook({Object? id}) {
     final fiber = _currentlyRenderingFiber!;
 
-    fiber.hooks ??= {};
-    fiber.claimedHooks ??= {};
-
-    // Identity logic: Use explicit ID if provided, otherwise fallback to positional index.
-    final Object identity = id ?? fiber.hookIndex++;
-
-    // Collision Check
-    if (fiber.claimedHooks!.contains(identity)) {
-      throw StateError(
-          'Hook identity collision: $identity. Ensure IDs are unique and do not conflict with positional indices.');
-    }
-
     // Check if we have an existing hook from the previous render (alternate)
     // AND that we are updating the same component type.
     final bool isSameType =
         fiber.alternate?.component.runtimeType == fiber.component.runtimeType;
 
-    if (isSameType &&
-        fiber.alternate != null &&
-        fiber.alternate!.hooks != null &&
-        fiber.alternate!.hooks!.containsKey(identity)) {
-      // Reuse the hook object itself to maintain identity for stable setters
-      final oldHook = fiber.alternate!.hooks![identity]!;
+    if (id == null) {
+      // Positional Hook Fast Path
+      if (fiber.positionalHooks == null) {
+        if (isSameType &&
+            fiber.alternate != null &&
+            fiber.alternate!.positionalHooks != null) {
+          fiber.positionalHooks =
+              List<HookState>.of(fiber.alternate!.positionalHooks!);
+        } else {
+          fiber.positionalHooks = [];
+        }
+      }
 
-      // Update the fiber reference to the CURRENT fiber (Work In Progress).
-      oldHook.fiber = fiber;
+      final int index = fiber.hookIndex++;
 
-      fiber.hooks![identity] = oldHook;
-      fiber.claimedHooks!.add(identity);
-      return oldHook;
+      if (index < fiber.positionalHooks!.length) {
+        // Reuse the hook object itself to maintain identity for stable setters
+        final oldHook = fiber.positionalHooks![index];
+
+        // Update the fiber reference to the CURRENT fiber (Work In Progress).
+        oldHook.fiber = fiber;
+
+        return oldHook;
+      } else {
+        // This is a new positional hook
+        final newHook = HookState();
+        newHook.fiber = fiber;
+        fiber.positionalHooks!.add(newHook);
+        return newHook;
+      }
     } else {
-      // This is a new hook
-      final newHook = HookState();
-      newHook.fiber = fiber;
-      fiber.hooks![identity] = newHook;
-      fiber.claimedHooks!.add(identity);
-      return newHook;
+      // Keyed Hook Slow Path
+      fiber.keyedHooks ??= {};
+      fiber.claimedKeyedHooks ??= {};
+
+      // Collision Check
+      if (fiber.claimedKeyedHooks!.contains(id)) {
+        throw StateError(
+            'Hook identity collision: $id. Ensure IDs are unique per component render.');
+      }
+
+      if (isSameType &&
+          fiber.alternate != null &&
+          fiber.alternate!.keyedHooks != null &&
+          fiber.alternate!.keyedHooks!.containsKey(id)) {
+        // Reuse the hook object itself to maintain identity for stable setters
+        final oldHook = fiber.alternate!.keyedHooks![id]!;
+
+        // Update the fiber reference to the CURRENT fiber (Work In Progress).
+        oldHook.fiber = fiber;
+
+        fiber.keyedHooks![id] = oldHook;
+        fiber.claimedKeyedHooks!.add(id);
+        return oldHook;
+      } else {
+        // This is a new keyed hook
+        final newHook = HookState();
+        newHook.fiber = fiber;
+        fiber.keyedHooks![id] = newHook;
+        fiber.claimedKeyedHooks!.add(id);
+        return newHook;
+      }
     }
   }
 
   /// Runs cleanup for any hooks that were present in the previous render (alternate)
   /// but were not called (claimed) in the current render pass.
   void _cleanupUnclaimedHooks(Fiber fiber) {
-    final alternate = fiber.alternate;
-    if (alternate == null || alternate.hooks == null) return;
+    // 1. Cleanup Unclaimed Positional Hooks
+    // If the hookIndex is less than the length of the previous render's array,
+    // we assume conditional branches changed and truncate any dangling hooks.
+    if (fiber.positionalHooks != null &&
+        fiber.hookIndex < fiber.positionalHooks!.length) {
+      for (int i = fiber.hookIndex; i < fiber.positionalHooks!.length; i++) {
+        final hook = fiber.positionalHooks![i];
+        final cleanup = hook.cleanup;
+        if (cleanup != null) {
+          cleanup();
+          hook.cleanup = null;
+        }
+        hook.memoizedState = null;
+        hook.hasPendingEffect = false;
+        hook.pendingEffect = null;
+      }
+      fiber.positionalHooks!.length = fiber.hookIndex;
+    }
 
-    for (final entry in alternate.hooks!.entries) {
-      final index = entry.key;
+    // 2. Cleanup Unclaimed Keyed Hooks
+    final alternate = fiber.alternate;
+    if (alternate == null || alternate.keyedHooks == null) return;
+
+    for (final entry in alternate.keyedHooks!.entries) {
+      final id = entry.key;
       final hook = entry.value;
 
-      if (fiber.claimedHooks == null || !fiber.claimedHooks!.contains(index)) {
-        // This hook was skipped this time. Run its cleanup.
+      if (fiber.claimedKeyedHooks == null ||
+          !fiber.claimedKeyedHooks!.contains(id)) {
+        // This keyed hook was skipped this time. Run its cleanup.
         final cleanup = hook.cleanup;
         if (cleanup != null) {
           cleanup();
