@@ -10,6 +10,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-04-01
+
+- Created `StatelessWidget` and `StatefulWidget` abstractions.
+- Fixed a reconciler bug where hooks lost their fiber references during `_cloneFiberList` bailout.
 - Added public hooks API: `useState`, `useEffect` and `useContext`.
 - Added `ContextProvider` component for dependency injection.
 - Implemented hooks infrastructure in `reconciler.dart`.

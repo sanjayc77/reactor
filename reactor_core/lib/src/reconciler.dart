@@ -170,6 +170,26 @@ class Reconciler {
 
     // 1. Check for Updates (Bailout)
     if (fiber.alternate != null && !_shouldComponentUpdate(fiber)) {
+      // Copy hooks since this fiber is bypassing the render phase
+      fiber.positionalHooks = fiber.alternate!.positionalHooks != null
+          ? List<HookState>.of(fiber.alternate!.positionalHooks!)
+          : null;
+      if (fiber.positionalHooks != null) {
+        for (final hook in fiber.positionalHooks!) {
+          hook.fiber = fiber;
+        }
+      }
+
+      fiber.keyedHooks = fiber.alternate!.keyedHooks != null
+          ? Map<Object, HookState>.of(fiber.alternate!.keyedHooks!)
+          : null;
+      if (fiber.keyedHooks != null) {
+        for (final hook in fiber.keyedHooks!.values) {
+          hook.fiber = fiber;
+        }
+      }
+      fiber.hookIndex = fiber.alternate!.hookIndex;
+
       next = _cloneChildFibers(fiber);
     } else {
       // 2. Render
@@ -389,13 +409,24 @@ class Reconciler {
       newFiber.forceUpdate = oldFiber.forceUpdate;
       newFiber.hasChildWork = oldFiber.hasChildWork;
 
-      // Copy Hooks
+      // Copy Hooks and update fiber references to the active clone
       newFiber.positionalHooks = oldFiber.positionalHooks != null
           ? List<HookState>.of(oldFiber.positionalHooks!)
           : null;
+      if (newFiber.positionalHooks != null) {
+        for (final hook in newFiber.positionalHooks!) {
+          hook.fiber = newFiber;
+        }
+      }
+
       newFiber.keyedHooks = oldFiber.keyedHooks != null
           ? Map<Object, HookState>.of(oldFiber.keyedHooks!)
           : null;
+      if (newFiber.keyedHooks != null) {
+        for (final hook in newFiber.keyedHooks!.values) {
+          hook.fiber = newFiber;
+        }
+      }
       newFiber.hookIndex = oldFiber.hookIndex;
 
       // Move Dependencies

@@ -1,0 +1,165 @@
+import 'package:meta/meta.dart';
+import 'component.dart';
+import 'hooks.dart';
+
+/// An immutable widget that does not maintain its own internal mutable state object.
+///
+/// A [StatelessWidget] is a component that you describe entirely by its configuration 
+/// (its properties) and uses the [build] method to describe the part of the UI it represents.
+///
+/// Because the core component boundaries are stateless and immutable, any state or
+/// side-effects should be cleanly decoupled into the hooks system if needed. The hook
+/// mechanism (like [useState], [useEffect]) tracks state per-component fiber globally
+/// during the render execution, meaning hooks work seamlessly inside a [StatelessWidget].
+/// 
+/// Example:
+/// ```dart
+/// class GreetingWidget extends StatelessWidget {
+///   final String name;
+/// 
+///   const GreetingWidget({required this.name});
+/// 
+///   @override
+///   Component? build() {
+///     return Text('Hello, $name!');
+///   }
+/// }
+/// ```
+abstract class StatelessWidget extends Component {
+  const StatelessWidget();
+
+  @override
+  @nonVirtual
+  Iterable<Component>? render() {
+    return build();
+  }
+
+  /// Describes the part of the user interface represented by this widget.
+  @protected
+  Component? build();
+}
+
+/// An immutable widget definition that maintains state across renders.
+///
+/// A [StatefulWidget] acts as a standard immutable [Component] where its render manager uses
+/// hooks to allocate, retain, and call methods on a mutable [State] object. This allows orchestrating
+/// a classical class-based lifecycle on top of a hooks-based architecture.
+/// 
+/// This widget coordinates with a separate [State] object created via [createState].
+/// 
+/// Example:
+/// ```dart
+/// class CounterWidget extends StatefulWidget {
+///   final int step;
+///   
+///   const CounterWidget({this.step = 1});
+/// 
+///   @override
+///   State<CounterWidget> createState() => _CounterWidgetState();
+/// }
+/// 
+/// class _CounterWidgetState extends State<CounterWidget> {
+///   int _count = 0;
+/// 
+///   @override
+///   void initState() {
+///     super.initState();
+///     print('Counter widget created!');
+///   }
+/// 
+///   @override
+///   Component? build() {
+///     return Button(
+///       label: 'Count: $_count',
+///       onPressed: () {
+///         setState(() {
+///           _count += widget.step;
+///         });
+///       },
+///     );
+///   }
+/// }
+/// ```
+abstract class StatefulWidget extends Component {
+  const StatefulWidget();
+
+  // Factory method to create the mutable state
+  State createState();
+
+  @override
+  Iterable<Component>? render() {
+    // 1. Get a trigger to force re-renders when setState is called
+    final (rebuildCount, setRebuildCount) = useState(0);
+
+    // 2. Persist the State object across renders
+    final stateRef = useRef<State?>(null);
+
+    // 3. Initialize on first render
+    if (stateRef.value == null) {
+      final state = createState();
+      
+      // Inject the framework bindings into the state object
+      state._widget = this;
+      state._setStateFn = () => setRebuildCount(rebuildCount + 1);
+      
+      // Fire the creation lifecycle
+      state.initState();
+      stateRef.value = state;
+    } else {
+      // 4. Handle widget updates without losing state
+      final oldWidget = stateRef.value!._widget;
+      
+      // Because your framework optimizes by reference equality (identical),
+      // we only hit this block if the user passed new props creating a new instance.
+      if (!identical(oldWidget, this)) {
+         stateRef.value!._widget = this;
+         // Fire the update lifecycle 
+         stateRef.value!.didUpdateWidget(oldWidget);
+      }
+    }
+
+    final state = stateRef.value!;
+
+    // 5. Handle unmounting cleanup
+    useEffect(() {
+      return () {
+        // Fire the teardown lifecycle when the Component unmounts
+        state.dispose();
+      };
+    }, const []); // Empty deps: runs effect on mount, cleanup on unmount
+
+    // 6. Delegate the actual rendering to the user's State object
+    return state.build();
+  }
+}
+
+/// The mutable state object
+abstract class State<T extends StatefulWidget> {
+  late T _widget;
+  T get widget => _widget;
+
+  late void Function() _setStateFn;
+
+  @protected
+  @mustCallSuper
+  void initState() {}
+
+  @protected
+  @mustCallSuper
+  void didUpdateWidget(covariant T oldWidget) {}
+
+  @protected
+  @mustCallSuper
+  void dispose() {}
+
+  @protected
+  void setState(void Function() fn) {
+    // 1. Run the user's state mutation
+    fn();
+    // 2. Trigger the hook manager to re-render the StatefulWidget Component
+    _setStateFn();
+  }
+
+  // The actual build method returning the UI subtree
+  Component? build();
+}
