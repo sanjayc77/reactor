@@ -32,8 +32,8 @@ class Ref<T> {
 /// ```dart
 /// final (count, setCount) = useState(0);
 /// ```
-(T, void Function(T)) useState<T>(T initialState, {Object? id}) {
-  return currentReconciler.useState<T>(initialState, id: id);
+(T, void Function(T)) useState<T>(T initialState) {
+  return currentReconciler.useState<T>(initialState);
 }
 
 /// Public hook: useEffect
@@ -47,9 +47,8 @@ class Ref<T> {
 ///   return () => print('Unmounted');
 /// }, []);
 /// ```
-void useEffect(EffectCallback effect, List<Object?> dependencies,
-    {Object? id}) {
-  currentReconciler.useEffect(effect, dependencies: dependencies, id: id);
+void useEffect(EffectCallback effect, List<Object?> dependencies) {
+  currentReconciler.useEffect(effect, dependencies: dependencies);
 }
 
 /// Public hook: useContext
@@ -64,8 +63,8 @@ void useEffect(EffectCallback effect, List<Object?> dependencies,
 /// final themeContext = createContext(Theme());
 /// final theme = useContext(themeContext);
 /// ```
-T useContext<T>(Context<T> context, {Object? id}) {
-  return currentReconciler.useContext<T>(context, id: id);
+T useContext<T>(Context<T> context) {
+  return currentReconciler.useContext<T>(context);
 }
 
 /// Public hook: useRef
@@ -78,8 +77,8 @@ T useContext<T>(Context<T> context, {Object? id}) {
 /// final ref = useRef(0);
 /// ref.value++;
 /// ```
-Ref<T> useRef<T>(T initialValue, {Object? id}) {
-  return currentReconciler.useRef<T>(initialValue, id: id);
+Ref<T> useRef<T>(T initialValue) {
+  return currentReconciler.useRef<T>(initialValue);
 }
 
 /// Public hook: useResource
@@ -96,9 +95,8 @@ Ref<T> useRef<T>(T initialValue, {Object? id}) {
 /// }, [stream]);
 /// ```
 T useResource<T>(T Function(void Function(void Function()) onDispose) create,
-    List<Object?> keys,
-    {Object? id}) {
-  return currentReconciler.useResource<T>(create, keys, id: id);
+    List<Object?> keys) {
+  return currentReconciler.useResource<T>(create, keys);
 }
 
 /// Public hook: useLatestRef
@@ -114,8 +112,8 @@ T useResource<T>(T Function(void Function(void Function()) onDispose) create,
 ///   handlerRef.value(); // Always calls the latest myHandler
 /// }, []);
 /// ```
-Ref<T> useLatestRef<T>(T value, {Object? id}) {
-  final ref = useRef(value, id: id);
+Ref<T> useLatestRef<T>(T value) {
+  final ref = useRef(value);
   ref.value = value;
   return ref;
 }
@@ -128,6 +126,6 @@ Ref<T> useLatestRef<T>(T value, {Object? id}) {
 /// ```dart
 /// useCapture(lightCaptureContext, PointLight(...));
 /// ```
-void useCapture<T>(CaptureContext<T> context, T value, {Object? id}) {
-  currentReconciler.useCapture<T>(context, value, id: id);
+void useCapture<T>(CaptureContext<T> context, T value) {
+  currentReconciler.useCapture<T>(context, value);
 }

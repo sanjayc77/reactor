@@ -90,56 +90,6 @@ void main() {
       expect(identical(validResource, res1), isFalse); // New one created
       expect(validResource!.disposed, isFalse);
     });
-
-    test('supports keyed resources', () {
-      MockResource? resA;
-      MockResource? resB;
-
-      Null componentFn(props) {
-        final swapped = props['swapped'] as bool;
-
-        if (!swapped) {
-          resA = useResource((d) {
-            final r = MockResource();
-            d(() => r.dispose());
-            return r;
-          }, [], id: 'A');
-
-          resB = useResource((d) {
-            final r = MockResource();
-            d(() => r.dispose());
-            return r;
-          }, [], id: 'B');
-        } else {
-          // Swap call order
-          resB = useResource((d) {
-            final r = MockResource();
-            d(() => r.dispose());
-            return r;
-          }, [], id: 'B');
-
-          resA = useResource((d) {
-            final r = MockResource();
-            d(() => r.dispose());
-            return r;
-          }, [], id: 'A');
-        }
-        return null;
-      }
-
-      final reconciler = Reconciler();
-      reconciler.reconcile(TestComponent(componentFn, {'swapped': false}));
-
-      final firstA = resA;
-      final firstB = resB;
-
-      reconciler.reconcile(TestComponent(componentFn, {'swapped': true}));
-
-      expect(identical(resA, firstA), isTrue);
-      expect(identical(resB, firstB), isTrue);
-      expect(resA!.disposed, isFalse);
-      expect(resB!.disposed, isFalse);
-    });
   });
 }
 

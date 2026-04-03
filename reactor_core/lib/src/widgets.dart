@@ -4,21 +4,21 @@ import 'hooks.dart';
 
 /// An immutable widget that does not maintain its own internal mutable state object.
 ///
-/// A [StatelessWidget] is a component that you describe entirely by its configuration 
+/// A [StatelessWidget] is a component that you describe entirely by its configuration
 /// (its properties) and uses the [build] method to describe the part of the UI it represents.
 ///
 /// Because the core component boundaries are stateless and immutable, any state or
 /// side-effects should be cleanly decoupled into the hooks system if needed. The hook
 /// mechanism (like [useState], [useEffect]) tracks state per-component fiber globally
 /// during the render execution, meaning hooks work seamlessly inside a [StatelessWidget].
-/// 
+///
 /// Example:
 /// ```dart
 /// class GreetingWidget extends StatelessWidget {
 ///   final String name;
-/// 
+///
 ///   const GreetingWidget({required this.name});
-/// 
+///
 ///   @override
 ///   Component? build() {
 ///     return Text('Hello, $name!');
@@ -44,29 +44,29 @@ abstract class StatelessWidget extends Component {
 /// A [StatefulWidget] acts as a standard immutable [Component] where its render manager uses
 /// hooks to allocate, retain, and call methods on a mutable [State] object. This allows orchestrating
 /// a classical class-based lifecycle on top of a hooks-based architecture.
-/// 
+///
 /// This widget coordinates with a separate [State] object created via [createState].
-/// 
+///
 /// Example:
 /// ```dart
 /// class CounterWidget extends StatefulWidget {
 ///   final int step;
-///   
+///
 ///   const CounterWidget({this.step = 1});
-/// 
+///
 ///   @override
 ///   State<CounterWidget> createState() => _CounterWidgetState();
 /// }
-/// 
+///
 /// class _CounterWidgetState extends State<CounterWidget> {
 ///   int _count = 0;
-/// 
+///
 ///   @override
 ///   void initState() {
 ///     super.initState();
 ///     print('Counter widget created!');
 ///   }
-/// 
+///
 ///   @override
 ///   Component? build() {
 ///     return Button(
@@ -87,7 +87,7 @@ abstract class StatefulWidget extends Component {
   State createState();
 
   @override
-  Iterable<Component>? render() {
+  Component? render() {
     // 1. Get a trigger to force re-renders when setState is called
     final (rebuildCount, setRebuildCount) = useState(0);
 
@@ -97,24 +97,24 @@ abstract class StatefulWidget extends Component {
     // 3. Initialize on first render
     if (stateRef.value == null) {
       final state = createState();
-      
+
       // Inject the framework bindings into the state object
       state._widget = this;
       state._setStateFn = () => setRebuildCount(rebuildCount + 1);
-      
+
       // Fire the creation lifecycle
       state.initState();
       stateRef.value = state;
     } else {
       // 4. Handle widget updates without losing state
       final oldWidget = stateRef.value!._widget;
-      
+
       // Because your framework optimizes by reference equality (identical),
       // we only hit this block if the user passed new props creating a new instance.
       if (!identical(oldWidget, this)) {
-         stateRef.value!._widget = this;
-         // Fire the update lifecycle 
-         stateRef.value!.didUpdateWidget(oldWidget);
+        stateRef.value!._widget = this;
+        // Fire the update lifecycle
+        stateRef.value!.didUpdateWidget(oldWidget);
       }
     }
 

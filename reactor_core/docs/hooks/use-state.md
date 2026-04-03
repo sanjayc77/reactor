@@ -3,7 +3,7 @@
 `useState` allows components to maintain local, mutable state across renders.
 
 ```dart
-final (count, setCount) = useState(0, id: 'my-counter');
+final (count, setCount) = useState(0);
 ```
 
 ## Internal Mechanics
