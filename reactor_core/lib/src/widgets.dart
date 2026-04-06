@@ -100,7 +100,6 @@ abstract class StatefulWidget extends Component {
 
       // Inject the framework bindings into the state object
       state._widget = this;
-      state._setStateFn = () => setRebuildCount(rebuildCount + 1);
 
       // Fire the creation lifecycle
       state.initState();
@@ -110,7 +109,7 @@ abstract class StatefulWidget extends Component {
       final oldWidget = stateRef.value!._widget;
 
       // Because your framework optimizes by reference equality (identical),
-      // we only hit this block if the user passed new props creating a new instance.
+      // we only hit this block if the user passed new fields creating a new instance.
       if (!identical(oldWidget, this)) {
         stateRef.value!._widget = this;
         // Fire the update lifecycle
@@ -119,6 +118,8 @@ abstract class StatefulWidget extends Component {
     }
 
     final state = stateRef.value!;
+    // Always update the setState function to capture the current render's rebuildCount
+    state._setStateFn = () => setRebuildCount(rebuildCount + 1);
 
     // 5. Handle unmounting cleanup
     useEffect(() {

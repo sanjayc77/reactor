@@ -1,0 +1,967 @@
+import 'dart:math' as math;
+
+import 'capture.dart';
+import 'component.dart';
+import 'context.dart';
+import 'hooks.dart';
+
+/// Renders a [Component] tree to the host environment.
+///
+/// This is the entry point for mounting a Reactor application.
+/// Each call to [render] creates a new [Reconciler] instance, effectively
+/// starting a new, independent component tree.
+///
+/// Example:
+/// ```dart
+/// class MyApp extends Component {
+///   const MyApp();
+///
+///   @override
+///   Iterable<Component>? render() {
+///     // Returns a Component describing this component's output
+///     return const Text('Hello World');
+///   }
+/// }
+///
+/// void main() {
+///   render(const MyApp());
+/// }
+/// ```
+void render(Component rootComponent) {
+  Reconciler().reconcile(rootComponent);
+}
+
+/// Represents a unit of work in the fiber tree.
+///
+/// In the array-based reconciler, a [Fiber] is a node stored in a flat list.
+/// Relationships (parent, child, sibling) are represented as relative offsets
+/// or absolute indices rather than direct object pointers.
+class Fiber {
+  /// The component instance associated with this fiber.
+  Component component;
+
+  /// Creates a new fiber for the given component.
+  Fiber(this.component);
+
+  /// The offset from this fiber's index in the array to its first child.
+  /// A value of 0 indicates no children.
+  int relativeChildOffset = 0;
+
+  /// The offset from this fiber's index in the array to its next sibling.
+  /// A value of 0 indicates the last sibling in a list.
+  int relativeSiblingOffset = 0;
+
+  /// The offset to the beginning of a continuation subtree (e.g., from [Capture.then]).
+  int relativeContinuationOffset = 0;
+
+  /// The absolute index of the parent fiber in the current or WIP array.
+  int parentIndex = -1;
+
+  /// The total number of nodes in the subtree rooted at this fiber (including itself).
+  /// Used for efficient block copies during bailouts.
+  int subtreeSize = 0;
+
+  /// Cached [relativeChildOffset] from the previous render.
+  int oldChildOffset = 0;
+
+  /// Cached [relativeSiblingOffset] from the previous render.
+  int oldSiblingOffset = 0;
+
+  /// Cached [relativeContinuationOffset] from the previous render.
+  int oldContinuationOffset = 0;
+
+  /// Cached [subtreeSize] from the previous render.
+  int oldSubtreeSize = 0;
+
+  /// List of positional hooks claimed during the current render pass.
+  List<HookState>? hooks;
+
+  /// Index to track which positional hook we are processing during render.
+  int hookIndex = 0;
+
+  /// The context visible to this fiber and its children.
+  FiberContext context = FiberContext.empty();
+
+  /// Internal bitmask storing various boolean flags and the [EffectTag].
+  ///
+  /// Bits:
+  /// 0: [isBailedOut] - Optimization skipped render phase.
+  /// 1: [isTransferred] - Fiber moved from current to WIP tree.
+  /// 2: [hasRunContinuation] - `Capture.then` has executed.
+  /// 3: [forceUpdate] - Forced update (e.g. from hooks).
+  /// 4: [hasChildWork] - Descendants have pending work.
+  /// 5-6: [effectTag] - Enum index + 1 (None, Placement, Update, Deletion).
+  int _flags = 0;
+
+  /// Whether this fiber skipped its primary render phase due to an optimization bailout.
+  bool get isBailedOut => (_flags & _bailedOutFlag) != 0;
+  set isBailedOut(bool value) => _setFlag(_bailedOutFlag, value);
+
+  /// Whether this fiber's state was transferred from the current tree to the WIP tree.
+  bool get isTransferred => (_flags & _transferredFlag) != 0;
+  set isTransferred(bool value) => _setFlag(_transferredFlag, value);
+
+  /// Whether the continuation `then` phase has already run for this boundary this render pass.
+  bool get hasRunContinuation => (_flags & _runContinuationFlag) != 0;
+  set hasRunContinuation(bool value) => _setFlag(_runContinuationFlag, value);
+
+  /// Whether this fiber is forced to update (e.g., due to state change).
+  bool get forceUpdate => (_flags & _forceUpdateFlag) != 0;
+  set forceUpdate(bool value) => _setFlag(_forceUpdateFlag, value);
+
+  /// Whether any child or descendant in the current subtree has pending work.
+  bool get hasChildWork => (_flags & _childWorkFlag) != 0;
+  set hasChildWork(bool value) => _setFlag(_childWorkFlag, value);
+
+  /// The effect to be applied to the fiber during commit.
+  EffectTag? get effectTag {
+    final int index = (_flags & _effectTagMask) >> _effectTagShift;
+    if (index == 0) return null;
+    return EffectTag.values[index - 1];
+  }
+
+  set effectTag(EffectTag? value) {
+    _flags &= ~_effectTagMask;
+    if (value != null) {
+      _flags |= (value.index + 1) << _effectTagShift;
+    }
+  }
+
+  static const int _bailedOutFlag = 1 << 0;
+  static const int _transferredFlag = 1 << 1;
+  static const int _runContinuationFlag = 1 << 2;
+  static const int _forceUpdateFlag = 1 << 3;
+  static const int _childWorkFlag = 1 << 4;
+  static const int _effectTagMask = 0x60; // Bits 5, 6
+  static const int _effectTagShift = 5;
+
+  void _setFlag(int flag, bool value) {
+    if (value) {
+      _flags |= flag;
+    } else {
+      _flags &= ~flag;
+    }
+  }
+}
+
+/// The core reconciliation engine that manages the fiber array.
+///
+/// Reactor uses a "Double Buffered" (or Bump Allocator) approach:
+/// 1. [_currentTree]: Represents the fiber tree from the previous successful render.
+/// 2. [_wipTree]: Represents the Work-In-Progress tree being built for the current frame.
+///
+/// During reconciliation, the UI tree is traversed depth-first. Fibers are strictly
+/// **appended** (bump allocated) to the [_wipTree]. Structural links are resolved
+/// using absolute indices and relative offsets.
+class Reconciler {
+  /// The "Current" array representing the previous tree (the Alternate).
+  List<Fiber> _currentTree = [];
+
+  /// The "Work-In-Progress" array for the current render pass.
+  List<Fiber?> _wipTree = List<Fiber?>.filled(4096, null, growable: true);
+
+  /// The current insertion point in the [_wipTree].
+  int _wipCursor = 0;
+
+  /// The fiber currently being processed in the [render] phase.
+  Fiber? _currentlyRenderingFiber;
+
+  /// Map of provider fibers to their set of consumer fibers.
+  final Map<Fiber, Set<Fiber>> _dependencies = {};
+
+  /// Map of consumer fibers to the set of providers they depend on.
+  final Map<Fiber, Set<Fiber>> _precedents = {};
+
+  Reconciler();
+
+  /// The active [Reconciler] for the current thread of execution.
+  static Reconciler? current;
+
+  /// Entry point for the reconciliation cycle.
+  ///
+  /// Takes a [rootComponent], prepares the WIP tree, and triggers the
+  /// recursive reconciliation of the component tree.
+  void reconcile(Component? rootComponent) {
+    if (rootComponent == null) return;
+    Reconciler.current = this;
+
+    int estimatedSize = math.max(4096, _currentTree.length * 2);
+    _ensureCapacity(estimatedSize);
+    _wipCursor = 0;
+
+    for (int i = 0; i < _currentTree.length; i++) {
+      _currentTree[i].isTransferred = false;
+    }
+
+    _reconcileFiberList([rootComponent], _currentTree.isNotEmpty ? 0 : null, -1,
+        FiberContext.empty());
+
+    _commitRoot();
+    Reconciler.current = null;
+  }
+
+  void _ensureCapacity(int minCapacity) {
+    if (_wipTree.length < minCapacity) {
+      int newCapacity = math.max(_wipTree.length * 2, minCapacity);
+      final newArr = List<Fiber?>.filled(newCapacity, null, growable: true);
+      for (int i = 0; i < _wipTree.length; i++) {
+        newArr[i] = _wipTree[i];
+      }
+      _wipTree = newArr;
+    }
+  }
+
+  /// Reconciles a list of components and appends them to the WIP tree.
+  ///
+  /// For each component in [newComponents], this method:
+  /// 1. Finds a matching fiber in [_currentTree] to reuse state and hooks.
+  /// 2. Bumps the [_wipCursor] and appends a new or reused [Fiber].
+  /// 3. Resolves structural links ([relativeSiblingOffset], [relativeChildOffset]).
+  /// 4. Handles full and partial bailouts (subtree memoization).
+  int _reconcileFiberList(
+    Iterable<Component> newComponents,
+    int? oldHeadIndex,
+    int parentIndex,
+    FiberContext parentContext,
+  ) {
+    int startCursor = _wipCursor;
+    int prevSiblingIndex = -1;
+
+    int? currentOldIndex = oldHeadIndex;
+
+    for (final component in newComponents) {
+      // 1. Matching Logic
+      // We perform a simple linear scan from the current index to find a fiber
+      // of identical runtimeType that hasn't been transferred yet.
+      int? matchedOldIndex;
+      if (currentOldIndex != null && currentOldIndex < _currentTree.length) {
+        int scanIdx = currentOldIndex;
+        while (scanIdx < _currentTree.length) {
+          final oldFiber = _currentTree[scanIdx];
+          if (oldFiber.component.runtimeType == component.runtimeType &&
+              !oldFiber.isTransferred) {
+            matchedOldIndex = scanIdx;
+            break;
+          }
+          if (oldFiber.oldSiblingOffset > 0) {
+            scanIdx += oldFiber.oldSiblingOffset;
+          } else {
+            break;
+          }
+        }
+      }
+
+      int myIndex = _wipCursor++;
+      _ensureCapacity(_wipCursor);
+
+      Fiber fiber;
+      Component? oldComponent;
+      if (matchedOldIndex != null) {
+        fiber = _currentTree[matchedOldIndex];
+        oldComponent = fiber.component;
+        fiber.isTransferred = true;
+        fiber.effectTag = EffectTag.update;
+
+        // Optimization: identical() check allows us to skip reconciliation entirely
+        if (!identical(component, fiber.component)) {
+          fiber.component = component;
+        }
+        fiber.relativeContinuationOffset = 0;
+      } else {
+        fiber = Fiber(component);
+        fiber.effectTag = EffectTag.placement;
+      }
+
+      fiber.parentIndex = parentIndex;
+      fiber.context = parentContext;
+      fiber.hasRunContinuation = false;
+      fiber.isBailedOut = false;
+
+      _wipTree[myIndex] = fiber;
+
+      // Link sibling
+      if (prevSiblingIndex != -1) {
+        _wipTree[prevSiblingIndex]!.relativeSiblingOffset =
+            myIndex - prevSiblingIndex;
+      }
+      prevSiblingIndex = myIndex;
+
+      // 2. Bailout Check (Memoization)
+      // If the component reference is identical and no children have work, we skip the subtree.
+      bool shouldUpdate = matchedOldIndex == null ||
+          !identical(component, oldComponent) ||
+          fiber.forceUpdate;
+      bool hasChildWork =
+          matchedOldIndex != null && _currentTree[matchedOldIndex].hasChildWork;
+      bool fullBailout = !shouldUpdate && !hasChildWork;
+
+      if (fullBailout) {
+        // Full Bailout: Block-copy the entire subtree from Current Array to WIP Array.
+        int oldSubtreeSize = _currentTree[matchedOldIndex].oldSubtreeSize;
+        int oldChildrenSize = oldSubtreeSize - 1;
+        if (oldChildrenSize > 0) {
+          fiber.relativeChildOffset =
+              _currentTree[matchedOldIndex].oldChildOffset;
+          fiber.relativeContinuationOffset =
+              _currentTree[matchedOldIndex].oldContinuationOffset;
+
+          _ensureCapacity(_wipCursor + oldChildrenSize);
+          for (int i = 0; i < oldChildrenSize; i++) {
+            Fiber childFiber = _currentTree[matchedOldIndex + 1 + i];
+            childFiber.isTransferred = true;
+
+            // Re-map parent indices due to flat array location shift
+            int oldParentOffset = childFiber.parentIndex - matchedOldIndex;
+            childFiber.parentIndex = myIndex + oldParentOffset;
+            _wipTree[_wipCursor++] = childFiber;
+          }
+        }
+        fiber.isBailedOut = true;
+        
+        // Copy propagated captures from alternate hooks
+        final oldFiber = _currentTree[matchedOldIndex];
+        _setPropagatedCaptures(fiber, _getPropagatedCaptures(oldFiber));
+      } else {
+        fiber.isBailedOut = false;
+
+        if (shouldUpdate && fiber.component is ContextProvider) {
+          final provider = fiber.component as ContextProvider;
+          if (matchedOldIndex != null) {
+            final oldProvider = oldComponent as ContextProvider?;
+            if (oldProvider != null && provider.value != oldProvider.value) {
+              _notifyContextSubscribers(fiber);
+            }
+          }
+        }
+
+        FiberContext childContext = _resolveContext(fiber);
+
+        Iterable<Component>? children;
+        if (shouldUpdate) {
+          _currentlyRenderingFiber = fiber;
+          fiber.hookIndex = 0;
+          children = fiber.component.render();
+          _currentlyRenderingFiber = null;
+          _cleanupUnclaimedHooks(fiber);
+        } else {
+          // Partial Bailout: Component reference is identical, but children or descendants have work.
+          // We bypass render() and reuse the children from the previous frame's array.
+          List<Component> oldChildren = [];
+          if (_currentTree[matchedOldIndex].oldChildOffset > 0) {
+            int scanIdx =
+                matchedOldIndex + _currentTree[matchedOldIndex].oldChildOffset;
+            while (scanIdx <
+                matchedOldIndex +
+                    _currentTree[matchedOldIndex].oldSubtreeSize) {
+              oldChildren.add(_currentTree[scanIdx].component);
+              if (_currentTree[scanIdx].oldSiblingOffset > 0) {
+                scanIdx += _currentTree[scanIdx].oldSiblingOffset;
+              } else {
+                break;
+              }
+            }
+          }
+          children = oldChildren;
+        }
+
+        if (children != null && children.isNotEmpty) {
+          fiber.relativeChildOffset = _wipCursor - myIndex;
+          int? oldChildHead = (matchedOldIndex != null &&
+                  _currentTree[matchedOldIndex].oldChildOffset > 0)
+              ? matchedOldIndex + _currentTree[matchedOldIndex].oldChildOffset
+              : null;
+
+          _reconcileFiberList(children, oldChildHead, myIndex, childContext);
+        } else {
+          fiber.relativeChildOffset = 0;
+        }
+      }
+
+      _completeWork(myIndex, matchedOldIndex);
+
+      fiber.subtreeSize = _wipCursor - myIndex;
+
+      if (currentOldIndex != null) {
+        if (_currentTree[currentOldIndex].oldSiblingOffset > 0) {
+          currentOldIndex =
+              currentOldIndex + _currentTree[currentOldIndex].oldSiblingOffset;
+        } else {
+          currentOldIndex = null;
+        }
+      }
+    }
+
+    if (prevSiblingIndex != -1) {
+      _wipTree[prevSiblingIndex]!.relativeSiblingOffset = 0;
+    }
+
+    return _wipCursor - startCursor;
+  }
+
+  /// Computes work after a fiber's children have been reconciled (ascending phase).
+  ///
+  /// This phase is responsible for structural data flow, such as bubbling up
+  /// captured values to [Capture] boundaries and evaluating their [then] continuations.
+  void _completeWork(int fiberIndex, int? oldIndex) {
+    final fiber = _wipTree[fiberIndex]!;
+
+    _aggregateCaptures(fiberIndex);
+
+    if (fiber.component is Capture && !fiber.hasRunContinuation) {
+      final captureComponent = fiber.component as Capture;
+      
+      // Get propagated captures from the designated hook slot
+      final Map<CaptureContext, List<dynamic>>? currentPropagated = _getPropagatedCaptures(fiber);
+
+      final capturedValues = currentPropagated?[captureComponent.context] ?? [];
+
+      // Access the capture cache from hooks instead of a dedicated field.
+      // We use the hook slot at the current hookIndex (after render()).
+      final int cacheHookIndex = fiber.hookIndex;
+      HookState? cacheHook;
+      if (fiber.hooks != null && cacheHookIndex < fiber.hooks!.length) {
+        cacheHook = fiber.hooks![cacheHookIndex];
+      }
+
+      final dynamic cacheState = cacheHook?.memoizedState;
+      final alternateValues = cacheState is List<dynamic> ? cacheState : null;
+
+      if (oldIndex == null ||
+          !_areDependenciesEqual(capturedValues, alternateValues ?? [])) {
+        // Update or create the hook for caching
+        fiber.hooks ??= [];
+        while (fiber.hooks!.length <= cacheHookIndex) {
+          fiber.hooks!.add(HookState()..fiber = fiber);
+        }
+        fiber.hooks![cacheHookIndex].memoizedState = capturedValues;
+
+        final continuationSiblings =
+            captureComponent.executeThen(capturedValues);
+
+        final FiberContext childContext = _resolveContext(fiber);
+
+        if (continuationSiblings != null && continuationSiblings.isNotEmpty) {
+          fiber.relativeContinuationOffset = _wipCursor - fiberIndex;
+
+          int? oldContHead = (oldIndex != null &&
+                  _currentTree[oldIndex].oldContinuationOffset > 0)
+              ? oldIndex + _currentTree[oldIndex].oldContinuationOffset
+              : null;
+
+          _reconcileFiberList(
+              continuationSiblings, oldContHead, fiberIndex, childContext);
+        } else {
+          fiber.relativeContinuationOffset = 0;
+        }
+      } else {
+        // Reuse the alternate values
+        fiber.hooks ??= [];
+        while (fiber.hooks!.length <= cacheHookIndex) {
+          fiber.hooks!.add(HookState()..fiber = fiber);
+        }
+        fiber.hooks![cacheHookIndex].memoizedState = alternateValues;
+
+        if (_currentTree[oldIndex].oldContinuationOffset > 0) {
+          int oldContHead =
+              oldIndex + _currentTree[oldIndex].oldContinuationOffset;
+
+          int chunkStart = oldContHead;
+          int chunkSize = 0;
+          int scanIdx = oldContHead;
+          while (scanIdx < oldIndex + _currentTree[oldIndex].oldSubtreeSize) {
+            chunkSize += _currentTree[scanIdx].oldSubtreeSize;
+            if (_currentTree[scanIdx].oldSiblingOffset > 0) {
+              scanIdx += _currentTree[scanIdx].oldSiblingOffset;
+            } else {
+              break;
+            }
+          }
+
+          if (chunkSize > 0) {
+            fiber.relativeContinuationOffset = _wipCursor - fiberIndex;
+            _ensureCapacity(_wipCursor + chunkSize);
+            for (int i = 0; i < chunkSize; i++) {
+              Fiber cFiber = _currentTree[chunkStart + i];
+              cFiber.isTransferred = true;
+              int oldParentOffset = cFiber.parentIndex - chunkStart;
+              cFiber.parentIndex = _wipCursor + i + oldParentOffset;
+              if (cFiber.parentIndex == oldIndex) {
+                cFiber.parentIndex = fiberIndex;
+              } else {
+                cFiber.parentIndex =
+                    _wipCursor + i + (cFiber.parentIndex - (chunkStart + i));
+              }
+
+              _wipTree[_wipCursor++] = cFiber;
+            }
+          } else {
+            fiber.relativeContinuationOffset = 0;
+          }
+        }
+      }
+
+      fiber.hasRunContinuation = true;
+
+      if (currentPropagated != null) {
+        currentPropagated.remove(captureComponent.context);
+        if (currentPropagated.isEmpty) {
+          _setPropagatedCaptures(fiber, null);
+        }
+      }
+    }
+  }
+
+  /// Traverses children and continuations to collect propagated captured values.
+  ///
+  /// This method is called during the ascending phase of reconciliation.
+  /// It merges captures from all children and hook-level captures ([useCapture]).
+  void _aggregateCaptures(int fiberIndex) {
+    final fiber = _wipTree[fiberIndex]!;
+    Map<CaptureContext, List<dynamic>>? result;
+    bool isOwned = false;
+
+    void merge(Map<CaptureContext, List<dynamic>>? source) {
+      if (source == null) return;
+      if (result == null) {
+        result = source;
+        isOwned = false;
+        return;
+      }
+      if (!isOwned) {
+        final Map<CaptureContext, List<dynamic>> fresh = {};
+        for (final entry in result!.entries) {
+          fresh[entry.key] = List.from(entry.value);
+        }
+        result = fresh;
+        isOwned = true;
+      }
+      for (final entry in source.entries) {
+        result!.putIfAbsent(entry.key, () => []).addAll(entry.value);
+      }
+    }
+
+    if (fiber.hooks != null) {
+      for (final hook in fiber.hooks!) {
+        if (hook.isCapture && hook.captureContext != null) {
+          merge({
+            hook.captureContext!: [hook.memoizedState]
+          });
+        }
+      }
+    }
+
+    if (fiber.relativeChildOffset > 0) {
+      int childIdx = fiberIndex + fiber.relativeChildOffset;
+      while (childIdx > 0 && childIdx < _wipCursor) {
+        merge(_getPropagatedCaptures(_wipTree[childIdx]!));
+
+        if (_wipTree[childIdx]!.relativeSiblingOffset > 0) {
+          childIdx += _wipTree[childIdx]!.relativeSiblingOffset;
+        } else {
+          break;
+        }
+      }
+    }
+
+    if (fiber.relativeContinuationOffset > 0) {
+      int childIdx = fiberIndex + fiber.relativeContinuationOffset;
+      while (childIdx > 0 && childIdx < _wipCursor) {
+        merge(_getPropagatedCaptures(_wipTree[childIdx]!));
+
+        if (_wipTree[childIdx]!.relativeSiblingOffset > 0) {
+          childIdx += _wipTree[childIdx]!.relativeSiblingOffset;
+        } else {
+          break;
+        }
+      }
+    }
+
+    if (result != null) {
+      _setPropagatedCaptures(fiber, result);
+    }
+  }
+
+  void _notifyContextSubscribers(Fiber oldProviderFiber) {
+    final subscribers = _dependencies[oldProviderFiber];
+    if (subscribers != null) {
+      for (final subscriber in List.of(subscribers)) {
+        _markDirty(subscriber);
+      }
+    }
+  }
+
+  void _markDirty(Fiber fiber) {
+    fiber.forceUpdate = true;
+    int parentIdx = fiber.parentIndex;
+    List<Fiber?> targetTree = fiber.isTransferred ? _wipTree : _currentTree;
+
+    while (parentIdx != -1 && parentIdx < targetTree.length) {
+      final pFiber = targetTree[parentIdx];
+      if (pFiber != null && !pFiber.hasChildWork) {
+        pFiber.hasChildWork = true;
+        parentIdx = pFiber.parentIndex;
+      } else {
+        break;
+      }
+    }
+  }
+
+  void _commitRoot() {
+    for (int i = 0; i < _currentTree.length; i++) {
+      final oldFiber = _currentTree[i];
+      if (!oldFiber.isTransferred) {
+        _runCleanup(oldFiber);
+        _unsubscribeFromContext(oldFiber);
+      }
+    }
+
+    for (int i = 0; i < _wipCursor; i++) {
+      final fiber = _wipTree[i]!;
+      if (fiber.effectTag == EffectTag.placement) {
+        _runEffects(fiber);
+      } else if (fiber.effectTag == EffectTag.update) {
+        _runCleanup(fiber);
+        _runEffects(fiber);
+      }
+      fiber.effectTag = null;
+      fiber.forceUpdate = false;
+      fiber.hasChildWork = false;
+      fiber.isTransferred = false;
+
+      fiber.oldChildOffset = fiber.relativeChildOffset;
+      fiber.oldSiblingOffset = fiber.relativeSiblingOffset;
+      fiber.oldContinuationOffset = fiber.relativeContinuationOffset;
+      fiber.oldSubtreeSize = fiber.subtreeSize;
+
+      fiber.relativeContinuationOffset = 0;
+    }
+
+    _currentTree = List<Fiber>.from(_wipTree.take(_wipCursor).cast<Fiber>());
+    _wipCursor = 0;
+  }
+
+  void _runEffects(Fiber fiber) {
+    if (fiber.hooks != null) {
+      for (final hook in fiber.hooks!) {
+        if (hook.hasPendingEffect) {
+          hook.cleanup = hook.pendingEffect?.call();
+          hook.hasPendingEffect = false;
+          hook.pendingEffect = null;
+        }
+      }
+    }
+  }
+
+  void _runCleanup(Fiber fiber) {
+    if (fiber.hooks != null) {
+      for (final hook in fiber.hooks!) {
+        final isUnmounting =
+            !fiber.isTransferred && identical(Reconciler.current, this);
+        if (hook.cleanup != null && (isUnmounting || hook.hasPendingEffect)) {
+          if (hook.cleanup is Function) {
+            hook.cleanup!();
+          }
+          hook.cleanup = null;
+        }
+      }
+    }
+  }
+
+  HookState _getWorkInProgressHook() {
+    final fiber = _currentlyRenderingFiber!;
+
+    fiber.hooks ??= [];
+
+    final int index = fiber.hookIndex++;
+
+    if (index < fiber.hooks!.length) {
+      final oldHook = fiber.hooks![index];
+      oldHook.fiber = fiber;
+      return oldHook;
+    } else {
+      final newHook = HookState();
+      newHook.fiber = fiber;
+      fiber.hooks!.add(newHook);
+      return newHook;
+    }
+  }
+
+  void _cleanupUnclaimedHooks(Fiber fiber) {
+    if (fiber.hooks != null && fiber.hookIndex < fiber.hooks!.length) {
+      for (int i = fiber.hookIndex; i < fiber.hooks!.length; i++) {
+        final hook = fiber.hooks![i];
+        if (hook.cleanup != null && hook.cleanup is Function) {
+          hook.cleanup!();
+          hook.cleanup = null;
+        }
+        hook.memoizedState = null;
+        hook.hasPendingEffect = false;
+        hook.pendingEffect = null;
+      }
+      fiber.hooks!.length = fiber.hookIndex;
+    }
+  }
+
+  /// Manages local state for a component.
+  ///
+  /// Returns a tuple containing the current state and a function to update it.
+  /// Updating state marks the fiber as dirty and triggers a new reconciliation.
+  (T, void Function(T)) useState<T>(T initialState) {
+    final hook = _getWorkInProgressHook();
+
+    if (hook.memoizedState == const Object()) {
+      hook.memoizedState = initialState;
+    }
+
+    T currentState = hook.memoizedState as T;
+
+    // Capture the current reconciler instance to ensure updates happen on the correct tree.
+    final reconciler = this;
+    void setState(T newState) {
+      if (newState == hook.memoizedState) return; // Optimization
+
+      hook.memoizedState = newState;
+
+      // Mark this fiber as dirty so the reconciler knows this subtree needs work.
+      if (hook.fiber != null) {
+        _markDirty(hook.fiber!);
+      }
+
+      if (reconciler._currentTree.isNotEmpty) {
+        reconciler.reconcile(reconciler._currentTree[0].component);
+      }
+    }
+
+    return (currentState, setState);
+  }
+
+  /// Performs a side effect after the render phase.
+  ///
+  /// The [effect] function is executed after the component has been reconciled.
+  /// If [dependencies] are provided, the effect only re-runs if any dependency changes.
+  void useEffect(EffectCallback effect, {List<Object?>? dependencies}) {
+    final hook = _getWorkInProgressHook();
+    bool hasChanged = true;
+    if (hook.dependencies != null && dependencies != null) {
+      hasChanged = !_areDependenciesEqual(hook.dependencies!, dependencies);
+    }
+    if (hasChanged) {
+      hook.hasPendingEffect = true;
+      hook.pendingEffect = effect;
+    }
+    hook.dependencies = dependencies;
+  }
+
+  /// Accesses a value from the nearest [ContextProvider] ancestor for the given [context].
+  ///
+  /// This performs an O(1) lookup on the fiber's context map and registers
+  /// a dependency to ensure the component re-renders when the provider's value changes.
+  T useContext<T>(Context<T> context) {
+    // Note: We access the hook even for context to allow for positional stability tracking.
+    _getWorkInProgressHook();
+    final fiber = _currentlyRenderingFiber;
+    if (fiber == null) throw StateError('useContext called outside render');
+
+    // 1. O(1) Lookup in the fiber's context map.
+    final dynamic value = fiber.context.values[context] ?? context.defaultValue;
+
+    // 2. Dependency Tracking: Subscribe to the provider fiber.
+    final Fiber? providerFiber = fiber.context.roots[context];
+
+    if (providerFiber != null) {
+      _addDependency(fiber, providerFiber);
+    }
+    return value as T;
+  }
+
+  /// Yields a value to the nearest [Capture] boundary upstream.
+  ///
+  /// When [value] changes, [useCapture] marks the subtree as dirty to ensure
+  /// the upstream [Capture] boundary re-evaluates its `then` continuation.
+  void useCapture<T>(CaptureContext<T> context, T value) {
+    final hook = _getWorkInProgressHook();
+
+    if (hook.memoizedState != const Object() && hook.memoizedState != value) {
+      if (hook.fiber != null) {
+        _markDirty(hook.fiber!);
+      }
+    }
+
+    hook.isCapture = true;
+    hook.captureContext = context;
+    hook.memoizedState = value;
+  }
+
+  /// Returns a mutable [Ref] object whose [value] property is persisted across renders.
+  Ref<T> useRef<T>(T initialValue) {
+    final hook = _getWorkInProgressHook();
+    if (hook.memoizedState == const Object()) {
+      hook.memoizedState = Ref(initialValue);
+    }
+    return hook.memoizedState as Ref<T>;
+  }
+
+  /// Manages a resource with an explicit lifecycle and cleanup.
+  ///
+  /// [create] is called when [keys] change. It receives a `registerCleanup`
+  /// function to schedule a callback when the resource is disposed or updated.
+  T useResource<T>(T Function(void Function(void Function()) onDispose) create,
+      List<Object?> keys) {
+    final hook = _getWorkInProgressHook();
+    bool hasChanged = true;
+    if (hook.dependencies != null) {
+      hasChanged = !_areDependenciesEqual(hook.dependencies!, keys);
+    }
+
+    if (hasChanged) {
+      // 1. Cleanup previous resource if it existed
+      if (hook.cleanup != null && hook.cleanup is Function) {
+        hook.cleanup!();
+        hook.cleanup = null;
+      }
+
+      // 2. Create new resource
+      void registerCleanup(void Function() cleanupFn) {
+        hook.cleanup = cleanupFn;
+      }
+
+      final resource = create(registerCleanup);
+      hook.memoizedState = resource;
+      hook.dependencies = keys;
+    }
+    return hook.memoizedState as T;
+  }
+
+  /// Compares dependency lists for equality to determine if an effect should re-run.
+  /// Returns true if all dependencies match; otherwise false.
+  bool _areDependenciesEqual(List<Object?> oldDeps, List<Object?> newDeps) {
+    if (oldDeps.length != newDeps.length) return false;
+    for (int i = 0; i < oldDeps.length; i++) {
+      if (!identical(oldDeps[i], newDeps[i]) && oldDeps[i] != newDeps[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Helper to determine the context for a fiber's children.
+  ///
+  /// If [fiber] is a [ContextProvider], it returns a new context with the provided value.
+  /// Otherwise, it returns [fiber.context] (inherited from parent).
+  FiberContext _resolveContext(Fiber fiber) {
+    if (fiber.component is ContextProvider) {
+      final provider = fiber.component as ContextProvider;
+      return fiber.context.fork(provider.context, provider.value, fiber);
+    }
+    return fiber.context;
+  }
+
+  /// Registers a dependency: [consumer] depends on [provider].
+  void _addDependency(Fiber consumer, Fiber provider) {
+    _dependencies.putIfAbsent(provider, () => {}).add(consumer);
+    _precedents.putIfAbsent(consumer, () => {}).add(provider);
+  }
+
+  /// Helper to get propagated captures from a fiber's hooks.
+  Map<CaptureContext, List<dynamic>>? _getPropagatedCaptures(Fiber fiber) {
+    if (fiber.hooks == null) return null;
+    final int index = fiber.hookIndex + (fiber.component is Capture ? 1 : 0);
+    if (index < fiber.hooks!.length) {
+      final dynamic state = fiber.hooks![index].memoizedState;
+      if (state is Map<CaptureContext, List<dynamic>>) {
+        return state;
+      }
+    }
+    return null;
+  }
+
+  /// Helper to store propagated captures in a fiber's hooks.
+  void _setPropagatedCaptures(
+      Fiber fiber, Map<CaptureContext, List<dynamic>>? value) {
+    final int index = fiber.hookIndex + (fiber.component is Capture ? 1 : 0);
+    if (value == null) {
+      if (fiber.hooks != null && index < fiber.hooks!.length) {
+        fiber.hooks![index].memoizedState = null;
+      }
+      return;
+    }
+    fiber.hooks ??= [];
+    while (fiber.hooks!.length <= index) {
+      fiber.hooks!.add(HookState()..fiber = fiber);
+    }
+    fiber.hooks![index].memoizedState = value;
+  }
+
+  /// Clears all dependencies for [consumer].
+  /// This removes [consumer] from all providers it was subscribed to.
+  void _unsubscribeFromContext(Fiber consumer) {
+    final providers = _precedents[consumer];
+    if (providers != null) {
+      for (final provider in providers) {
+        _dependencies[provider]?.remove(consumer);
+      }
+      _precedents.remove(consumer);
+    }
+  }
+}
+
+/// A persistent (copy-on-write) structure holding context values.
+class FiberContext {
+  final Map<Context, dynamic> values;
+  final Map<Context, Fiber> roots;
+  const FiberContext._(this.values, this.roots);
+
+  /// Creates an empty context (root context).
+  factory FiberContext.empty() {
+    return const FiberContext._({}, {});
+  }
+
+  /// Creates a new context with [value] for [key], shadowing any previous value.
+  /// [providerFiber] is the fiber producing this value (for dependency tracking).
+  FiberContext fork(Context key, dynamic value, Fiber providerFiber) {
+    final newValues = Map<Context, dynamic>.of(values);
+    final newRoots = Map<Context, Fiber>.of(roots);
+    newValues[key] = value;
+    newRoots[key] = providerFiber;
+    return FiberContext._(newValues, newRoots);
+  }
+}
+
+/// Tags describing the structural changes to be applied during commit.
+enum EffectTag {
+  /// The fiber is new and needs to be mounted.
+  placement,
+
+  /// The fiber was reused but its component or children changed.
+  update,
+
+  /// The fiber was not reused and should be unmounted.
+  deletion
+}
+
+/// A generic class to hold state for any hook (useState, useEffect, etc.)
+class HookState {
+  /// The stored value (e.g., current count for useState, or cleanup fn for useEffect)
+  dynamic memoizedState = const Object();
+
+  /// Explicit cleanup function (e.g., return value of useEffect or onDispose of useResource).
+  Function? cleanup;
+
+  /// The dependencies array from the last render (specific to useEffect/useResource).
+  List<Object?>? dependencies;
+
+  /// The new effect function waiting to run (specific to useEffect).
+  Function? pendingEffect;
+
+  /// Whether this hook needs to run its effect during the commit phase.
+  bool hasPendingEffect = false;
+
+  /// Whether this hook represents a state capture ([useCapture]).
+  bool isCapture = false;
+
+  /// The capture context this hook is yielding to (if [isCapture] is true).
+  CaptureContext? captureContext;
+
+  /// The fiber that owns this hook.
+  Fiber? fiber;
+}
