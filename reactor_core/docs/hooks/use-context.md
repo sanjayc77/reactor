@@ -28,7 +28,7 @@ Reactor uses a centralized dependency tracking system (`Reconciler._dependencies
 **When Provider Updates:**
 1.  **Comparison**: The Provider checks if its `value` prop has changed.
 2.  **Notification**: If changed, it iterates over all subscribers in `_dependencies`.
-3.  **Mark Dirty**: Each subscriber is marked dirty (`forceUpdate = true`), triggering them to re-render in the next pass.
+3.  **Mark Dirty**: Each subscriber is marked dirty (`isDirty = true`), triggering them to re-render in the next pass.
 
 ```mermaid
 graph TD

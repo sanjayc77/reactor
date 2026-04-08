@@ -85,8 +85,8 @@ class Fiber {
   set hasRunContinuation(bool value) => _setFlag(_runContinuationFlag, value);
 
   /// Optimization: If true, this fiber must render even if the component is identical.
-  bool get forceUpdate => (_flags & _forceUpdateFlag) != 0;
-  set forceUpdate(bool value) => _setFlag(_forceUpdateFlag, value);
+  bool get isDirty => (_flags & _dirtyFlag) != 0;
+  set isDirty(bool value) => _setFlag(_dirtyFlag, value);
 
   /// Optimization: If true, a descendant of this fiber requires an update.
   /// This is used to skip traversal of subtrees that don't need updates.
@@ -109,7 +109,7 @@ class Fiber {
 
   static const int _bailedOutFlag = 1 << 0;
   static const int _runContinuationFlag = 1 << 1;
-  static const int _forceUpdateFlag = 1 << 2;
+  static const int _dirtyFlag = 1 << 2;
   static const int _childWorkFlag = 1 << 3;
   static const int _effectTagMask = 0x30; // Bits 4, 5
   static const int _effectTagShift = 4;
@@ -367,7 +367,7 @@ class Reconciler {
       return true;
     }
     // 2. Scheduled Updates (setState)
-    if (fiber.alternate!.forceUpdate) {
+    if (fiber.alternate!.isDirty) {
       return true;
     }
     return false;
@@ -415,7 +415,7 @@ class Reconciler {
       newFiber.parent = parentFiber;
 
       // Copy Flags
-      newFiber.forceUpdate = oldFiber.forceUpdate;
+      newFiber.isDirty = oldFiber.isDirty;
       newFiber.hasChildWork = oldFiber.hasChildWork;
 
       // Copy Hooks and update fiber references to the active clone
@@ -579,7 +579,7 @@ class Reconciler {
   /// Marks the given [fiber] as dirty (needing an update) and propagates the
   /// [hasChildWork] flag up the ancestor tree until the root or an already marked parent.
   void _markDirty(Fiber fiber) {
-    fiber.forceUpdate = true;
+    fiber.isDirty = true;
     Fiber? parent = fiber.parent;
     while (parent != null && !parent.hasChildWork) {
       parent.hasChildWork = true;

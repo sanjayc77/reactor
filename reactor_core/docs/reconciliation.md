@@ -64,7 +64,7 @@ Reactor is extremely aggressive about optimization. Before rendering a component
 ```dart
 if (fiber.alternate != null &&
     identical(fiber.component, fiber.alternate!.component) && // Configuration did not change (Ref Equality)
-    !fiber.alternate!.forceUpdate) {                          // No local state update
+    !fiber.alternate!.isDirty) {                          // No local state update
       // BAILOUT
 }
 ```

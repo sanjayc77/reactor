@@ -30,7 +30,7 @@ The `setState` function returned by the hook is a closure that captures the `rec
 1.  **Optimization Check**: If `newState == currentState`, return immediately.
 2.  **Update State**: `hook.memoizedState = newState`.
 3.  **Mark Dirty**: Call `reconciler._markDirty(hook.fiber)`.
-    - This sets `fiber.forceUpdate = true`.
+    - This sets `fiber.isDirty = true`.
     - It walks up the tree setting `hasChildWork = true` on all ancestors.
 4.  **Schedule Render**: Calls `reconciler.reconcile()` to start a new work loop.
 
