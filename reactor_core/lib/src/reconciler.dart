@@ -53,12 +53,6 @@ class Fiber {
   /// a structural boundary like [Capture.then].
   Fiber? continuationChild;
 
-  /// Whether the continuation `then` phase has already run for this boundary this render pass.
-  bool hasRunContinuation = false;
-
-  /// Whether this fiber skipped its primary render phase due to an optimization bailout.
-  bool isBailedOut = false;
-
   /// Accumulated captured values propagating upwards through this subtree.
   Map<CaptureContext, List<dynamic>>? propagatedCaptures;
 
@@ -66,9 +60,6 @@ class Fiber {
   /// Used by Capture boundaries to determine if their `then` continuation
   /// should be re-evaluated.
   List<dynamic>? capturedValuesCache;
-
-  /// The effect to be applied to the fiber during commit.
-  EffectTag? effectTag;
 
   /// List of effects (deletions) to process for children.
   List<Fiber>? deletions;
@@ -82,12 +73,54 @@ class Fiber {
   /// The context visible to this fiber and its children.
   FiberContext context = FiberContext.empty();
 
+  /// Internal bitmask storing various boolean flags and the [EffectTag].
+  int _flags = 0;
+
+  /// Whether this fiber skipped its primary render phase due to an optimization bailout.
+  bool get isBailedOut => (_flags & _bailedOutFlag) != 0;
+  set isBailedOut(bool value) => _setFlag(_bailedOutFlag, value);
+
+  /// Whether the continuation `then` phase has already run for this boundary this render pass.
+  bool get hasRunContinuation => (_flags & _runContinuationFlag) != 0;
+  set hasRunContinuation(bool value) => _setFlag(_runContinuationFlag, value);
+
   /// Optimization: If true, this fiber must render even if props match.
-  bool forceUpdate = false;
+  bool get forceUpdate => (_flags & _forceUpdateFlag) != 0;
+  set forceUpdate(bool value) => _setFlag(_forceUpdateFlag, value);
 
   /// Optimization: If true, a descendant of this fiber requires an update.
   /// This is used to skip traversal of subtrees that don't need updates.
-  bool hasChildWork = false;
+  bool get hasChildWork => (_flags & _childWorkFlag) != 0;
+  set hasChildWork(bool value) => _setFlag(_childWorkFlag, value);
+
+  /// The effect to be applied to the fiber during commit.
+  EffectTag? get effectTag {
+    final int index = (_flags & _effectTagMask) >> _effectTagShift;
+    if (index == 0) return null;
+    return EffectTag.values[index - 1];
+  }
+
+  set effectTag(EffectTag? value) {
+    _flags &= ~_effectTagMask;
+    if (value != null) {
+      _flags |= (value.index + 1) << _effectTagShift;
+    }
+  }
+
+  static const int _bailedOutFlag = 1 << 0;
+  static const int _runContinuationFlag = 1 << 1;
+  static const int _forceUpdateFlag = 1 << 2;
+  static const int _childWorkFlag = 1 << 3;
+  static const int _effectTagMask = 0x30; // Bits 4, 5
+  static const int _effectTagShift = 4;
+
+  void _setFlag(int flag, bool value) {
+    if (value) {
+      _flags |= flag;
+    } else {
+      _flags &= ~flag;
+    }
+  }
 }
 
 class Reconciler {
