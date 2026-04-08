@@ -14,7 +14,7 @@ void main() {
     test('creates resource synchronously on first render', () {
       MockResource? resource;
 
-      final component = TestComponent((props) {
+      final component = TestComponent((data) {
         resource = useResource((onDispose) {
           return MockResource();
         }, []);
@@ -31,7 +31,7 @@ void main() {
     test('cleans up resource on unmount', () {
       MockResource? resource;
 
-      final component = TestComponent((props) {
+      final component = TestComponent((data) {
         resource = useResource((onDispose) {
           final res = MockResource();
           onDispose(() {
@@ -56,8 +56,8 @@ void main() {
       MockResource? validResource;
       int createCount = 0;
 
-      Null componentFn(props) {
-        final int deps = props['deps'];
+      Null componentFn(data) {
+        final int deps = data['deps'];
         validResource = useResource((onDispose) {
           createCount++;
           final res = MockResource();

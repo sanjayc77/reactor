@@ -12,7 +12,7 @@ Because the `Component` architecture already supports persisting mutable objects
 4. **`setState` trigger**: We use a dummy `useState` hook to grab a state-setter function. We pass this tightly bound function to the `State` object so it can trigger the `Component`'s reconciler to re-render.
 5. **Lifecycles**:
     - `initState`: Called synchronously right after `createState()` the very first time `render()` runs.
-    - `didUpdateWidget`: Called when `oldWidget != newWidget` (props changed) but the `State` instance has been retained.
+    - `didUpdateWidget`: Called when `oldWidget != newWidget` (component changed) but the `State` instance has been retained.
     - `dispose`: Called via the cleanup function of a `useEffect` with empty dependencies (`[]`) when the component unmounts.
 
 ## Example Implementation
@@ -54,7 +54,7 @@ abstract class StatefulWidget extends Component {
       final oldWidget = stateRef.value!._widget;
       
       // Because your framework optimizes by reference equality (identical),
-      // we only hit this block if the user passed new props creating a new instance.
+      // we only hit this block if the user passed a new component instance.
       if (!identical(oldWidget, this)) {
          stateRef.value!._widget = this;
          // Fire the update lifecycle 

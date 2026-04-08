@@ -85,7 +85,7 @@ gather(children, (requests) => {
 
 | Feature | Retained Mode (Flutter) | Functional Mode (`use.gpu`) |
 | :--- | :--- | :--- |
-| **State** | Mutable properties on object | Immutable Props + Hooks |
+| **State** | Mutable properties on object | Immutable Components + Hooks |
 | **Updates** | Mark dirty -> Traverse | `setState` -> Reconcile |
 | **Optimization** | Manual `shouldRelayout` | `memo()` (Automatic Reference Check) |
 | **Boundaries** | Explicit `RelayoutBoundary` | Implicit via `memo` components |

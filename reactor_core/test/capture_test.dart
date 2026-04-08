@@ -130,7 +130,7 @@ class BailedOutCaptureApp extends Component {
 
   @override
   Iterable<Component>? render() {
-    // This Capture and App both have NO props that change.
+    // This Capture and App both have NO fields that change.
     // They will bail out of the rendering traversal.
     // But Capture MUST still evaluate its 'then' callback
     // when 'propagatedCaptures' changes from the child.

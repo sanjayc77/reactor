@@ -29,7 +29,7 @@ Ref<T> useRef<T>(T initialValue) {
 ### Example Usage
 Tracking "delta time" between frames without using `useState`:
 ```dart
-Widget MyComponent(Props props) {
+Widget MyComponent() {
   final lastTimeRef = useRef(DateTime.now());
 
   useEffect(() {
@@ -93,7 +93,7 @@ T useStreamValue<T>(Stream<T> stream, T initial) {
 The combination of these hooks solves the "Stale Closure" problem and manages complex async loops.
 
 ### Pattern: The Stable Handler
-When you have a long-lived resource (like a global mouse listener) that needs to call a callback passed from props, you don't want to re-subscribe every time the callback changes.
+When you have a long-lived resource (like a global mouse listener) that needs to call a callback passed to the component, you don't want to re-subscribe every time the callback changes.
 
 ```dart
 Widget GlobalListener({required void Function() onClick}) {

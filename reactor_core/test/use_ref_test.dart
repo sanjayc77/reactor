@@ -10,7 +10,7 @@ void main() {
       Ref<int>? ref;
       int renderCount = 0;
 
-      Null componentFn(props) {
+      Null componentFn(data) {
         renderCount++;
         ref = useRef(100);
         return null;
@@ -23,7 +23,7 @@ void main() {
       expect(ref?.value, 100);
       final refInstance1 = ref;
 
-      // Render 2 (Force update via props change)
+      // Render 2 (Force update via component change)
       reconciler.reconcile(TestComponent(componentFn, {'step': 2}));
 
       expect(renderCount, 2);
@@ -35,7 +35,7 @@ void main() {
       Ref<int>? ref;
       int renderCount = 0;
 
-      Null componentFn(props) {
+      Null componentFn(data) {
         renderCount++;
         ref = useRef(0);
         return null;

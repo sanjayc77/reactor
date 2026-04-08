@@ -1,13 +1,13 @@
 import 'package:reactor_core/reactor_core.dart';
 
 class TestComponent extends Component {
-  final Iterable<Component>? Function(dynamic props) renderFn;
-  final dynamic props;
+  final Iterable<Component>? Function(dynamic data) renderFn;
+  final dynamic data;
 
-  const TestComponent(this.renderFn, [this.props]);
+  const TestComponent(this.renderFn, [this.data]);
 
   @override
   Iterable<Component>? render() {
-    return renderFn(props);
+    return renderFn(data);
   }
 }

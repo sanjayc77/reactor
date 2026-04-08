@@ -65,7 +65,7 @@ class Fiber {
   List<Fiber>? deletions;
 
   /// List of positional hooks claimed during the current render pass.
-  List<HookState>? positionalHooks;
+  List<HookState>? hooks;
 
   /// Index to track which positional hook we are processing during render.
   int hookIndex = 0;
@@ -84,7 +84,7 @@ class Fiber {
   bool get hasRunContinuation => (_flags & _runContinuationFlag) != 0;
   set hasRunContinuation(bool value) => _setFlag(_runContinuationFlag, value);
 
-  /// Optimization: If true, this fiber must render even if props match.
+  /// Optimization: If true, this fiber must render even if the component is identical.
   bool get forceUpdate => (_flags & _forceUpdateFlag) != 0;
   set forceUpdate(bool value) => _setFlag(_forceUpdateFlag, value);
 
@@ -198,11 +198,11 @@ class Reconciler {
     // 1. Check for Updates (Bailout)
     if (fiber.alternate != null && !_shouldComponentUpdate(fiber)) {
       // Copy hooks since this fiber is bypassing the render phase
-      fiber.positionalHooks = fiber.alternate!.positionalHooks != null
-          ? List<HookState>.of(fiber.alternate!.positionalHooks!)
+      fiber.hooks = fiber.alternate!.hooks != null
+          ? List<HookState>.of(fiber.alternate!.hooks!)
           : null;
-      if (fiber.positionalHooks != null) {
-        for (final hook in fiber.positionalHooks!) {
+      if (fiber.hooks != null) {
+        for (final hook in fiber.hooks!) {
           hook.fiber = fiber;
         }
       }
@@ -335,8 +335,8 @@ class Reconciler {
     }
 
     // 1. Add captures from this fiber's hooks
-    if (fiber.positionalHooks != null) {
-      for (final hook in fiber.positionalHooks!) {
+    if (fiber.hooks != null) {
+      for (final hook in fiber.hooks!) {
         if (hook.isCapture && hook.captureContext != null) {
           merge({
             hook.captureContext!: [hook.memoizedState]
@@ -362,7 +362,7 @@ class Reconciler {
   /// Checks if the component should update.
   /// Returns false if we can skip rendering (Bailout).
   bool _shouldComponentUpdate(Fiber fiber) {
-    // 1. Referential Equality of Props
+    // 1. Referential Equality of the Component
     if (!identical(fiber.component, fiber.alternate!.component)) {
       return true;
     }
@@ -419,11 +419,10 @@ class Reconciler {
       newFiber.hasChildWork = oldFiber.hasChildWork;
 
       // Copy Hooks and update fiber references to the active clone
-      newFiber.positionalHooks = oldFiber.positionalHooks != null
-          ? List<HookState>.of(oldFiber.positionalHooks!)
-          : null;
-      if (newFiber.positionalHooks != null) {
-        for (final hook in newFiber.positionalHooks!) {
+      newFiber.hooks =
+          oldFiber.hooks != null ? List<HookState>.of(oldFiber.hooks!) : null;
+      if (newFiber.hooks != null) {
+        for (final hook in newFiber.hooks!) {
           hook.fiber = newFiber;
         }
       }
@@ -670,8 +669,8 @@ class Reconciler {
   /// Runs the pending effects for the given [fiber].
   /// Stores the cleanup function returned by the effect.
   void _runEffects(Fiber fiber) {
-    if (fiber.positionalHooks != null) {
-      for (final hook in fiber.positionalHooks!) {
+    if (fiber.hooks != null) {
+      for (final hook in fiber.hooks!) {
         _runHookEffect(hook);
       }
     }
@@ -694,8 +693,8 @@ class Reconciler {
   /// Runs the cleanup functions for the effects on the given [fiber].
   /// This is called before re-running effects or when unmounting.
   void _runCleanup(Fiber fiber) {
-    if (fiber.positionalHooks != null) {
-      for (final hook in fiber.positionalHooks!) {
+    if (fiber.hooks != null) {
+      for (final hook in fiber.hooks!) {
         _runHookCleanup(fiber, hook);
       }
     }
@@ -726,22 +725,21 @@ class Reconciler {
     final bool isSameType =
         fiber.alternate?.component.runtimeType == fiber.component.runtimeType;
 
-    if (fiber.positionalHooks == null) {
+    if (fiber.hooks == null) {
       if (isSameType &&
           fiber.alternate != null &&
-          fiber.alternate!.positionalHooks != null) {
-        fiber.positionalHooks =
-            List<HookState>.of(fiber.alternate!.positionalHooks!);
+          fiber.alternate!.hooks != null) {
+        fiber.hooks = List<HookState>.of(fiber.alternate!.hooks!);
       } else {
-        fiber.positionalHooks = [];
+        fiber.hooks = [];
       }
     }
 
     final int index = fiber.hookIndex++;
 
-    if (index < fiber.positionalHooks!.length) {
+    if (index < fiber.hooks!.length) {
       // Reuse the hook object itself to maintain identity for stable setters
-      final oldHook = fiber.positionalHooks![index];
+      final oldHook = fiber.hooks![index];
 
       // Update the fiber reference to the CURRENT fiber (Work In Progress).
       oldHook.fiber = fiber;
@@ -751,7 +749,7 @@ class Reconciler {
       // This is a new positional hook
       final newHook = HookState();
       newHook.fiber = fiber;
-      fiber.positionalHooks!.add(newHook);
+      fiber.hooks!.add(newHook);
       return newHook;
     }
   }
@@ -762,10 +760,9 @@ class Reconciler {
     // 1. Cleanup Unclaimed Positional Hooks
     // If the hookIndex is less than the length of the previous render's array,
     // we assume conditional branches changed and truncate any dangling hooks.
-    if (fiber.positionalHooks != null &&
-        fiber.hookIndex < fiber.positionalHooks!.length) {
-      for (int i = fiber.hookIndex; i < fiber.positionalHooks!.length; i++) {
-        final hook = fiber.positionalHooks![i];
+    if (fiber.hooks != null && fiber.hookIndex < fiber.hooks!.length) {
+      for (int i = fiber.hookIndex; i < fiber.hooks!.length; i++) {
+        final hook = fiber.hooks![i];
         final cleanup = hook.cleanup;
         if (cleanup != null) {
           cleanup();
@@ -775,7 +772,7 @@ class Reconciler {
         hook.hasPendingEffect = false;
         hook.pendingEffect = null;
       }
-      fiber.positionalHooks!.length = fiber.hookIndex;
+      fiber.hooks!.length = fiber.hookIndex;
     }
   }
 

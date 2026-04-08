@@ -36,7 +36,7 @@ The `Component` is the fundamental building block. It is strictly **immutable** 
 **Optimization Rule (CRITICAL):**
 The reconciler checks reference equality (`identical(oldComponent, newComponent)`) before processing updates.
 * **If true:** The update is skipped entirely (bailout).
-* **Implication:** Agents must ensure that props changes result in new instances, while stable props leverage `const` to maintain reference identity.
+* **Implication:** Agents must ensure that component changes result in new instances, while stable components leverage `const` to maintain reference identity.
 
 ### 3. Hooks & Side Effects
 Side effects (layout, subscriptions, timers) are managed via Hooks, which interact with the `HostInterface`.
