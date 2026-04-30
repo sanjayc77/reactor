@@ -152,20 +152,22 @@ final class Yeet<T> extends Component {
 ///
 /// This component is used in combination with the [Gather] component to establish
 /// a boundary that intercepts values yielded by [Yeet] in descendant components.
-final class Resume<T> extends Component {
-  final Iterable<Component>? Function(dynamic values) then;
-
-  const Resume({super.key, required this.then});
+final class Resume extends Component {
+  const Resume({super.key});
 
   @override
   Iterable<Component>? render() {
     final fiber = useFiber() as Fiber;
+    final parent = fiber.parent;
+    if (parent == null || parent.component is! Gather) return null;
+
+    final gather = parent.component as Gather;
 
     // Perform the pull
-    final reduction = fiber.parent!.gather(self: false);
+    final reduction = parent.gather(self: false);
 
     // Call the closure
-    return then(reduction);
+    return gather.executeThen(reduction);
   }
 }
 

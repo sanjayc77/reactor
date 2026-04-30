@@ -126,7 +126,6 @@ class Reconciler {
     _reconcileChildren(fiber, _normalizeToList(childComponents));
 
     // 4. Reconcile children recursively
-    // 4. Reconcile children recursively
     for (var childFiber in fiber.children) {
       _reconcileFiber(childFiber);
     }
@@ -139,7 +138,9 @@ class Reconciler {
 
   Iterable<Component>? _executeFiber(Fiber fiber) {
     // Build fiber continuation if fiber's component is a Gather.
-    _buildContinuation(fiber);
+    if (fiber.component is Gather) {
+      _buildContinuation(fiber);
+    }
 
     _currentFiber = fiber;
     final childComponents = fiber.execute();
@@ -157,15 +158,12 @@ class Reconciler {
   }
 
   void _buildContinuation(Fiber fiber) {
-    if (fiber.component is! Gather) {
-      return;
-    }
     final gather = fiber.component as Gather;
 
     // 1. Initialize the Resume continuation if it doesn't exist
     fiber.next ??= Fiber(
       id: _generateId(),
-      component: Resume(then: (values) => gather.executeThen(values)),
+      component: const Resume(),
       parent: fiber,
     );
 
@@ -183,7 +181,9 @@ class Reconciler {
 
           final registry = ref.value as Map<Fiber, dynamic>;
 
-          final sortedFibers = registry.keys.toList()..sort();
+          final sortedFibers = registry.keys.toList()
+            ..removeWhere((k) => !self && k == f)
+            ..sort();
           return sortedFibers.map((f) => registry[f]).toList();
         },
         emit: (f, v) {}, // Capture doesn't use 'yeet'
@@ -240,6 +240,10 @@ class Reconciler {
         if (matchedFiber!.component != newComponent) {
           matchedFiber.component = newComponent;
           _scheduleUpdate(matchedFiber);
+
+          // Also schedule update for the continuation fiber. We do this so that
+          // if the closure of the Gather changes, it gets updated.
+          matchedFiber.next?.markAsDirty();
         }
 
         matchedFiber.index = i;
@@ -254,7 +258,8 @@ class Reconciler {
           parent: parent,
         );
         newFiber.index = i;
-        newFiber.isDirty = true; // Mark as dirty so it gets reconciled in the current pass
+        newFiber.isDirty =
+            true; // Mark as dirty so it gets reconciled in the current pass
         newChildren.add(newFiber);
       }
       i++;
@@ -394,12 +399,12 @@ class Reconciler {
   }
 
   T useResource<T>(T Function(void Function(void Function()) onDispose) create,
-      List<Object?> keys) {
+      List<Object?> dependencies) {
     final hook = currentFiber.currentHook;
 
     bool hasChanged = true;
     if (hook.dependencies != null) {
-      hasChanged = !_areDependenciesEqual(hook.dependencies!, keys);
+      hasChanged = !_areDependenciesEqual(hook.dependencies!, dependencies);
     }
 
     if (hasChanged) {
@@ -418,7 +423,7 @@ class Reconciler {
 
       final resource = create(registerCleanup);
       hook.memoizedState = resource;
-      hook.dependencies = keys;
+      hook.dependencies = dependencies;
     }
 
     return hook.memoizedState as T;

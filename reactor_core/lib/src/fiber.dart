@@ -113,14 +113,10 @@ class Fiber implements IFiber, Comparable<Fiber> {
       // Reuse the hook object itself to maintain identity for stable setters
       final oldHook = hooks[index];
 
-      // Update the fiber reference to the CURRENT fiber (Work In Progress).
-      oldHook.fiber = this;
-
       return oldHook;
     } else {
       // This is a new positional hook
       final newHook = HookState();
-      newHook.fiber = this;
       hooks.add(newHook);
       return newHook;
     }
@@ -252,15 +248,6 @@ class HookState {
 
   /// Whether this hook needs to run its effect
   bool hasPendingEffect = false;
-
-  /// Whether this hook represents a state capture (useCapture)
-  bool isCapture = false;
-
-  /// The capture context this hook is yielding to (if isCapture is true)
-  Context? captureContext;
-
-  /// The fiber that owns this hook.
-  Fiber? fiber;
 }
 
 /// A persistent (copy-on-write) structure holding context values and provider references.
@@ -343,20 +330,26 @@ class YeetState<T, R> {
   static dynamic Function(Fiber fiber, bool self) fromReducer<T, R>(
       SpatialReducer<dynamic, dynamic> reducer) {
     dynamic compute(Fiber fiber, bool self) {
-      if (!self && fiber.yeets?.reduced != null) {
+      // 1. If we are including ourselves, we can potentially hit the memoized cache.
+      if (self && fiber.yeets?.reduced != null) {
         return fiber.yeets!.reduced;
       }
 
-      final localValue = fiber.yeets?.value;
+      // 2. Recursively gather children. Children always include themselves
+      // in their own sub-reductions to ensure the pull correctly aggregates the tree.
       final childrenResults = fiber.children
           .where((c) => c.yeets != null)
-          .map((c) => c.yeets!.gather(c, false))
+          .map((c) => c.yeets!.gather(c, true))
           .toList();
 
-      final result = reducer(localValue, childrenResults);
-      if (fiber.yeets != null) {
+      // 3. Combine local value (if requested via 'self') with children results.
+      final result = reducer(self ? fiber.yeets?.value : null, childrenResults);
+
+      // 4. Memoize the FULL reduction (the one that includes self).
+      if (self && fiber.yeets != null) {
         fiber.yeets!.reduced = result;
       }
+
       return result;
     }
 
@@ -372,11 +365,12 @@ class YeetState<T, R> {
 
       fiber.yeets!
         ..value = mappedValue
-        ..reduced = mappedValue;
+        ..reduced = null;
 
       // Invalidate reductions up the yeet chain.
       var parentYeets = fiber.yeets!.parent;
       while (parentYeets != null && parentYeets.reduced != null) {
+        parentYeets.reduced = null;
         parentYeets = parentYeets.parent;
       }
 
