@@ -1,5 +1,4 @@
 import 'package:reactor_core/reactor_core.dart';
-import 'package:reactor_core/src/reconciler.dart';
 import 'package:test/test.dart';
 
 import 'utils.dart';
@@ -21,8 +20,7 @@ void main() {
         return null;
       });
 
-      final reconciler = Reconciler();
-      reconciler.reconcile(component);
+      render(component);
 
       expect(resource, isNotNull);
       expect(resource!.disposed, isFalse);
@@ -42,13 +40,12 @@ void main() {
         return null;
       });
 
-      final reconciler = Reconciler();
       final wrapper = TestWrapper(component);
-      reconciler.reconcile(wrapper); // Mount
+      final reconciler = render(wrapper); // Mount
 
       expect(resource!.disposed, isFalse);
 
-      reconciler.reconcile(const TestWrapper(null)); // Unmount child
+      reconciler.update(const TestWrapper(null)); // Unmount child
       expect(resource!.disposed, isTrue);
     });
 
@@ -67,23 +64,21 @@ void main() {
         return null;
       }
 
-      final reconciler = Reconciler();
-
       // 1. Initial Render
-      reconciler.reconcile(TestComponent(componentFn, {'deps': 1}));
+      final reconciler = render(TestComponent(componentFn, {'deps': 1}));
 
       final res1 = validResource;
       expect(createCount, 1);
       expect(res1!.disposed, isFalse);
 
       // 2. Stable Render (Same deps)
-      reconciler.reconcile(TestComponent(componentFn, {'deps': 1}));
+      reconciler.update(TestComponent(componentFn, {'deps': 1}));
 
       expect(createCount, 1);
       expect(identical(validResource, res1), isTrue);
 
       // 3. Changed Deps
-      reconciler.reconcile(TestComponent(componentFn, {'deps': 2}));
+      reconciler.update(TestComponent(componentFn, {'deps': 2}));
 
       expect(createCount, 2);
       expect(res1.disposed, isTrue); // Old one disposed

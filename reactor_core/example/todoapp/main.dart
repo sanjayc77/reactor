@@ -10,7 +10,7 @@ void main() {
     ContextProvider(
       context: TerminalContext,
       value: terminal,
-      child: const App(),
+      children: const App(),
     ),
   );
 

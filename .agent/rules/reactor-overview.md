@@ -2,114 +2,106 @@
 trigger: always_on
 ---
 
-# AGENTS.md
+# Reactor Architecture
 
 ## Project Overview
-This project is a **React 16-like UI library written in Dart**. It provides a declarative, component-based architecture similar to Flutter Widgets but utilizes a generic, platform-agnostic reconciler.
+Reactor is a **reactive engine for Dart**, modeled after the **use.gpu "Live"** architecture. It provides a declarative, component-based system designed for high-performance UI and 3D scene graphs.
 
 ### Core Philosophy
-* **Const Declarative UI:** The UI is composed of immutable `Component` configurations.
-* **Platform Agnostic:** The core reconciliation logic is decoupled from the rendering backend (DOM, Canvas, Terminal, etc.).
-* **Performance by Reference:** The primary optimization strategy relies on Dart's canonicalized constants. If two component references are equal, no reconciliation is performed for that subtree.
+* **Bi-directional Data Flow:** Supports downward prop/context propagation and upward spatial reductions (Gather/Yeet/Capture).
+* **O(1) Context Propagation:** Uses stable `Ref` objects for context. Updating a context value notifies consumers directly in O(1) time without re-rendering the whole tree.
+* **Topological Reconciliation:** Employs a single-pass reconciler using a priority queue (sorted by fiber depth) to ensure updates happen in the correct topological order.
+* **Native Memoization:** Leverages Dart's `const` constructors and `Record`-based property reconciliation for high-performance bails.
 
 ---
 
 ## Architecture & Concepts
 
-### 1. The Component
-The `Component` is the fundamental building block. It is strictly **immutable** (marked with `@immutable`) and must always have a `const` constructor.
+### 1. The Component & Props
+Components are immutable blueprints. To enable "React-style" prop reconciliation, components can override the `props` getter to return a **Dart 3 Record**.
 
-**Definition:**
-* **`render()`:** Returns the next layer of the UI tree. Can return `Iterable<Component>?`.
-    * Return `null` for leaf nodes.
-    * Return `Iterable` (or `List`) for multiple children.
-    * Return a single `Component` (which is also an `Iterable`) for one child.
+**Optimization Rules:**
+* **Reference Bailout:** If `oldComponent == newComponent`, the reconciler skips the subtree.
+* **Const Path:** Using `const` constructors results in `identical()` references, which is the fastest path ($O(1)$).
+* **Prop Path:** If non-const, overriding `get props => (field1, field2)` allows the reconciler to perform value-based comparison of all fields in one pass.
 
-**Agent Constraint:**
-* Always define components with `const` constructors.
-* Never add mutable state fields to a `Component` class. State must be handled via Hooks.
+### 2. The Reconciler (Passive Engine)
+The `Reconciler` is a passive state machine. It does not own a loop; it requests to be run by the **Host** via a callback.
 
-### 2. The Reconciler & Fibers
-* **Fiber:** The internal node used by the reconciliation algorithm to hold state, side-effects, and tree structure.
-* **Recursive Step:** The reconciler calls `.render()` recursively until it returns `null` or an `Iterable<Component>`.
+* **`render(root, onNeedUpdate)`:** Entry point. Returns a `Reconciler` instance.
+* **`reconcile()`**: Processes the dirty queue and executes renders/effects. Returns `void`.
+* **`needsReconcile`**: A boolean getter that indicates if there are still dirty fibers in the queue.
 
-**Optimization Rule (CRITICAL):**
-The reconciler checks reference equality (`identical(oldComponent, newComponent)`) before processing updates.
-* **If true:** The update is skipped entirely (bailout).
-* **Implication:** Agents must ensure that component changes result in new instances, while stable components leverage `const` to maintain reference identity.
+* **Topological Sort:** The `_dirtyQueue` is a `SplayTreeSet` sorted by fiber depth. This prevents "double-rendering" when a parent and child are marked dirty in the same cycle.
 
-### 3. Hooks & Side Effects
-Side effects (layout, subscriptions, timers) are managed via Hooks, which interact with the `HostInterface`.
+### 3. Spatial Reductions (Upward Flow)
+Reactor supports "Spatial Reductions," where data flows **up** from leaf nodes to specific boundaries.
 
-* **Lifecycle:** Resources are registered on **mount** and cleaned up on **unmount**.
-* **Agent Constraint:** Do not perform side effects inside `render()`. All side effects must be wrapped in `useEffect` or equivalent hook primitives.
+* **`Gather<T>`:** A boundary that intercepts values "yeeted" by descendants.
+* **`Yeet<T>`:** A component that yields a value upwards to the nearest `Gather` ancestor.
+* **`Capture<T>`:** A "Keyed Gather." Descendants use `useCapture(context, value)` to push data to a specific boundary identified by a `Context` key.
+* **`Resume` (Continuation):** Reduction boundaries automatically manage a `fiber.next` continuation. This allows the boundary to re-render its result *after* its children have completed their pass.
 
-### 4. Hook Usage
-* **`useState`:** For managing local component state.
-* **`useEffect`:** For performing side effects (data fetching, subscriptions). Must return a cleanup function if needed.
-* **`useContext`:** For accessing values from the nearest `ContextProvider<T>` ancestor.
-* **Rules:** Only call hooks at the top level of `render()`. Do not call them inside loops or conditionals.
+### 4. Context & Refs
+Context is optimized for high-frequency updates (e.g. 60fps animations).
 
-### 5. Context & Dependency Injection
-* **`ContextProvider<T>`:** A component that injects a value of type `T` into the tree.
-* **Purpose:** Allows passing runtime dependencies (like services or themes) through `const` component boundaries without prop drilling.
+* **`useContext(context)`:** Subscribes the current fiber to a context value.
+* **`ContextProvider` / `fiber.provide()`:** Injects or updates a context value.
+* **Stable Refs:** Context values are stored in `Ref` objects. When a value changes, only the specific fibers that called `useContext` are marked dirty.
 
 ---
 
 ## Coding Standards
 
-### Dart Specifics
-* **Version:** Dart 3.x+
-* **Style:** Follow standard Linter rules (`pedantic` or `lints`).
-* **Constructors:** Prefer `const` constructors for all classes involved in the UI tree.
+### Performance & Memoization
+* **Primary Strategy: Const Components**. Always prioritize using `const` constructors for Components. This leverages Dart's canonicalized constants for instant $O(1)$ reference equality checks during reconciliation.
+* **Secondary Strategy: Prop Reconciliation**. If a component cannot be `const`, override the `get props` accessor to return a Record of its fields. This enables value-based reconciliation.
 
 ### Pattern Examples
 
-**Correct Component Definition:**
+**Prop Reconciliation (Dart 3 Records):**
 ```dart
-class MyButton extends Component {
+class MyComponent extends Component {
   final String label;
-  final VoidCallback onPressed;
+  final int value;
 
-  // MUST be const to allow reference equality checks
-  const MyButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const MyComponent({required this.label, required this.value});
+
+  // Enable automatic value-based reconciliation for non-const instances
+  @override
+  get props => (label, value); 
+
+  @override
+  Iterable<Component>? render() => Text(label);
+}
+```
+
+**Spatial Capture (Upward Flow):**
+```dart
+class Light extends Component {
+  final Color color;
+  const Light(this.color);
 
   @override
   Iterable<Component>? render() {
-    // Return child structure...
-  }
-}
-```
-
-Correct Usage of Leaf Component:
-
-```dart
-@override
-Iterable<Component>? render() {
-  if (!shouldShow) {
+    // Yield this light up to the nearest LightCapture boundary
+    useCapture(lightContext, this);
     return null;
   }
-  return ChildComponent();
 }
 ```
 
-### Development Workflow
-
-#### Build & Test
-Agents should use the following commands to verify work:
-
-- Run Tests: dart test
-- Format Code: dart format .
-- Analyze: dart analyze
-
-#### Verification Checklist
+### Verification Checklist
 Before submitting changes, the agent must verify:
+- [ ] Components use `Record? get props` for memoization if they have fields.
+- [ ] `hashCode` and `operator ==` on `Component` correctly handle `props`.
+- [ ] `Reconciler.needsReconcile` is checked by the host to determine if further passes are required.
+- [ ] Spatial boundaries (`Gather`, `Capture`) correctly manage their `fiber.next` continuations.
+- [ ] Context updates correctly shadow parent providers by forking the `FiberContext` only when necessary.
 
-- All new Components have const constructors.
-- render() methods are pure and free of side effects.
-- Tests pass using dart test.
-- No mutable fields exist on Component classes.
-- Update AGENTS.md if core architectural patterns change.
+---
+
+## Key Differences from Standard React
+*   **No Double Buffering**: Reactor reconciles in-place on the fiber tree using topological ordering.
+*   **Spatial Logic**: Unlike React (which is strictly downward), Reactor uses `Gather`/`Capture` for complex spatial scene graphs (lights, collision zones, etc.).
+*   **Immediate Context**: Context updates are $O(1)$ and don't require re-rendering the intermediate components.

@@ -70,9 +70,9 @@ Consumes a value from a `LiveContext`.
 - **Problem solved**: Deep prop drilling. It works even through `memo()` boundaries.
 
 ### `useCapture<C>(capture: LiveCapture<C>, value: C): void`
-Yields a value to an upstream capture point.
-- **Description**: Sends a `value` to the nearest `Capture` provider.
-- **Problem solved**: "Upstream" data flow. It allows a parent to gather or reduce data from its entire subtree (e.g. gathering all lights in a scene).
+Teleports a value to an upstream capture point in $O(1)$ time.
+- **Description**: Immediately inserts a `value` into a shared, mutable Map secretly injected downwards by the nearest `<Capture>` boundary.
+- **Problem solved**: High-performance "Upstream" data flow. Unlike `yeet` (which slowly bubbles and merges arrays structurally across every level), **Capture wormholes**. It allows a parent to gather data from an entire massive subtree without paying the cost of intermediate array allocations.
 
 ---
 
@@ -218,9 +218,9 @@ function useHooks(factory, dependencies) {
 These are built-in components (not hooks) evaluated during component reconciliation. They allow for structural "upstream" data flow along the component tree using Map-Reduce patterns.
 
 #### `yeet<T>(value?: T, key?: Key): DeferredCall<ArrowFunction>`
-Yeets value(s) upstream.
+Yeets value(s) upstream structurally.
 - **Description**: Yields a value structurally upwards through the immediate element hierarchy.
-- **Problem solved**: "Upstream" data flow. Enables a child to propagate geometry, bounds, or data upwards to the nearest enclosing boundary (like `gather`) to "catch" it.
+- **Problem solved**: "Upstream" data flow. Enables a child to propagate geometry, bounds, or data upwards. Unlike Capture, **Yeet bubbles**. It forces the reconciler to physically merge arrays at every level of the tree backtrack until it hits an enclosing reduction boundary (like `gather`) to "catch" it.
 - **Usage**:
   ```typescript
   return yeet(myLightValue); 

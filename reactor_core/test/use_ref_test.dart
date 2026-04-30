@@ -1,5 +1,4 @@
 import 'package:reactor_core/reactor_core.dart';
-import 'package:reactor_core/src/reconciler.dart';
 import 'package:test/test.dart';
 
 import 'utils.dart';
@@ -16,15 +15,13 @@ void main() {
         return null;
       }
 
-      final reconciler = Reconciler();
-
       // Render 1
-      reconciler.reconcile(TestComponent(componentFn, {'step': 1}));
+      final reconciler = render(TestComponent(componentFn, {'step': 1}));
       expect(ref?.value, 100);
       final refInstance1 = ref;
 
       // Render 2 (Force update via component change)
-      reconciler.reconcile(TestComponent(componentFn, {'step': 2}));
+      reconciler.update(TestComponent(componentFn, {'step': 2}));
 
       expect(renderCount, 2);
       expect(ref?.value, 100);
@@ -41,8 +38,7 @@ void main() {
         return null;
       }
 
-      final reconciler = Reconciler();
-      reconciler.reconcile(TestComponent(componentFn));
+      final reconciler = render(TestComponent(componentFn));
       expect(renderCount, 1);
 
       ref!.value = 10;
@@ -52,7 +48,7 @@ void main() {
       expect(renderCount, 1);
 
       // Re-render explicitly
-      reconciler.reconcile(TestComponent(componentFn));
+      reconciler.update(TestComponent(componentFn));
       expect(renderCount, 2);
       expect(ref!.value, 10); // Value persisted
     });

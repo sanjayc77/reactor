@@ -1,12 +1,7 @@
-import 'capture.dart';
-import 'context.dart';
+import 'package:reactor_core/src/fiber.dart';
+
+import 'builtins.dart';
 import 'reconciler.dart';
-
-/// A function that cleans up an effect.
-typedef EffectCleanup = void Function();
-
-/// A function that performs an effect and optionally returns a cleanup function.
-typedef EffectCallback = EffectCleanup? Function();
 
 /// Helper to get the current reconciler or throw.
 Reconciler get currentReconciler {
@@ -16,12 +11,6 @@ Reconciler get currentReconciler {
         'Hooks can only be called while a component is rendering.');
   }
   return reconciler;
-}
-
-/// A mutable object that persists across renders.
-class Ref<T> {
-  T value;
-  Ref(this.value);
 }
 
 /// Public hook: useState
@@ -126,6 +115,42 @@ Ref<T> useLatestRef<T>(T value) {
 /// ```dart
 /// useCapture(lightCaptureContext, PointLight(...));
 /// ```
-void useCapture<T>(CaptureContext<T> context, T value) {
+void useCapture<T>(Context<T> context, T value) {
   currentReconciler.useCapture<T>(context, value);
+}
+
+/// Public hook: useFiber
+///
+/// Returns the current fiber.
+///
+/// Example:
+/// ```dart
+/// final fiber = useFiber();
+/// ```
+IFiber useFiber() {
+  return currentReconciler.useFiber();
+}
+
+/// Public hook: useHook
+///
+/// Returns the current hook.
+///
+/// Example:
+/// ```dart
+/// final hook = useHook();
+/// ```
+HookState useHook() {
+  return currentReconciler.useHook();
+}
+
+/// Public hook: useProvider
+///
+/// Returns the current provider.
+///
+/// Example:
+/// ```dart
+/// final provider = useProvider();
+/// ```
+IFiber? useProvider<T>(Context<T> context) {
+  return currentReconciler.useProvider(context);
 }

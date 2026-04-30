@@ -1,7 +1,7 @@
 import 'package:reactor_core/reactor_core.dart';
 import 'package:test/test.dart';
 
-final stringCapture = createCaptureContext<String>(debugName: 'stringCapture');
+final stringCapture = createContext<String>(null, 'stringCapture');
 
 class Item extends Component {
   final String value;
@@ -53,9 +53,9 @@ class App extends Component {
         context: stringCapture,
         then: (captured) {
           testCapturedValues = captured;
-          return [Layout(captured)];
+          return Layout(captured);
         },
-        child: Parent(values),
+        children: Parent(values),
       )
     ];
   }
@@ -82,7 +82,9 @@ class NestedStructure extends Component {
           testInnerValues = innerValues;
           return null;
         },
-        child: const Item('Inner'), // 'Inner' should not leak to outerValues
+        children: const [
+          Item('Inner')
+        ], // 'Inner' should not leak to outerValues
       ),
       const Item('Outer2'),
     ];
@@ -101,7 +103,7 @@ class NestedCaptureApp extends Component {
           testOuterValues = outerValues;
           return null;
         },
-        child: const NestedStructure(),
+        children: const NestedStructure(),
       )
     ];
   }
@@ -141,7 +143,7 @@ class BailedOutCaptureApp extends Component {
           testOuterValues = values;
           return null;
         },
-        child: const DeepStateChild(),
+        children: const DeepStateChild(),
       )
     ];
   }

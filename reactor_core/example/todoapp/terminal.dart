@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dart_console/dart_console.dart';
-import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_core/reactor_core.dart' hide Key;
 
 class Terminal {
   final Console console;

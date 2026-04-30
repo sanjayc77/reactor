@@ -1,64 +1,67 @@
 # Reactor: Technical Design Overview
 
-**Reactor** is a platform-agnostic UI library for Dart, inspired by React 16 (Fiber) and [use.gpu](https://usegpu.live/). It provides a declarative component model, a generic reconciler, and a system for managing side effects via hooks.
+**Reactor** is a platform-agnostic UI library for Dart, inspired by the "Live" reactive architecture of [use.gpu](https://usegpu.live/). It provides a declarative component model, a high-performance synchronous reconciler, and a system for managing side effects and spatial data flows.
 
-Unlike Flutter widgets, Reactor separates the *reconciliation* of the UI tree from the *rendering* to a specific target (DOM, Canvas, Terminal, etc.).
+Unlike Flutter or standard React, Reactor is optimized for **O(1) propagation** and **O(N) single-pass reconciliation**, making it ideal for 3D scene graphs and high-frequency UI updates.
+
+---
 
 ## Core Concepts
 
-### 1. Components
-Components are the immutable blueprints of the UI.
-- **`@immutable`**: Components are configuration objects.
-- **Reference Equality**: Reactor relies heavily on Dart's `const` canonicalization. If two component references are `identical()`, the reconciler skips the entire subtree (Bailout).
+### 1. Components & Props
+Components are the immutable blueprints of the UI. Reactor leverages Dart 3 **Records** for advanced reconciliation.
+- **Reference Bailout**: If two component references are `identical()`, the reconciler skips the entire subtree ($O(1)$).
+- **Value Bailout**: If not identical, components can override the `props` getter to return a Record of their fields. The reconciler performs a value-based comparison of the Record to decide if a re-render is necessary.
 
 ```dart
-// lib/src/component.dart
-@immutable
-abstract class Component extends Iterable<Component> {
-  const Component();
-  Iterable<Component>? render();
+class MyComponent extends Component {
+  final String label;
+  const MyComponent(this.label);
+
+  @override
+  get props => (label); // Enables automatic value-based reconciliation
 }
 ```
 
 ### 2. Fibers
-The **Fiber** is the internal unit of work. While components are immutable, Fibers are mutable nodes that hold the state, links to the tree structure, and side effects.
+The **Fiber** is the internal unit of work. Fibers are persistent, mutable nodes that hold state, context, and topological links.
+- **Topological Metadata**: Each fiber tracks its `depth` and `index` within its parent, enabling efficient $O(1)$ comparisons during sorting.
+- **Continuations**: Fibers support a `next` pointer for "Resume" operations, allowing parent boundaries (like `Gather`) to re-render *after* their children have completed.
 
-- **State**: Holds `hooks` (list of `HookState`).
-- **Structure**: `parent`, `child`, `sibling`.
-- **Relationship**: `alternate` points to the corresponding fiber in the previous frame.
-
+---
 
 ## High-Level Architecture
 
-The following diagram illustrates the lifecycle of a `render()` call.
+Reactor uses a **synchronous single-pass** reconciliation engine. Updates are processed in topological order using a priority queue to ensure correct data flow and prevent redundant work.
 
 ```mermaid
 graph TD
-    User([User Code]) -->|"render(App)"| Reconciler
-    Reconciler -->|Create Root Fiber| WipRoot[WIP Root Fiber]
+    User([User Code]) -->|"setState()"| Schedule[Schedule Update]
+    Schedule -->|Add to| Queue[Dirty Queue: SplayTreeSet]
     
-    subgraph Reconciliation Loop
-        WipRoot -->|Work Loop| UnitOfWork[Perform Unit of Work]
-        UnitOfWork -->|"render()"| Component[Component]
-        Component -->|Return Children| Diff[Diff / Reconcile]
-        Diff -->|Update/Create Fibers| WipTree[Build WIP Tree]
-        WipTree -->|Continue| UnitOfWork
+    subgraph Reconciliation Pass
+        Queue -->|Pop shallowest| Fiber[reconcileFiber]
+        Fiber -->|DFS| Render[Component.render]
+        Render -->|Diff| Children[reconcileChildren]
+        Children -->|Recurse| Fiber
+        Children -->|Aggregrate| Yeets[Yeet / Capture]
+        Yeets -->|Continue| Next[Fiber.next]
     end
     
-    UnitOfWork -->|Complete| Commit[Commit Phase]
-    
-    subgraph Commit Phase
-        Commit -->|Run Effects| Effects[useEffect / Cleanup]
-        Commit -->|Swap Trees| CurrentRoot[Current Root = WIP Root]
-    end
+    Next -->|Post-Process| Effects[Run useEffect Queue]
 ```
+
+---
 
 ## Documentation Map
 
 For detailed implementation guides, refer to the following:
 
-- **[Reconciliation Engine](reconciliation.md)**: Deep dive into the Fiber loop, Bailout optimization, and the Commit phase.
+- **[Reconciliation Engine](reconciliation.md)**: Deep dive into the Fiber structure, topological sorting, and bailout optimizations.
+- **Spatial Reductions**:
+  - **Gather & Yeet**: Upward data flow and aggregation.
+  - **Capture**: Keyed spatial boundaries using Context routing.
 - **Hooks System**:
   - **[useState](hooks/use-state.md)**: Local state management.
   - **[useEffect](hooks/use-effect.md)**: Side effects and lifecycle.
-  - **[useContext](hooks/use-context.md)**: Dependency injection and efficient propagation.
+  - **[useContext](hooks/use-context.md)**: O(1) dependency injection and propagation.

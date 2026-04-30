@@ -39,7 +39,7 @@ class WideTree extends Component {
   }
 }
 
-final testContext = const Context<int>(0);
+final testContext = createContext<int>(0, 'testContext');
 
 class ContextConsumer extends Component {
   const ContextConsumer();
@@ -60,12 +60,12 @@ class ContextProviderBench extends Component {
     return ContextProvider<int>(
       context: testContext,
       value: value,
-      child: WideTree(childCount),
+      children: WideTree(childCount),
     );
   }
 }
 
-final testCapture = const CaptureContext<int>();
+final testCapture = createContext<int>(0, 'testCapture');
 
 class CaptureEmitter extends Component {
   final int value;
@@ -94,7 +94,7 @@ class CaptureBoundary extends Component {
   Iterable<Component>? render() {
     return Capture<int>(
       context: testCapture,
-      child: CaptureList(emitterCount),
+      children: CaptureList(emitterCount),
       then: (values) => Box(values.length),
     );
   }
@@ -146,23 +146,23 @@ double measure(void Function() fn, {int iterations = 5}) {
 
 BenchmarkResult runBenchmark(String name, Component initial, Component update,
     {int iterations = 100}) {
-  final reconciler = Reconciler();
+  late Reconciler reconciler;
 
   // Initial render measurement
   // Note: We create a NEW reconciler for each 'initial' iteration to avoid reuse
   double initialMs = measure(() {
-    Reconciler().reconcile(initial);
+    reconciler = render(initial);
   }, iterations: iterations);
 
   // Update measurement (on the same reconciler instance)
-  reconciler.reconcile(initial); // Reset state
+  reconciler.update(initial); // Reset state
   double updateMs = measure(() {
-    reconciler.reconcile(update);
+    reconciler.update(update);
   }, iterations: iterations);
 
   // Identical measurement (bailouts)
   double identicalMs = measure(() {
-    reconciler.reconcile(update);
+    reconciler.update(update);
   }, iterations: iterations);
 
   return BenchmarkResult(name, initialMs, updateMs, identicalMs);

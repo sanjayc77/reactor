@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+typedef Key = Object;
+
 /// The base class for defining UI elements.
 ///
 /// Components are configurations that describe how to produce a UI tree.
@@ -25,7 +27,32 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 abstract class Component extends Iterable<Component> {
-  const Component();
+  final Key? key;
+
+  const Component({this.key});
+
+  /// The properties of this component used for value-based reconciliation.
+  /// Override this to return a Record of your fields (e.g. `(name, age)`).
+  Record? get props => null;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+
+    final otherComp = other as Component;
+    if (otherComp.key != key) return false;
+    final p1 = props;
+    final p2 = otherComp.props;
+
+    // If either is null, they aren't "value equal" unless identical
+    // (which we already checked).
+    if (p1 == null || p2 == null) return false;
+    return p1 == p2;
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, key, props);
 
   @override
   Iterator<Component> get iterator => [this].iterator;

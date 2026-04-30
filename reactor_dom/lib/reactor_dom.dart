@@ -21,7 +21,7 @@ void renderDom(Component app, web.Element container) {
       ContextProvider(
         context: domParentContext,
         value: container, // The root container from actual HTML
-        child: app,
+        children: app,
       ),
     );
   });

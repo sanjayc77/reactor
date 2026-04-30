@@ -51,7 +51,7 @@ void main() {
     final provider = ContextProvider(
       context: MyContext,
       value: 'foo',
-      child: const Consumer(),
+      children: const Consumer(),
     );
 
     render(provider);
@@ -68,10 +68,10 @@ void main() {
     render(ContextProvider(
       context: MyContext,
       value: 'outer',
-      child: ContextProvider(
+      children: ContextProvider(
         context: MyContext,
         value: 'inner',
-        child: const Consumer(),
+        children: const Consumer(),
       ),
     ));
     expect(logs, ['Consumer: inner']);
@@ -81,10 +81,10 @@ void main() {
     render(ContextProvider(
       context: MyContext,
       value: 'outer',
-      child: ContextProvider(
+      children: ContextProvider(
         context: IntContext,
         value: 123,
-        child: const Consumer(),
+        children: const Consumer(),
       ),
     ));
     expect(logs, ['Consumer: outer']);
@@ -94,10 +94,10 @@ void main() {
     render(ContextProvider(
       context: MyContext,
       value: 'foo',
-      child: ContextProvider(
+      children: ContextProvider(
         context: IntContext,
         value: 123,
-        child: const MultiConsumer(),
+        children: const MultiConsumer(),
       ),
     ));
     expect(logs, ['Multi: foo, 123']);
@@ -158,7 +158,7 @@ class OptimizedRoot extends Component {
     return ContextProvider(
       context: ThemeContext,
       value: theme,
-      child: const OptimizedIntermediate(),
+      children: const OptimizedIntermediate(),
     );
   }
 }

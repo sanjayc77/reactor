@@ -1,5 +1,5 @@
 import 'package:dart_console/dart_console.dart';
-import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_core/reactor_core.dart' hide Key;
 
 import 'terminal.dart';
 

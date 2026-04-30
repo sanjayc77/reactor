@@ -1,4 +1,4 @@
-import 'component.dart';
+import '../lib/src/component.dart';
 
 /// A key representing a specific boundary for capturing values yielded upstream.
 ///

@@ -130,8 +130,8 @@ void main() {
     expect(logs, [
       'appSetState called with step=5',
       'App render started',
-      'Greeting: Cleanup',
       'Counter widget destroyed!',
+      'Greeting: Cleanup',
       'appSetState done'
     ]);
   });
