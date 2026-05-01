@@ -10,7 +10,7 @@ dependencies:
   meta: ^1.17.0
   web: ^1.1.0
   reactor_core:
-    path: ../reactor_core
+    path: ../core
 
 dev_dependencies:
   lints: ^6.0.0
