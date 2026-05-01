@@ -25,6 +25,30 @@ Reconciler get currentReconciler {
   return currentReconciler.useState<T>(initialState);
 }
 
+/// Public hook: useMemo
+///
+/// Returns a memoized value.
+///
+/// Example:
+/// ```dart
+/// final value = useMemo(() => computeExpensiveValue(a, b), [a, b]);
+/// ```
+T useMemo<T>(T Function() factory, List<Object?> dependencies) {
+  return currentReconciler.useResource((_) => factory(), dependencies);
+}
+
+/// Public hook: useCallback
+///
+/// Returns a memoized callback.
+///
+/// Example:
+/// ```dart
+/// final callback = useCallback(() => print(count), [count]);
+/// ```
+T useCallback<T extends Function>(T callback, List<Object?> dependencies) {
+  return useMemo(() => callback, dependencies);
+}
+
 /// Public hook: useEffect
 ///
 /// Accepts a function that contains imperative, possibly effectful code.

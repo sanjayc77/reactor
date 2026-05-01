@@ -25,7 +25,8 @@ class Fiber implements IFiber, Comparable<Fiber> {
     required this.component,
     this.parent,
   })  : depth = (parent?.depth ?? -1) + 1,
-        context = parent?.context ?? FiberContext.empty();
+        context = parent?.context ?? FiberContext.empty(),
+        yeets = parent?.yeets?.fork(id);
 
   /// The parent fiber in the fiber tree.
   Fiber? parent;
@@ -325,6 +326,18 @@ class YeetState<T, R> {
     this.parent,
     this.scope,
   });
+
+  /// Creates a shallow copy of the state for a child fiber.
+  YeetState<T, R> fork(int fiberId) {
+    return YeetState(
+      id: fiberId,
+      emit: emit,
+      gather: gather,
+      root: root,
+      parent: this,
+      scope: scope,
+    );
+  }
 
   /// Creates a gather function from a [SpatialReducer].
   static dynamic Function(Fiber fiber, bool self) fromReducer<T, R>(

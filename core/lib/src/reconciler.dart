@@ -306,7 +306,11 @@ class Reconciler {
     final hook = fiber.currentHook;
 
     if (hook.memoizedState == const Object()) {
-      hook.memoizedState = initialState;
+      if (initialState is T Function()) {
+        hook.memoizedState = initialState();
+      } else {
+        hook.memoizedState = initialState;
+      }
     }
 
     T currentState = hook.memoizedState as T;

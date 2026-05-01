@@ -4,7 +4,7 @@ class TestComponent extends Component {
   final Iterable<Component>? Function(dynamic data) renderFn;
   final dynamic data;
 
-  const TestComponent(this.renderFn, [this.data]);
+  const TestComponent(this.renderFn, [this.data, Key? key]) : super(key: key);
 
   @override
   Iterable<Component>? render() {
