@@ -10,7 +10,7 @@ typedef ReconcilerUpdateCallback = void Function(Reconciler);
 /// Renders a [Component] tree to the host environment.
 ///
 /// This is the entry point for mounting a Reactor application.
-/// Each call to [render] creates a new [Reconciler] instance, effectively
+/// Each call to [reconcile] creates a new [Reconciler] instance, effectively
 /// starting a new, independent component tree.
 ///
 /// Example:
@@ -26,10 +26,10 @@ typedef ReconcilerUpdateCallback = void Function(Reconciler);
 /// }
 ///
 /// void main() {
-///   render(const MyApp());
+///   reconcile(const MyApp());
 /// }
 /// ```
-Reconciler render(Component rootComponent,
+Reconciler reconcile(Component rootComponent,
     [ReconcilerUpdateCallback? onNeedUpdate]) {
   // Default update callback: just call [reconcile] again.
   void defaultUpdateCallback(Reconciler reconciler) => reconciler.reconcile();
@@ -161,20 +161,25 @@ class Reconciler {
     final gather = fiber.component as Gather;
 
     // 1. Initialize the Resume continuation if it doesn't exist
-    fiber.next ??= Fiber(
-      id: _generateId(),
-      component: const Resume(),
-      parent: fiber,
-    );
+    if (fiber.next == null) {
+      fiber.next = Fiber(
+        id: _generateId(),
+        component: const Resume(),
+        parent: fiber,
+        yeets: fiber.yeets, // Inherit outer scope
+      );
+      fiber.next!.markAsDirty();
+    }
 
     // 2. Polymorphic Strategy Selection
     if (gather is Capture) {
       // Strategy A: Registry-Based aggregation (Logical Routing)
       fiber.yeets = YeetState(
         id: fiber.id,
-        parent: fiber.parent?.yeets,
+        parent: fiber.yeets,
         root: fiber.next!,
-        gather: (f, self) {
+        emit: YeetState.fromEmitter(defaultEmitter),
+        gather: (f, self, scope) {
           // Look up the registry by the context key defined on the component.
           final ref = f.context.values[gather.context];
           if (ref == null) return []; // Fallback if no values captured yet
@@ -186,18 +191,18 @@ class Reconciler {
             ..sort();
           return sortedFibers.map((f) => registry[f]).toList();
         },
-        emit: (f, v) {}, // Capture doesn't use 'yeet'
       );
     } else {
       // Strategy B: Tree-Walking aggregation (Topological Routing)
       fiber.yeets = YeetState(
         id: fiber.id,
-        parent: fiber.parent?.yeets,
+        parent: fiber.yeets,
         root: fiber.next!,
-        gather: YeetState.fromReducer(gather.reducer),
         emit: YeetState.fromEmitter(
           gather is MapReducer ? gather.mapper : defaultEmitter,
         ),
+        gather: (f, self, scope) =>
+            YeetState.fromReducer(f, self, scope, gather.reducer),
       );
     }
   }

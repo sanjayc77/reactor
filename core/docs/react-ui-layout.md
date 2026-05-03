@@ -109,7 +109,7 @@ const FlexRow = ({ children, width }) => {
       const childSize = { width: childWidth, height: 100 };
       
       // CALL THUNK
-      const visual = req.render(childSize);
+      const visual = req.reconcile(childSize);
       
       // Position
       const placed = <transform position={[x, 0, 0]}>{visual}</transform>;

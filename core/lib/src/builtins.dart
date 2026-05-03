@@ -5,13 +5,13 @@ import 'hooks.dart';
 
 abstract class Provider<T> extends Component {
   final Context<T> context;
-  final Iterable<Component> children;
+  final Component? child;
   final dynamic value;
 
   const Provider({
     super.key,
     required this.context,
-    required this.children,
+    required this.child,
     required this.value,
   });
 
@@ -19,7 +19,7 @@ abstract class Provider<T> extends Component {
   Iterable<Component>? render() {
     final fiber = useFiber();
     fiber.provide(context, value);
-    return children;
+    return child;
   }
 }
 
@@ -47,7 +47,7 @@ final class ContextProvider<T> extends Provider<T> {
     super.key,
     required super.context,
     required T super.value,
-    required super.children,
+    required super.child,
   });
 }
 
@@ -158,16 +158,17 @@ final class Resume extends Component {
   @override
   Iterable<Component>? render() {
     final fiber = useFiber() as Fiber;
-    final parent = fiber.parent;
-    if (parent == null || parent.component is! Gather) return null;
+    final parent = fiber.parent!;
 
+    // The parent should always be a Gather component with yeets.
+    final yeets = parent.yeets!;
     final gather = parent.component as Gather;
 
-    // Perform the pull
-    final reduction = parent.gather(self: false);
+    // Run the gather, passing the parent as the starting point.
+    final results = yeets.gather(parent, false, yeets);
 
-    // Call the closure
-    return gather.executeThen(reduction);
+    // Return the results of the gather as the children of the Resume component.
+    return gather.executeThen(results);
   }
 }
 

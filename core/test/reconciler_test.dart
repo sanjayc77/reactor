@@ -42,18 +42,18 @@ void main() {
     });
 
     test('Can render a component tree without crashing', () {
-      render(const SimpleCounter());
+      reconcile(const SimpleCounter());
     });
 
     test('Can reconcile multiple independent trees', () {
       // Mount first tree
-      render(Counter('App1', (fn) => setCounter1 = fn));
+      reconcile(Counter('App1', (fn) => setCounter1 = fn));
       expect(logs, ['App1: 0']);
 
       logs.clear();
 
       // Mount second tree
-      render(Counter('App2', (fn) => setCounter2 = fn));
+      reconcile(Counter('App2', (fn) => setCounter2 = fn));
       expect(logs, ['App2: 0']);
 
       logs.clear();

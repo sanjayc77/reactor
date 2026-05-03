@@ -1,4 +1,4 @@
-import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_ui/reactor_ui.dart';
 import 'package:test/test.dart';
 
 final List<String> logs = [];
@@ -12,7 +12,7 @@ class GreetingWidget extends StatelessWidget {
   const GreetingWidget({required this.name});
 
   @override
-  Component? build() {
+  Component? build(BuildContext context) {
     logs.add('Greeting: $name');
     return null;
   }
@@ -51,7 +51,7 @@ class _CounterWidgetState extends State<CounterWidget> {
   }
 
   @override
-  Component? build() {
+  Component? build(BuildContext context) {
     logs.add('Count: $_count');
 
     // We expose a way to trigger setState for testing
@@ -98,12 +98,12 @@ void main() {
   });
 
   test('StatelessWidget builds correctly', () {
-    render(const GreetingWidget(name: 'Sanjay'));
+    reconcile(const GreetingWidget(name: 'Sanjay'));
     expect(logs, ['Greeting: Sanjay']);
   });
 
   test('StatefulWidget manages state, lifecycle, and property updates', () {
-    render(const App());
+    reconcile(const App());
 
     // 1. Initial render mounts App and CounterWidget
     expect(logs, ['App render started', 'Counter widget created!', 'Count: 0']);

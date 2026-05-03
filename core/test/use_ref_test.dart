@@ -16,7 +16,7 @@ void main() {
       }
 
       // Render 1
-      final reconciler = render(TestComponent(componentFn, {'step': 1}));
+      final reconciler = reconcile(TestComponent(componentFn, {'step': 1}));
       expect(ref?.value, 100);
       final refInstance1 = ref;
 
@@ -38,7 +38,7 @@ void main() {
         return null;
       }
 
-      final reconciler = render(TestComponent(componentFn));
+      final reconciler = reconcile(TestComponent(componentFn));
       expect(renderCount, 1);
 
       ref!.value = 10;

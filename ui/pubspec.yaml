@@ -1,0 +1,20 @@
+name: reactor_ui
+description: A functional UI framework for Reactor using dart:ui.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.17.0
+  reactor_core:
+    path: ../core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^6.0.0
+  test: ^1.25.6

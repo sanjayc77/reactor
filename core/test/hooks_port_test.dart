@@ -6,7 +6,7 @@ void main() {
   group('Hooks Port', () {
     test('holds state (useState)', () {
       double? captured;
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         final (foo, _) = useState(0.5);
         captured = foo;
         return null;
@@ -20,7 +20,7 @@ void main() {
       double? memoValue;
       void Function(int) setTrigger = (_) {};
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         renders++;
         final (count, setCount) = useState(0);
         setTrigger = setCount;
@@ -48,7 +48,7 @@ void main() {
       late Function callback;
       void Function(int) setTrigger = (_) {};
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         renders++;
         final (count, setCount) = useState(0);
         setTrigger = setCount;
@@ -88,7 +88,7 @@ void main() {
         return null;
       });
 
-      render(component);
+      reconcile(component);
 
       expect(allocated, 1);
       expect(disposed, 0);

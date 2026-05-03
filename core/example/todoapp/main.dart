@@ -6,11 +6,11 @@ import 'terminal.dart';
 void main() {
   final terminal = Terminal();
 
-  render(
+  reconcile(
     ContextProvider(
       context: TerminalContext,
       value: terminal,
-      children: const App(),
+      child: const App(),
     ),
   );
 

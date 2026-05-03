@@ -20,7 +20,7 @@ void main() {
         return null;
       });
 
-      render(component);
+      reconcile(component);
 
       expect(resource, isNotNull);
       expect(resource!.disposed, isFalse);
@@ -41,7 +41,7 @@ void main() {
       });
 
       final wrapper = TestWrapper(component);
-      final reconciler = render(wrapper); // Mount
+      final reconciler = reconcile(wrapper); // Mount
 
       expect(resource!.disposed, isFalse);
 
@@ -65,7 +65,7 @@ void main() {
       }
 
       // 1. Initial Render
-      final reconciler = render(TestComponent(componentFn, {'deps': 1}));
+      final reconciler = reconcile(TestComponent(componentFn, {'deps': 1}));
 
       final res1 = validResource;
       expect(createCount, 1);

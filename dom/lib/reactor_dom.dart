@@ -17,11 +17,11 @@ void renderDom(Component app, web.Element container) {
       web.document.body?.appendChild(container);
     }
 
-    render(
+    reconcile(
       ContextProvider(
         context: domParentContext,
         value: container, // The root container from actual HTML
-        children: app,
+        child: app,
       ),
     );
   });

@@ -159,12 +159,12 @@ void main() {
   });
 
   test('Captures string values from descendants correctly', () {
-    render(const App(['A', 'B', 'C']));
+    reconcile(const App(['A', 'B', 'C']));
     expect(testCapturedValues, equals(['A', 'B', 'C']));
   });
 
   test('Re-evaluates then callback when nested state triggers re-capture', () {
-    render(const App(['A', 'B']));
+    reconcile(const App(['A', 'B']));
     expect(testCapturedValues, equals(['A', 'B']));
 
     // Trigger update
@@ -173,7 +173,7 @@ void main() {
   });
 
   test('Preserves captured values during a full bailout', () {
-    render(const App(['A', 'B', 'C']));
+    reconcile(const App(['A', 'B', 'C']));
     expect(testCapturedValues, equals(['A', 'B', 'C']));
 
     // Trigger an update with the same state (should cause App to bailout)
@@ -182,7 +182,7 @@ void main() {
   });
 
   test('Nested captures prevent values from leaking across boundaries', () {
-    render(const NestedCaptureApp());
+    reconcile(const NestedCaptureApp());
 
     expect(testInnerValues, equals(['Inner']));
     expect(testOuterValues, equals(['Outer1', 'Outer2']));
@@ -191,7 +191,7 @@ void main() {
   test(
       'Bailed-out Capture evaluates then callback when deep descendant changes captures',
       () {
-    render(const BailedOutCaptureApp());
+    reconcile(const BailedOutCaptureApp());
     expect(testOuterValues, equals(['Initial']));
 
     // Trigger state change deep inside the tree

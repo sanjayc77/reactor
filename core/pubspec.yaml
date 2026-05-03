@@ -10,7 +10,6 @@ environment:
 dependencies:
   meta: ^1.17.0
   fast_immutable_collections: ^11.1.0
-  # path: ^1.8.0
 
 dev_dependencies:
   dart_console: ^4.1.2

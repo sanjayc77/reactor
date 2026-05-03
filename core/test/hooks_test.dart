@@ -130,7 +130,7 @@ void main() {
   });
 
   test('useState re-renders component', () {
-    render(const Counter());
+    reconcile(const Counter());
 
     expect(logs, ['Render: 0']);
 
@@ -145,7 +145,7 @@ void main() {
   });
 
   test('useEffect runs on mount and update with cleanup', () {
-    render(const EffectTest());
+    reconcile(const EffectTest());
 
     // Initial render: Render run, then Effect run
     expect(logs, ['Render: 0', 'Effect: 0']);
@@ -159,7 +159,7 @@ void main() {
 
   test('trailing conditional cleanup', () {
     late void Function(bool) setShowHook;
-    render(TrailingConditional((setter) => setShowHook = setter));
+    reconcile(TrailingConditional((setter) => setShowHook = setter));
     expect(logs, ['Render: showHook=true', 'Effect: Conditional']);
 
     logs.clear();
@@ -171,7 +171,7 @@ void main() {
 
   test('shrinking loop cleanup', () {
     late void Function(int) setCount;
-    render(ShiftingLoop((setter) => setCount = setter));
+    reconcile(ShiftingLoop((setter) => setCount = setter));
     expect(logs, ['Render: count=3']);
 
     logs.clear();
@@ -184,7 +184,7 @@ void main() {
       'demonstrate index shift breakage (known limitation of positional hooks)',
       () {
     late void Function(bool) setSkipFirst;
-    render(Breakage((setter) => setSkipFirst = setter));
+    reconcile(Breakage((setter) => setSkipFirst = setter));
     expect(logs, ['Second: second']);
 
     logs.clear();

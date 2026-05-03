@@ -64,6 +64,9 @@ abstract class StatefulWidget extends Component {
 
     final state = stateRef.value!;
 
+    // Extract the layout context
+    final context = useContext(layoutContext);
+
     // 5. Handle unmounting cleanup
     useEffect(() {
       return () {
@@ -73,7 +76,7 @@ abstract class StatefulWidget extends Component {
     }, const []); // Empty deps: runs effect on mount, cleanup on unmount
 
     // 6. Delegate the actual rendering to the user's State object
-    return state.build();
+    return state.build(context);
   }
 }
 
@@ -105,7 +108,7 @@ abstract class State<T extends StatefulWidget> {
   }
 
   // The actual build method returning the UI subtree
-  Iterable<Component>? build();
+  Iterable<Component>? build(BoxConstraints context);
 }
 ```
 
@@ -147,7 +150,7 @@ class _CounterWidgetState extends State<CounterWidget> {
   }
 
   @override
-  Iterable<Component>? build() {
+  Iterable<Component>? build(BoxConstraints context) {
     return [
       Button(
         label: 'Count: $_count',

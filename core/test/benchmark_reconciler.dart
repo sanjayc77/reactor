@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:dart_console/dart_console.dart';
 import 'package:reactor_core/reactor_core.dart';
-import 'package:reactor_core/src/reconciler.dart';
 
 // --- Components for Benchmarking ---
 
@@ -60,7 +59,7 @@ class ContextProviderBench extends Component {
     return ContextProvider<int>(
       context: testContext,
       value: value,
-      children: WideTree(childCount),
+      child: WideTree(childCount),
     );
   }
 }
@@ -151,7 +150,7 @@ BenchmarkResult runBenchmark(String name, Component initial, Component update,
   // Initial render measurement
   // Note: We create a NEW reconciler for each 'initial' iteration to avoid reuse
   double initialMs = measure(() {
-    reconciler = render(initial);
+    reconciler = reconcile(initial);
   }, iterations: iterations);
 
   // Update measurement (on the same reconciler instance)

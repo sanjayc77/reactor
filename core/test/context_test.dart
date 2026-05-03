@@ -51,53 +51,53 @@ void main() {
     final provider = ContextProvider(
       context: MyContext,
       value: 'foo',
-      children: const Consumer(),
+      child: const Consumer(),
     );
 
-    render(provider);
+    reconcile(provider);
     expect(logs, ['Consumer: foo']);
   });
 
   test('useContext uses default value if no provider', () {
     const consumer = Consumer();
-    render(consumer);
+    reconcile(consumer);
     expect(logs, ['Consumer: default']);
   });
 
   test('nested providers return nearest value', () {
-    render(ContextProvider(
+    reconcile(ContextProvider(
       context: MyContext,
       value: 'outer',
-      children: ContextProvider(
+      child: ContextProvider(
         context: MyContext,
         value: 'inner',
-        children: const Consumer(),
+        child: const Consumer(),
       ),
     ));
     expect(logs, ['Consumer: inner']);
   });
 
   test('nested providers - accessing outer', () {
-    render(ContextProvider(
+    reconcile(ContextProvider(
       context: MyContext,
       value: 'outer',
-      children: ContextProvider(
+      child: ContextProvider(
         context: IntContext,
         value: 123,
-        children: const Consumer(),
+        child: const Consumer(),
       ),
     ));
     expect(logs, ['Consumer: outer']);
   });
 
   test('multiple context types', () {
-    render(ContextProvider(
+    reconcile(ContextProvider(
       context: MyContext,
       value: 'foo',
-      children: ContextProvider(
+      child: ContextProvider(
         context: IntContext,
         value: 123,
-        children: const MultiConsumer(),
+        child: const MultiConsumer(),
       ),
     ));
     expect(logs, ['Multi: foo, 123']);
@@ -109,7 +109,7 @@ void main() {
     logs.clear();
 
     // 1. Mount
-    render(const OptimizedRoot());
+    reconcile(const OptimizedRoot());
 
     expect(logs, ['Intermediate', 'Consumer', 'Consumer:light']);
 
@@ -158,7 +158,7 @@ class OptimizedRoot extends Component {
     return ContextProvider(
       context: ThemeContext,
       value: theme,
-      children: const OptimizedIntermediate(),
+      child: const OptimizedIntermediate(),
     );
   }
 }

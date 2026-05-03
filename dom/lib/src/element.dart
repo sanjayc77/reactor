@@ -91,7 +91,7 @@ class DomElement extends Component {
     return ContextProvider(
       context: domParentContext,
       value: element,
-      children: child!,
+      child: child!,
     );
   }
 }

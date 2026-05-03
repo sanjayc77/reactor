@@ -8,7 +8,7 @@ Because the core `Component` class is already designed to be strictly immutable 
 
 1. **The `StatelessWidget`**: An abstract class extending `Component`.
 2. **The `build` method**: A new abstract method that subclasses implement instead of `render()`.
-3. **The Translation**: The base `render()` method is simply overridden to call `build()`.
+3. **The Translation**: The base `render()` method is simply overridden to extract the `layoutContext` and call `build(context)`.
 
 ## Example Implementation
 
@@ -25,12 +25,13 @@ abstract class StatelessWidget extends Component {
   @override
   @nonVirtual
   Iterable<Component>? render() {
-    return build();
+    final context = useContext(layoutContext);
+    return build(context);
   }
 
   /// Describes the part of the user interface represented by this widget.
   @protected
-  Iterable<Component>? build();
+  Iterable<Component>? build(BoxConstraints context);
 }
 ```
 
@@ -45,7 +46,7 @@ class GreetingWidget extends StatelessWidget {
   const GreetingWidget({required this.name, super.key});
 
   @override
-  Iterable<Component>? build() {
+  Iterable<Component>? build(BoxConstraints context) {
     return [
       Text('Hello, $name!'),
     ];
@@ -64,7 +65,7 @@ class HookCounterWidget extends StatelessWidget {
   const HookCounterWidget({super.key});
 
   @override
-  Iterable<Component>? build() {
+  Iterable<Component>? build(BoxConstraints context) {
     // 🤯 Hooks work seamlessly inside a pure StatelessWidget!
     final (count, setCount) = useState(0);
 

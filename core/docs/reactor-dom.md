@@ -163,7 +163,7 @@ class CounterApp extends Widget<({int count, void Function(int) setCount})> {
 
 // Bootstrapping the DOM rendering engine
 void renderDom(Component app, html.Element container) {
-  render(
+  reconcile(
     ContextProvider(
       context: domParentContext,
       value: container, // The root container from actual HTML

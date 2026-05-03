@@ -1,6 +1,73 @@
 import 'package:meta/meta.dart';
-import 'component.dart';
-import 'hooks.dart';
+import 'package:reactor_core/reactor_core.dart';
+import 'rendering.dart';
+
+@immutable
+class BuildContext {
+  final BoxConstraints constraints;
+
+  const BuildContext({this.constraints = const BoxConstraints()});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BuildContext && constraints == other.constraints;
+
+  @override
+  int get hashCode => constraints.hashCode;
+
+  BuildContext copyWith({BoxConstraints? constraints}) =>
+      BuildContext(constraints: constraints ?? this.constraints);
+}
+
+@immutable
+abstract class Widget extends Component {
+  const Widget({super.key});
+
+  @override
+  @nonVirtual
+  Iterable<Component>? render() {
+    final context = useContext(buildContext);
+
+    // 1. Delegate to subclass build (preserves hooks/state)
+    final child = build(context);
+
+    // 2. Trait-aware layout wrapping
+    if (this is IMeasureable) {
+      final measurable = this as IMeasureable;
+
+      // Some widgets might want to provide custom constraints to their children
+      final innerConstraints = measurable.getChildConstraints(context.constraints);
+
+      return Gather<Layout>(
+        children: [
+          if (child != null)
+            innerConstraints == context.constraints
+                ? child
+                : ContextProvider(
+                    context: buildContext,
+                    value: context.copyWith(constraints: innerConstraints),
+                    child: child,
+                  ),
+        ],
+        then: (results) {
+          final layoutResult = measurable.measure(context, results);
+          return [Yeet(value: layoutResult)];
+        },
+      );
+    }
+
+    return child;
+  }
+
+  /// Describes the part of the user interface represented by this widget.
+  @protected
+  Component? build(BuildContext context);
+}
+
+/// The context used to pass [BuildContext] down the component tree.
+final buildContext =
+    createContext<BuildContext>(const BuildContext(), 'BuildContext');
 
 /// An immutable widget that does not maintain its own internal mutable state object.
 ///
@@ -20,23 +87,16 @@ import 'hooks.dart';
 ///   const GreetingWidget({required this.name});
 ///
 ///   @override
-///   Component? build() {
+///   Component? build(BuildContext context) {
 ///     return Text('Hello, $name!');
 ///   }
 /// }
 /// ```
-abstract class StatelessWidget extends Component {
-  const StatelessWidget();
+abstract class StatelessWidget extends Widget {
+  const StatelessWidget({super.key});
 
   @override
-  @nonVirtual
-  Iterable<Component>? render() {
-    return build();
-  }
-
-  /// Describes the part of the user interface represented by this widget.
-  @protected
-  Component? build();
+  Component? build(BuildContext context);
 }
 
 /// An immutable widget definition that maintains state across renders.
@@ -68,7 +128,7 @@ abstract class StatelessWidget extends Component {
 ///   }
 ///
 ///   @override
-///   Component? build() {
+///   Component? build(BoxConstraints context) {
 ///     return Button(
 ///       label: 'Count: $_count',
 ///       onPressed: () {
@@ -80,14 +140,14 @@ abstract class StatelessWidget extends Component {
 ///   }
 /// }
 /// ```
-abstract class StatefulWidget extends Component {
-  const StatefulWidget();
+abstract class StatefulWidget extends Widget {
+  const StatefulWidget({super.key});
 
   // Factory method to create the mutable state
   State createState();
 
   @override
-  Component? render() {
+  Component? build(BuildContext context) {
     // 1. Get a trigger to force re-renders when setState is called
     final (rebuildCount, setRebuildCount) = useState(0);
 
@@ -108,29 +168,24 @@ abstract class StatefulWidget extends Component {
       // 4. Handle widget updates without losing state
       final oldWidget = stateRef.value!._widget;
 
-      // Because your framework optimizes by reference equality (identical),
-      // we only hit this block if the user passed new fields creating a new instance.
       if (!identical(oldWidget, this)) {
         stateRef.value!._widget = this;
-        // Fire the update lifecycle
         stateRef.value!.didUpdateWidget(oldWidget);
       }
     }
 
     final state = stateRef.value!;
-    // Always update the setState function to capture the current render's rebuildCount
     state._setStateFn = () => setRebuildCount(rebuildCount + 1);
 
     // 5. Handle unmounting cleanup
     useEffect(() {
       return () {
-        // Fire the teardown lifecycle when the Component unmounts
         state.dispose();
       };
-    }, const []); // Empty deps: runs effect on mount, cleanup on unmount
+    }, const []);
 
     // 6. Delegate the actual rendering to the user's State object
-    return state.build();
+    return state.build(context);
   }
 }
 
@@ -162,5 +217,5 @@ abstract class State<T extends StatefulWidget> {
   }
 
   // The actual build method returning the UI subtree
-  Component? build();
+  Component? build(BuildContext context);
 }

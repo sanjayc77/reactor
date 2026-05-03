@@ -1,6 +1,5 @@
 import 'package:reactor_core/reactor_core.dart';
 import 'package:reactor_core/src/fiber.dart';
-import 'package:reactor_core/src/reconciler.dart';
 import 'package:test/test.dart';
 import 'utils.dart';
 
@@ -8,7 +7,7 @@ void main() {
   group('Tree Reconciliation', () {
     test('mounts', () {
       Fiber? capturedRoot;
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         capturedRoot = Reconciler.current?.useFiber();
         return TestComponent((_) => null);
       }));
@@ -19,7 +18,7 @@ void main() {
 
     test('mounts multiple', () {
       Fiber? capturedRoot;
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         capturedRoot = Reconciler.current?.useFiber();
         return [
           TestComponent((_) => null, null, '1'),
@@ -37,7 +36,7 @@ void main() {
       int renderCount = 0;
       void Function(int) setTrigger = (_) {};
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         capturedRoot = Reconciler.current?.useFiber();
         final (value, setValue) = useState(0);
         setTrigger = setValue;
@@ -66,7 +65,7 @@ void main() {
       int nodeRenders = 0;
       void Function(int) setTrigger = (_) {};
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         rootRenders++;
         final (_, setValue) = useState(0);
         setTrigger = setValue;
@@ -91,7 +90,7 @@ void main() {
       void Function(int) setTrigger1 = (_) {};
       void Function(int) setTrigger2 = (_) {};
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         rootRenders++;
         final (_, setValue1) = useState(0);
         final (_, setValue2) = useState(0);
@@ -107,23 +106,23 @@ void main() {
       setTrigger1(1);
       setTrigger2(1);
 
-      // Since Reconciler.reconcile() processes the queue until empty,
+      // Since Reconciler.render() processes the queue until empty,
       // and updates happen in a loop, it should coalesce if called correctly.
       // However, useState in Reactor immediately calls _scheduleUpdate,
       // which calls onNeedUpdate.
       // In our default update callback, we call reconcile() immediately.
-      
+
       // Let's check reconciler.dart:35
-      // void defaultUpdateCallback(Reconciler reconciler) => reconciler.reconcile();
-      
+      // void defaultUpdateCallback(Reconciler reconciler) => reconciler.render();
+
       // So setTrigger1(1) -> _scheduleUpdate -> reconcile() -> rootRenders = 2
       // Then setTrigger2(1) -> _scheduleUpdate -> reconcile() -> rootRenders = 3
-      
+
       // To coalesce, we need a Host that batches.
       // But Reactor's reconcile() has a guard: if (Reconciler.current != null) return;
       // So if setTrigger1 and setTrigger2 are called INSIDE a reconcile pass, they coalesce.
       // If called from outside, they might not unless the host batches.
-      
+
       expect(rootRenders, 3); // Current behavior with default immediate host
     });
 
@@ -147,7 +146,7 @@ void main() {
         return node;
       }, null, 'memo');
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         rootRenders++;
         final (_, setValue) = useState(0);
         setTriggerRoot = setValue;
@@ -162,7 +161,7 @@ void main() {
       // 1. Update root -> Memo should bail
       setTriggerRoot(1);
       expect(rootRenders, 2);
-      expect(memoRenders, 1); 
+      expect(memoRenders, 1);
       expect(nodeRenders, 1);
 
       // 2. Update node directly -> Node should update even though parent didn't
@@ -186,14 +185,14 @@ void main() {
 
       final memo = TestComponent((_) => node, null, 'memo');
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         final (value, setValue) = useState(0);
         setTrigger = setValue;
 
         return ContextProvider<int>(
           context: context,
           value: value,
-          children: [memo],
+          child: memo,
         );
       }));
 
@@ -209,8 +208,8 @@ void main() {
     });
     test('gathers yeeted values', () {
       List<int> gatheredValues = [];
-      
-      render(Gather<int>(
+
+      reconcile(Gather<int>(
         children: [
           const Yeet<int>(value: 1),
           TestComponent((_) => const Yeet<int>(value: 2)),
@@ -229,7 +228,7 @@ void main() {
       final context = createContext<int>(null);
       List<int> capturedValues = [];
 
-      render(Capture<int>(
+      reconcile(Capture<int>(
         context: context,
         children: [
           TestComponent((_) {
@@ -261,7 +260,7 @@ void main() {
         return Yeet<int>(value: value);
       });
 
-      render(Gather<int>(
+      reconcile(Gather<int>(
         children: [
           TestComponent((_) {
             memoRenders++;
@@ -288,7 +287,7 @@ void main() {
       bool disposed = false;
       void Function(int) setTrigger = (_) {};
 
-      render(TestComponent((_) {
+      reconcile(TestComponent((_) {
         final (value, setValue) = useState(0);
         setTrigger = setValue;
 

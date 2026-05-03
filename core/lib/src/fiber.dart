@@ -24,9 +24,10 @@ class Fiber implements IFiber, Comparable<Fiber> {
     required this.id,
     required this.component,
     this.parent,
+    YeetState? yeets,
   })  : depth = (parent?.depth ?? -1) + 1,
         context = parent?.context ?? FiberContext.empty(),
-        yeets = parent?.yeets?.fork(id);
+        yeets = yeets ?? parent?.yeets?.fork();
 
   /// The parent fiber in the fiber tree.
   Fiber? parent;
@@ -217,7 +218,12 @@ class Fiber implements IFiber, Comparable<Fiber> {
 
   @override
   dynamic gather({bool self = true}) {
-    return yeets!.gather(this, self);
+    // If this fiber is not in a yeet scope, there's nothing to gather.
+    // We use a local variable 'y' to allow Dart's type promotion for null-safety,
+    // as fields cannot be promoted directly.
+    final y = yeets;
+    if (y == null) return null;
+    return y.gather(this, self, y);
   }
 }
 
@@ -284,111 +290,109 @@ class FiberContext {
 }
 
 class YeetState<T, R> {
-  /// The ID of the fiber that originated this reduction scope (the Gather root).
+  /// The ID of the scope (the Gather fiber's ID).
   final int id;
 
-  /// The 'Push' function.
-  /// Called by the leaf to yield data. It handles mapping and
-  /// local cache storage in [value] and [reduced].
-  final void Function(Fiber fiber, dynamic value) emit;
-
-  /// The 'Pull' function.
-  /// Called by the Gather root to recursively aggregate the tree.
-  final dynamic Function(Fiber fiber, bool self) gather;
-
-  /// The Invalidation Target.
-  /// Points to the Continuation Fiber (Fiber.next) that should be
-  /// scheduled for re-render when a yeet occurs.
-  final Fiber root;
-
-  /// The raw value yielded by this specific fiber (if it is a leaf).
+  /// Local value yielded by the fiber this state belongs to.
   T? value;
 
-  /// The memoized reduction of this fiber's entire subtree.
-  /// If this is non-null, the 'gather' pull can skip this entire branch.
+  /// Memoized reduction result for the subtree rooted at this state's fiber.
   R? reduced;
 
-  /// The upward link in the invalidation chain.
-  /// Points to the YeetState of the immediate parent fiber.
-  /// If null, this fiber is the 'ceiling' (the Gather root).
-  YeetState? parent;
+  /// Upward emission function.
+  final void Function(Fiber fiber, T value) emit;
 
-  /// The Stack Pointer.
-  /// Holds the yeet scope that existed BEFORE this one was created.
-  /// Used to restore the parent's environment when this Gather is unmounted.
-  YeetState<dynamic, dynamic>? scope;
+  /// The root fiber of this reduction scope (usually a Resume fiber).
+  final Fiber root;
+
+  /// The reduction walk logic.
+  final R Function(Fiber fiber, bool self, YeetState<T, R> scope) gather;
+
+  /// The nearest parent scope (for bubbling).
+  final YeetState? parent;
+
+  /// The logical stack of scopes for this fiber (The Stack Pointer).
+  final YeetState? scope;
 
   YeetState({
     required this.id,
     required this.emit,
-    required this.gather,
     required this.root,
+    required this.gather,
     this.parent,
     this.scope,
   });
 
-  /// Creates a shallow copy of the state for a child fiber.
-  YeetState<T, R> fork(int fiberId) {
+  /// Creates a shallow copy of the state for a child fiber, preserving the scope ID.
+  YeetState<T, R> fork() {
     return YeetState(
-      id: fiberId,
+      id: id,
       emit: emit,
-      gather: gather,
       root: root,
-      parent: this,
+      gather: gather,
+      parent: this, // Ancestry for invalidation
       scope: scope,
     );
   }
 
-  /// Creates a gather function from a [SpatialReducer].
-  static dynamic Function(Fiber fiber, bool self) fromReducer<T, R>(
-      SpatialReducer<dynamic, dynamic> reducer) {
-    dynamic compute(Fiber fiber, bool self) {
-      // 1. If we are including ourselves, we can potentially hit the memoized cache.
-      if (self && fiber.yeets?.reduced != null) {
-        return fiber.yeets!.reduced;
-      }
-
-      // 2. Recursively gather children. Children always include themselves
-      // in their own sub-reductions to ensure the pull correctly aggregates the tree.
-      final childrenResults = fiber.children
-          .where((c) => c.yeets != null)
-          .map((c) => c.yeets!.gather(c, true))
-          .toList();
-
-      // 3. Combine local value (if requested via 'self') with children results.
-      final result = reducer(self ? fiber.yeets?.value : null, childrenResults);
-
-      // 4. Memoize the FULL reduction (the one that includes self).
-      if (self && fiber.yeets != null) {
-        fiber.yeets!.reduced = result;
-      }
-
-      return result;
+  /// A helper to perform a standard recursive tree-walking reduction.
+  static R fromReducer<T, R>(
+    Fiber fiber,
+    bool self,
+    YeetState<T, R> scope,
+    R Function(T? local, List<R> children) reducer,
+  ) {
+    // 1. Memoization check (only if we belong to this scope)
+    if (self && fiber.yeets?.id == scope.id && fiber.yeets?.reduced != null) {
+      return fiber.yeets!.reduced as R;
     }
 
-    return compute;
+    // 2. Recursively gather children and continuation
+    final results = <R>[];
+    for (final child in fiber.children) {
+      results.add(fromReducer(child, true, scope, reducer));
+    }
+    if (fiber.next != null) {
+      results.add(fromReducer(fiber.next!, true, scope, reducer));
+    }
+
+    // 3. Combine local value (only if it belongs to THIS scope)
+    final local = (self && fiber.yeets?.id == scope.id)
+        ? (fiber.yeets!.value as T?)
+        : null;
+    final result = reducer(local, results);
+
+    // 4. Memoize the result if this fiber belongs to our scope.
+    if (self && fiber.yeets?.id == scope.id) {
+      fiber.yeets!.reduced = result;
+    }
+
+    return result;
   }
 
-  /// Creates an emit function from a [SpatialEmitter].
-  static void Function(Fiber fiber, dynamic value) fromEmitter(
-      SpatialEmitter mapper) {
-    return (Fiber fiber, dynamic value) {
+  /// Creates an emit function that handles value mapping and invalidation.
+  static void Function(Fiber fiber, T value) fromEmitter<T, R>(
+    T Function(dynamic) mapper,
+  ) {
+    return (Fiber fiber, T value) {
       final mappedValue = mapper(value);
-      if (identical(fiber.yeets!.value, mappedValue)) return;
+      final yeets = fiber.yeets;
+      if (yeets == null) return;
 
-      fiber.yeets!
-        ..value = mappedValue
-        ..reduced = null;
+      if (identical(yeets.value, mappedValue)) return;
 
-      // Invalidate reductions up the yeet chain.
-      var parentYeets = fiber.yeets!.parent;
-      while (parentYeets != null && parentYeets.reduced != null) {
-        parentYeets.reduced = null;
-        parentYeets = parentYeets.parent;
+      yeets.value = mappedValue;
+      yeets.reduced = null;
+
+      // Invalidate reductions up the ancestry chain.
+      var p = yeets.parent;
+      while (p != null && p.reduced != null) {
+        p.reduced = null;
+        p = p.parent;
       }
 
-      // Mark the continuations for re-render.
-      fiber.yeets!.root.markAsDirty();
+      // Mark the continuation for re-render.
+      yeets.root.markAsDirty();
     };
   }
 }
