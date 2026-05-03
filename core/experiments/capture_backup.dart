@@ -1,4 +1,4 @@
-import '../lib/src/component.dart';
+import 'package:reactor_core/reactor_core.dart';
 
 /// A key representing a specific boundary for capturing values yielded upstream.
 ///
