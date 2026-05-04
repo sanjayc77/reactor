@@ -65,3 +65,4 @@ For detailed implementation guides, refer to the following:
   - **[useState](hooks/use-state.md)**: Local state management.
   - **[useEffect](hooks/use-effect.md)**: Side effects and lifecycle.
   - **[useContext](hooks/use-context.md)**: O(1) dependency injection and propagation.
+- **[Infinite Scrolling & State Persistence](infinite-scroll.md)**: Strategies for managing virtualization and state loss.

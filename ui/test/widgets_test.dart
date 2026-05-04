@@ -12,7 +12,7 @@ class GreetingWidget extends StatelessWidget {
   const GreetingWidget({required this.name});
 
   @override
-  Component? build(BuildContext context) {
+  Component? build() {
     logs.add('Greeting: $name');
     return null;
   }
@@ -51,7 +51,7 @@ class _CounterWidgetState extends State<CounterWidget> {
   }
 
   @override
-  Component? build(BuildContext context) {
+  Component? build() {
     logs.add('Count: $_count');
 
     // We expose a way to trigger setState for testing

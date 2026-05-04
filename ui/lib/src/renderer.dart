@@ -52,7 +52,7 @@ class Renderer {
     final currentOffset = accumulatedOffset + layout.offset;
 
     // 1. Draw current node
-    layout.drawable?.draw(canvas, currentOffset, layout);
+    layout.draw?.call(canvas, currentOffset, layout);
 
     // 2. Draw children recursively
     if (layout.children != null) {

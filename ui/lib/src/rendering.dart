@@ -20,6 +20,21 @@ enum CrossAxisAlignment {
   stretch,
 }
 
+enum FlexFit {
+  tight,
+  loose,
+}
+
+abstract class LayoutData {
+  const LayoutData();
+}
+
+class FlexLayoutData extends LayoutData {
+  final int flex;
+  final FlexFit fit;
+  const FlexLayoutData({this.flex = 0, this.fit = FlexFit.loose});
+}
+
 /// Constraints for box layout.
 class BoxConstraints {
   final double minWidth;
@@ -109,88 +124,108 @@ class EdgeInsets {
   Size get collapsedSize => Size(left + right, top + bottom);
 }
 
+typedef DrawCallback = void Function(
+    Canvas canvas, Offset offset, Layout layout);
+
+typedef LayoutCallback = Layout Function(List<Layout> children);
+
 /// The result of a layout pass.
 class Layout {
   final Size size;
   final Offset offset;
-  final IDrawable? drawable;
   final List<Layout>? children;
-  final int flex;
-  final Object? data;
+  final LayoutData? data;
+  final DrawCallback? draw;
 
   const Layout({
     required this.size,
     this.offset = Offset.zero,
-    this.drawable,
     this.children,
-    this.flex = 0,
     this.data,
+    this.draw,
   });
 
   Layout copyWith({
     Size? size,
     Offset? offset,
-    IDrawable? drawable,
     List<Layout>? children,
-    int? flex,
-    Object? data,
+    LayoutData? data,
+    DrawCallback? draw,
   }) {
     return Layout(
       size: size ?? this.size,
       offset: offset ?? this.offset,
-      drawable: drawable ?? this.drawable,
       children: children ?? this.children,
-      flex: flex ?? this.flex,
       data: data ?? this.data,
+      draw: draw ?? this.draw,
     );
   }
 }
 
-abstract interface class IMeasureable {
-  Layout measure(BuildContext context, List<Layout> children);
-  BoxConstraints getChildConstraints(BoxConstraints constraints);
-}
+/// A component that bridges the standard build tree with the layout and draw passes.
+///
+/// It coordinates the measurement of itself and its children, then "yeets" the
+/// resulting [Layout] data up the tree. These results are gathered by the
+/// nearest ancestor boundary or the root renderer to construct the final scene graph.
+class Render extends Component {
+  final Component? child;
 
-abstract interface class IDrawable {
-  void draw(Canvas canvas, Offset offset, Layout result);
-}
+  /// The constraints to provide to the child.
+  /// If null, the parent's constraints are passed through.
+  final BoxConstraints? constraints;
 
-class NoOpDrawable implements IDrawable {
-  const NoOpDrawable();
-  @override
-  void draw(Canvas canvas, Offset offset, Layout result) {}
-}
+  /// Defines how to measure this fragment and its children.
+  /// If null, defaults to a passthrough that returns the first child's layout.
+  final LayoutCallback measure;
 
-mixin Drawable on Widget implements IDrawable {
-  @override
-  void draw(Canvas canvas, Offset offset, Layout result) {}
-}
+  /// Defines how to paint this fragment.
+  final DrawCallback? draw;
 
-mixin Measureable on Widget implements IMeasureable {
-  @override
-  BoxConstraints getChildConstraints(BoxConstraints constraints) => constraints;
-
-  @override
-  Layout measure(BuildContext context, List<Layout> children);
-}
-
-class Counter extends StatelessWidget with Measureable, Drawable {
-  final int count;
-  const Counter(this.count, {super.key});
+  const Render({
+    super.key,
+    this.child,
+    this.constraints,
+    LayoutCallback? measure,
+    this.draw,
+  }) : this.measure = measure ?? passthrough;
 
   @override
-  Layout measure(BuildContext context, List<Layout> children) {
-    return Layout(
-      size: const Size(100, 100),
-      drawable: this,
+  Iterable<Component>? render() {
+    // Optimization: Leaf nodes don't need to Gather or subscribe to context.
+    // They only need to measure and draw themselves.
+    if (child == null) {
+      final layout = measure(const []);
+      return Yeet(value: layout.copyWith(draw: draw));
+    }
+
+    // Constraints received from parent.
+    final parentConstraints = useContext(constraintsContext);
+    // If child adjust constraints.
+    final innerConstraints = constraints ?? parentConstraints;
+
+    // Use Gather to gather all children and then call measure.
+    // If the constraints are not same as parent, we wrap the child in a
+    // ContextProvider to provide the new constraints to the child.
+    return Gather<Layout>(
+      children: [
+        innerConstraints == parentConstraints
+            ? child!
+            : ContextProvider(
+                context: constraintsContext,
+                value: innerConstraints,
+                child: child!,
+              ),
+      ],
+      then: (results) {
+        final layout = measure(results);
+        return Yeet(value: layout.copyWith(draw: draw));
+      },
     );
   }
 
-  @override
-  void draw(Canvas canvas, Offset offset, Layout result) {}
-
-  @override
-  Component? build(BuildContext context) {
-    return Text(count.toString());
+  /// Default layout measure that returns the first child's layout.
+  static Layout passthrough(List<Layout> children) {
+    if (children.isEmpty) return const Layout(size: Size.zero);
+    return children.first;
   }
 }

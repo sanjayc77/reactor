@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:reactor_core/reactor_core.dart';
 import '../rendering.dart';
-import '../widgets.dart';
+import 'widget.dart';
 
-class Box extends StatelessWidget with Measureable, Drawable {
+class Box extends StatelessWidget {
   final Color color;
   final Size? size;
   final Component? child;
@@ -11,66 +11,65 @@ class Box extends StatelessWidget with Measureable, Drawable {
   const Box({super.key, required this.color, this.size, this.child});
 
   @override
-  BoxConstraints getChildConstraints(BoxConstraints constraints) {
-    final finalSize = constraints.constrain(size ?? Size.infinite);
-    return BoxConstraints.tight(finalSize);
-  }
+  Component? build() {
+    final constraints = useContext(constraintsContext);
+    final paint = useMemo(() => Paint()..color = color, [color]);
 
-  @override
-  Layout measure(BuildContext context, List<Layout> children) {
-    final finalSize = context.constraints.constrain(size ?? Size.infinite);
-    return Layout(
-      size: finalSize,
-      drawable: this,
-      children: children.isNotEmpty
-          ? [children.first.copyWith(offset: Offset.zero)]
-          : null,
+    final finalSize = constraints.constrain(size ?? Size.infinite);
+
+    return Render(
+      child: child,
+      constraints: BoxConstraints.tight(finalSize),
+      measure: (children) => Layout(
+        size: finalSize,
+        children: children.isNotEmpty
+            ? [children.first.copyWith(offset: Offset.zero)]
+            : null,
+      ),
+      draw: (canvas, offset, layout) {
+        canvas.drawRect(offset & layout.size, paint);
+      },
     );
   }
-
-  @override
-  void draw(Canvas canvas, Offset offset, Layout result) {
-    canvas.drawRect(offset & result.size, Paint()..color = color);
-  }
-
-  @override
-  Component? build(BuildContext context) => child;
 }
 
-class Padding extends StatelessWidget with Measureable {
+class Padding extends StatelessWidget {
   final EdgeInsets padding;
   final Component child;
 
   const Padding({super.key, required this.padding, required this.child});
 
   @override
-  BoxConstraints getChildConstraints(BoxConstraints constraints) {
-    return constraints.deflate(padding);
-  }
+  Component? build() {
+    // Get parent constraints.
+    final constraints = useContext(constraintsContext);
+    // Inflate parent constraints by the padding amount to get the child's constraints.
+    final innerConstraints = constraints.deflate(padding);
 
-  @override
-  Layout measure(BuildContext context, List<Layout> children) {
-    if (children.isEmpty) {
-      return Layout(size: padding.collapsedSize);
-    }
-    final childResult = children.first;
-    final size = Size(
-      childResult.size.width + padding.left + padding.right,
-      childResult.size.height + padding.top + padding.bottom,
-    );
-    return Layout(
-      size: size,
-      children: [
-        childResult.copyWith(offset: Offset(padding.left, padding.top))
-      ],
+    return Render(
+      child: child,
+      constraints: innerConstraints,
+      measure: (childLayouts) {
+        if (childLayouts.isEmpty) {
+          return Layout(size: padding.collapsedSize);
+        }
+        final childLayout = childLayouts.first;
+        final size = Size(
+          childLayout.size.width + padding.left + padding.right,
+          childLayout.size.height + padding.top + padding.bottom,
+        );
+        return Layout(
+          size: size,
+          children: [
+            childLayout.copyWith(offset: Offset(padding.left, padding.top))
+          ],
+        );
+      },
     );
   }
-
-  @override
-  Component? build(BuildContext context) => child;
 }
 
-class Text extends StatelessWidget with Measureable, Drawable {
+class Text extends StatelessWidget {
   final String text;
   final Color color;
   final double fontSize;
@@ -79,64 +78,57 @@ class Text extends StatelessWidget with Measureable, Drawable {
       {super.key, this.color = const Color(0xFF000000), this.fontSize = 14.0});
 
   @override
-  Layout measure(BuildContext context, List<Layout> children) {
-    final pb = ParagraphBuilder(ParagraphStyle(
-      fontSize: fontSize,
-    ))
-      ..pushStyle(TextStyle(color: color))
-      ..addText(text);
+  Component? build() {
+    final constraints = useContext(constraintsContext);
 
-    final paragraph = pb.build()
-      ..layout(ParagraphConstraints(width: context.constraints.maxWidth));
+    final paragraph = useMemo(() {
+      final pb = ParagraphBuilder(ParagraphStyle(fontSize: fontSize))
+        ..pushStyle(TextStyle(color: color))
+        ..addText(text);
 
-    final size = Size(paragraph.longestLine, paragraph.height);
+      return pb.build()
+        ..layout(ParagraphConstraints(width: constraints.maxWidth));
+    }, [text, color, fontSize, constraints.maxWidth]);
 
-    return Layout(
-      size: size,
-      drawable: this,
-      data: paragraph,
+    return Render(
+      measure: (children) => Layout(
+        size: Size(paragraph.longestLine, paragraph.height),
+      ),
+      draw: (canvas, offset, layout) {
+        canvas.drawParagraph(paragraph, offset);
+      },
     );
   }
-
-  @override
-  void draw(Canvas canvas, Offset offset, Layout layout) {
-    final paragraph = layout.data as Paragraph;
-    canvas.drawParagraph(paragraph, offset);
-  }
-
-  @override
-  Component? build(BuildContext context) => null;
 }
 
-class Flexible extends StatelessWidget with Measureable {
+class Flexible extends StatelessWidget {
   final int flex;
+  final FlexFit fit;
   final Component child;
-  const Flexible({super.key, this.flex = 1, required this.child});
+  const Flexible(
+      {super.key, this.flex = 1, this.fit = FlexFit.loose, required this.child});
 
   @override
-  Layout measure(BuildContext context, List<Layout> children) {
-    if (children.isEmpty) {
-      return const Layout(size: Size.zero);
-    }
-    final res = children.first;
-    return Layout(
-      size: res.size,
-      drawable: res.drawable,
-      children: res.children,
-      flex: flex,
-      data: res.data,
+  Component? build() {
+    return Render(
+      child: child,
+      measure: (children) {
+        if (children.isEmpty) {
+          return const Layout(size: Size.zero);
+        }
+        final res = children.first;
+        return res.copyWith(data: FlexLayoutData(flex: flex, fit: fit));
+      },
     );
   }
-
-  @override
-  Component? build(BuildContext context) => child;
 }
 
 class Expanded extends Flexible {
-  const Expanded({super.key, super.flex = 1, required super.child});
+  const Expanded({super.key, super.flex = 1, required super.child})
+      : super(fit: FlexFit.tight);
 }
 
-class Flex extends StatelessWidget with Measureable {
+class Flex extends StatelessWidget {
   final Axis direction;
   final List<Component> children;
   final MainAxisAlignment mainAxisAlignment;
@@ -151,117 +143,130 @@ class Flex extends StatelessWidget with Measureable {
   });
 
   @override
-  Layout measure(BuildContext context, List<Layout> children) {
-    if (children.isEmpty) {
-      return const Layout(size: Size.zero);
-    }
+  Component? build() {
+    final constraints = useContext(constraintsContext);
 
-    double totalFlex = 0;
-    double usedMainSpace = 0;
-    double maxCrossSize = 0;
-
-    for (final res in children) {
-      if (res.flex > 0) {
-        totalFlex += res.flex;
-      } else {
-        usedMainSpace +=
-            direction == Axis.horizontal ? res.size.width : res.size.height;
-      }
-      final crossSize =
-          direction == Axis.horizontal ? res.size.height : res.size.width;
-      if (crossSize > maxCrossSize) maxCrossSize = crossSize;
-    }
-
-    final mainMax =
-        direction == Axis.horizontal ? context.constraints.maxWidth : context.constraints.maxHeight;
-    final remainingSpace =
-        (mainMax - usedMainSpace).clamp(0.0, double.infinity);
-
-    double currentPos = 0;
-    double spacing = 0;
-
-    if (totalFlex == 0) {
-      switch (mainAxisAlignment) {
-        case MainAxisAlignment.start:
-          currentPos = 0;
-          break;
-        case MainAxisAlignment.end:
-          currentPos = remainingSpace;
-          break;
-        case MainAxisAlignment.center:
-          currentPos = remainingSpace / 2;
-          break;
-        case MainAxisAlignment.spaceBetween:
-          if (children.length > 1) {
-            spacing = remainingSpace / (children.length - 1);
-          }
-          break;
-        case MainAxisAlignment.spaceAround:
-          spacing = remainingSpace / children.length;
-          currentPos = spacing / 2;
-          break;
-        case MainAxisAlignment.spaceEvenly:
-          spacing = remainingSpace / (children.length + 1);
-          currentPos = spacing;
-          break;
-      }
-    }
-
-    final List<Layout> positionedChildren = [];
-
-    for (final res in children) {
-      double mainSize =
-          direction == Axis.horizontal ? res.size.width : res.size.height;
-      double crossSize =
-          direction == Axis.horizontal ? res.size.height : res.size.width;
-
-      if (res.flex > 0) {
-        mainSize = (res.flex / totalFlex) * remainingSpace;
-      }
-
-      double crossOffset = 0;
-      if (crossAxisAlignment == CrossAxisAlignment.stretch) {
-        crossSize = maxCrossSize;
-      } else {
-        switch (crossAxisAlignment) {
-          case CrossAxisAlignment.start:
-            crossOffset = 0;
-            break;
-          case CrossAxisAlignment.end:
-            crossOffset = maxCrossSize - crossSize;
-            break;
-          case CrossAxisAlignment.center:
-            crossOffset = (maxCrossSize - crossSize) / 2;
-            break;
-          default:
-            break;
+    return Render(
+      child: Fragment(children),
+      measure: (results) {
+        if (results.isEmpty) {
+          return const Layout(size: Size.zero);
         }
-      }
 
-      positionedChildren.add(res.copyWith(
-        offset: direction == Axis.horizontal
-            ? Offset(currentPos, crossOffset)
-            : Offset(crossOffset, currentPos),
-        size: direction == Axis.horizontal
-            ? Size(mainSize, crossSize)
-            : Size(crossSize, mainSize),
-      ));
+        double totalFlex = 0;
+        double usedMainSpace = 0;
+        double maxCrossSize = 0;
 
-      currentPos += mainSize + spacing;
-    }
+        for (final res in results) {
+          final data = res.data;
+          if (data is FlexLayoutData && data.flex > 0) {
+            totalFlex += data.flex;
+          } else {
+            usedMainSpace +=
+                direction == Axis.horizontal ? res.size.width : res.size.height;
+          }
+          final crossSize =
+              direction == Axis.horizontal ? res.size.height : res.size.width;
+          if (crossSize > maxCrossSize) maxCrossSize = crossSize;
+        }
 
-    final finalSize = direction == Axis.horizontal
-        ? Size(currentPos, maxCrossSize)
-        : Size(maxCrossSize, currentPos);
+        final mainMax = direction == Axis.horizontal
+            ? constraints.maxWidth
+            : constraints.maxHeight;
+        final remainingSpace =
+            (mainMax - usedMainSpace).clamp(0.0, double.infinity);
 
-    return Layout(
-      size: context.constraints.constrain(finalSize),
-      children: positionedChildren,
+        double currentPos = 0;
+        double spacing = 0;
+
+        if (totalFlex == 0) {
+          switch (mainAxisAlignment) {
+            case MainAxisAlignment.start:
+              currentPos = 0;
+              break;
+            case MainAxisAlignment.end:
+              currentPos = remainingSpace;
+              break;
+            case MainAxisAlignment.center:
+              currentPos = remainingSpace / 2;
+              break;
+            case MainAxisAlignment.spaceBetween:
+              if (results.length > 1) {
+                spacing = remainingSpace / (results.length - 1);
+              }
+              break;
+            case MainAxisAlignment.spaceAround:
+              spacing = remainingSpace / results.length;
+              currentPos = spacing / 2;
+              break;
+            case MainAxisAlignment.spaceEvenly:
+              spacing = remainingSpace / (results.length + 1);
+              currentPos = spacing;
+              break;
+          }
+        }
+
+        final List<Layout> positionedChildren = [];
+
+        for (final res in results) {
+          double mainSize =
+              direction == Axis.horizontal ? res.size.width : res.size.height;
+          double crossSize =
+              direction == Axis.horizontal ? res.size.height : res.size.width;
+
+          final data = res.data;
+          if (data is FlexLayoutData && data.flex > 0) {
+            final flexShare = (data.flex / totalFlex) * remainingSpace;
+            if (data.fit == FlexFit.tight) {
+              mainSize = flexShare;
+            } else {
+              // Loose: take up to flexShare
+              mainSize = mainSize.clamp(0.0, flexShare);
+            }
+          }
+
+          double crossOffset = 0;
+          if (crossAxisAlignment == CrossAxisAlignment.stretch) {
+            crossSize = maxCrossSize;
+          } else {
+            switch (crossAxisAlignment) {
+              case CrossAxisAlignment.start:
+                crossOffset = 0;
+                break;
+              case CrossAxisAlignment.end:
+                crossOffset = maxCrossSize - crossSize;
+                break;
+              case CrossAxisAlignment.center:
+                crossOffset = (maxCrossSize - crossSize) / 2;
+                break;
+              default:
+                break;
+            }
+          }
+
+          positionedChildren.add(res.copyWith(
+            offset: direction == Axis.horizontal
+                ? Offset(currentPos, crossOffset)
+                : Offset(crossOffset, currentPos),
+            size: direction == Axis.horizontal
+                ? Size(mainSize, crossSize)
+                : Size(crossSize, mainSize),
+          ));
+
+          currentPos += mainSize + spacing;
+        }
+
+        final finalSize = direction == Axis.horizontal
+            ? Size(currentPos, maxCrossSize)
+            : Size(maxCrossSize, currentPos);
+
+        return Layout(
+          size: constraints.constrain(finalSize),
+          children: positionedChildren,
+        );
+      },
     );
   }
-
-  @override
-  Component? build(BuildContext context) => Fragment(children);
 }
 
 class Fragment extends Component {

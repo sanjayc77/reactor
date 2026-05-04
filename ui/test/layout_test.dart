@@ -2,21 +2,26 @@ import 'dart:ui';
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 
-class MockDrawable implements IDrawable {
-  const MockDrawable();
-  @override
-  void draw(Canvas canvas, Offset offset, Layout result) {}
-}
+void mockDraw(Canvas canvas, Offset offset, Layout layout) {}
 
 class StaticBox extends StatelessWidget {
   final Size size;
-  StaticBox(this.size);
+  final Component? child;
+  StaticBox(this.size, {this.child});
 
   @override
-  Component? build(BuildContext context) {
-    final finalSize = context.constraints.constrain(size);
-    return Yeet(
-        value: Layout(size: finalSize, drawable: const MockDrawable()));
+  Component? build() {
+    final constraints = useContext(constraintsContext);
+    final finalSize = constraints.constrain(size);
+
+    return Render(
+      child: child,
+      constraints: BoxConstraints.tight(finalSize),
+      measure: (children) => Layout(
+        size: finalSize,
+        children: children,
+      ),
+    );
   }
 }
 
@@ -49,7 +54,7 @@ void main() {
     expect(result, isNotNull);
     expect(result!.size.width, 70);
     expect(result!.size.height, 70);
-    expect(result!.drawable, isNull);
+    expect(result!.draw, isNull);
     expect(result!.children, isNotNull);
     expect(result!.children!.length, 1);
   });
@@ -80,7 +85,7 @@ void main() {
     expect(result, isNotNull);
     expect(result!.size.width, 100);
     expect(result!.size.height, 100);
-    expect(result!.drawable, isA<Box>());
+    expect(result!.draw, isNotNull);
 
     final childResult = result!.children!.first;
     expect(childResult, isNotNull);
@@ -92,8 +97,8 @@ void main() {
     Layout? result;
 
     final root = ContextProvider(
-      context: buildContext,
-      value: const BuildContext(constraints: BoxConstraints(maxWidth: 200, maxHeight: 100)),
+      context: constraintsContext,
+      value: const BoxConstraints(maxWidth: 200, maxHeight: 100),
       child: Gather<Layout>(
         children: [
           Row(
@@ -117,7 +122,7 @@ void main() {
     expect(result, isNotNull);
     expect(result!.size.width, 200);
     expect(result!.size.height, 50);
-    expect(result!.drawable, isNull);
+    expect(result!.draw, isNull);
 
     final children = result!.children!;
     expect(children.length, 2);
@@ -126,7 +131,7 @@ void main() {
     expect(children[0].size.width, 50);
     expect(children[0].offset, Offset.zero);
 
-    // Child 2: 150x50 at (50,20)
+    // Child 2: 150x50 at (50,20) -- center aligned on cross axis (height 50)
     expect(children[1].size.width, 150);
     expect(children[1].offset, const Offset(50, 20));
   });

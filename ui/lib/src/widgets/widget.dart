@@ -1,24 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:reactor_core/reactor_core.dart';
-import 'rendering.dart';
-
-@immutable
-class BuildContext {
-  final BoxConstraints constraints;
-
-  const BuildContext({this.constraints = const BoxConstraints()});
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is BuildContext && constraints == other.constraints;
-
-  @override
-  int get hashCode => constraints.hashCode;
-
-  BuildContext copyWith({BoxConstraints? constraints}) =>
-      BuildContext(constraints: constraints ?? this.constraints);
-}
+import '../rendering.dart';
 
 @immutable
 abstract class Widget extends Component {
@@ -27,47 +9,17 @@ abstract class Widget extends Component {
   @override
   @nonVirtual
   Iterable<Component>? render() {
-    final context = useContext(buildContext);
-
-    // 1. Delegate to subclass build (preserves hooks/state)
-    final child = build(context);
-
-    // 2. Trait-aware layout wrapping
-    if (this is IMeasureable) {
-      final measurable = this as IMeasureable;
-
-      // Some widgets might want to provide custom constraints to their children
-      final innerConstraints = measurable.getChildConstraints(context.constraints);
-
-      return Gather<Layout>(
-        children: [
-          if (child != null)
-            innerConstraints == context.constraints
-                ? child
-                : ContextProvider(
-                    context: buildContext,
-                    value: context.copyWith(constraints: innerConstraints),
-                    child: child,
-                  ),
-        ],
-        then: (results) {
-          final layoutResult = measurable.measure(context, results);
-          return [Yeet(value: layoutResult)];
-        },
-      );
-    }
-
-    return child;
+    return build();
   }
 
   /// Describes the part of the user interface represented by this widget.
   @protected
-  Component? build(BuildContext context);
+  Component? build();
 }
 
-/// The context used to pass [BuildContext] down the component tree.
-final buildContext =
-    createContext<BuildContext>(const BuildContext(), 'BuildContext');
+/// The context used to pass [BoxConstraints] down the component tree.
+final constraintsContext =
+    createContext<BoxConstraints>(const BoxConstraints(), 'ConstraintsContext');
 
 /// An immutable widget that does not maintain its own internal mutable state object.
 ///
@@ -87,7 +39,7 @@ final buildContext =
 ///   const GreetingWidget({required this.name});
 ///
 ///   @override
-///   Component? build(BuildContext context) {
+///   Component? build() {
 ///     return Text('Hello, $name!');
 ///   }
 /// }
@@ -96,7 +48,7 @@ abstract class StatelessWidget extends Widget {
   const StatelessWidget({super.key});
 
   @override
-  Component? build(BuildContext context);
+  Component? build();
 }
 
 /// An immutable widget definition that maintains state across renders.
@@ -128,7 +80,7 @@ abstract class StatelessWidget extends Widget {
 ///   }
 ///
 ///   @override
-///   Component? build(BoxConstraints context) {
+///   Component? build() {
 ///     return Button(
 ///       label: 'Count: $_count',
 ///       onPressed: () {
@@ -147,7 +99,7 @@ abstract class StatefulWidget extends Widget {
   State createState();
 
   @override
-  Component? build(BuildContext context) {
+  Component? build() {
     // 1. Get a trigger to force re-renders when setState is called
     final (rebuildCount, setRebuildCount) = useState(0);
 
@@ -185,7 +137,7 @@ abstract class StatefulWidget extends Widget {
     }, const []);
 
     // 6. Delegate the actual rendering to the user's State object
-    return state.build(context);
+    return state.build();
   }
 }
 
@@ -217,5 +169,6 @@ abstract class State<T extends StatefulWidget> {
   }
 
   // The actual build method returning the UI subtree
-  Component? build(BuildContext context);
+  @protected
+  Component? build();
 }
