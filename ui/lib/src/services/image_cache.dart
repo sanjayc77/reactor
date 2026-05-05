@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'eviction_policy.dart';
 
 /// A central manager for image handles and their lifecycles.
 class ImageCache {
@@ -10,6 +11,9 @@ class ImageCache {
   http.Client httpClient = http.Client();
   final Map<String, _CachedImage> _entries = {};
 
+  /// A factory that creates a new [EvictionPolicy] for each cache entry.
+  EvictionPolicy Function() policyFactory = () => EvictionPolicyImmediate();
+
   /// Acquires an image handle for the given source.
   ///
   /// Increments the reference count. If the image is not loaded, it starts loading.
@@ -17,7 +21,7 @@ class ImageCache {
   ui.Image? acquire(String source, VoidCallback onChanged) {
     final entry = _entries.putIfAbsent(source, () => _CachedImage(source, this));
     entry.listeners.add(onChanged);
-    entry.refCount++;
+    entry.policy.acquire();
 
     if (entry.status == ImageStatus.idle) {
       entry.load();
@@ -33,8 +37,8 @@ class ImageCache {
     final entry = _entries[source];
     if (entry != null) {
       entry.listeners.remove(onChanged);
-      entry.refCount--;
-      if (entry.refCount <= 0) {
+      entry.policy.release();
+      if (entry.policy.shouldEvict) {
         entry.dispose();
         _entries.remove(source);
       }
@@ -53,10 +57,12 @@ class _CachedImage {
 
   ui.Image? image;
   ImageStatus status = ImageStatus.idle;
-  int refCount = 0;
+  late final EvictionPolicy policy;
   Object? error;
 
-  _CachedImage(this.source, this.cache);
+  _CachedImage(this.source, this.cache) {
+    policy = cache.policyFactory();
+  }
 
   void notify() {
     for (final listener in List.from(listeners)) {
@@ -87,7 +93,7 @@ class _CachedImage {
       final frame = await codec.getNextFrame();
       
       // If we were disposed while loading, throw away the result
-      if (refCount <= 0) {
+      if (!policy.isReferenced) {
         frame.image.dispose();
         return;
       }
