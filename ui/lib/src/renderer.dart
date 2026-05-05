@@ -1,13 +1,14 @@
 import 'dart:ui' as ui;
 import 'package:reactor_core/reactor_core.dart';
-import 'widgets/framework.dart';
+import 'builtins.dart';
 
-void render(Component app) {
-  Renderer(app);
+Reconciler render(Component app) {
+  return Renderer(app).reconciler;
 }
 
 class Renderer {
   late final Reconciler _reconciler;
+  Reconciler get reconciler => _reconciler;
 
   Renderer(Component app) {
     _reconciler = reconcile(

@@ -1,7 +1,7 @@
-import 'dart:ui';
-import 'package:reactor_core/reactor_core.dart';
-import 'framework.dart';
-import 'widget.dart';
+import 'dart:ui' as ui;
+
+import 'package:reactor_ui/reactor_ui.dart';
+import 'render.dart';
 
 class Opacity extends StatelessWidget {
   final double opacity;
@@ -14,7 +14,7 @@ class Opacity extends StatelessWidget {
     return Render(
       child: child,
       measure: (children) {
-        if (children.isEmpty) return const Layout(size: Size.zero);
+        if (children.isEmpty) return const Layout(size: ui.Size.zero);
         return children.first.copyWith(opacity: opacity);
       },
     );

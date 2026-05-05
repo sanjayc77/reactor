@@ -1,8 +1,7 @@
 import 'dart:ui';
-import 'package:reactor_core/reactor_core.dart';
-import 'framework.dart';
-import 'widget.dart';
-import 'fragment.dart';
+
+import 'package:reactor_ui/reactor_ui.dart';
+import 'render.dart';
 
 class Flexible extends StatelessWidget {
   final int flex;

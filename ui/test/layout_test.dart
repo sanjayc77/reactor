@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/widgets/render.dart';
 
 void mockDraw(Canvas canvas, Offset offset, Layout layout) {}
 
@@ -38,9 +39,6 @@ void main() {
           ),
         ],
         then: (results) {
-          for (final r in results) {
-            print('  -> Layout size: ${r.size}');
-          }
           if (results.isNotEmpty) {
             result = results.last;
           }

@@ -1,7 +1,7 @@
-import 'dart:ui';
-import 'package:reactor_core/reactor_core.dart';
-import 'framework.dart';
-import 'widget.dart';
+import 'dart:ui' as ui;
+
+import 'package:reactor_ui/reactor_ui.dart';
+import 'render.dart';
 
 class SizedBox extends StatelessWidget {
   final double? width;
@@ -34,12 +34,12 @@ class SizedBox extends StatelessWidget {
       constraints: tightConstraints,
       measure: (children) {
         final size = tightConstraints.constrain(
-          children.isNotEmpty ? children.first.size : Size.zero,
+          children.isNotEmpty ? children.first.size : ui.Size.zero,
         );
         return Layout(
           size: size,
           children: children.isNotEmpty
-              ? [children.first.copyWith(offset: Offset.zero)]
+              ? [children.first.copyWith(offset: ui.Offset.zero)]
               : null,
         );
       },

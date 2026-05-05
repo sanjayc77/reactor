@@ -1,14 +1,14 @@
-import 'dart:ui';
-import 'package:reactor_core/reactor_core.dart';
+import 'dart:ui' as ui;
+
+import 'package:reactor_ui/reactor_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
-import 'framework.dart';
-import 'widget.dart';
+import 'render.dart';
 
 class Transform extends StatelessWidget {
   final Matrix4 transform;
   final Component child;
   final Alignment? alignment;
-  final Offset? origin;
+  final ui.Offset? origin;
 
   const Transform({
     super.key,
@@ -36,7 +36,7 @@ class Transform extends StatelessWidget {
 
   Transform.translate({
     super.key,
-    required Offset offset,
+    required ui.Offset offset,
     required this.child,
   })  : transform = Matrix4.translationValues(offset.dx, offset.dy, 0.0),
         alignment = null,
@@ -47,15 +47,15 @@ class Transform extends StatelessWidget {
     return Render(
       child: child,
       measure: (children) {
-        if (children.isEmpty) return const Layout(size: Size.zero);
+        if (children.isEmpty) return const Layout(size: ui.Size.zero);
 
         final childLayout = children.first;
         Matrix4 effectiveTransform = transform;
 
         if (alignment != null || origin != null) {
-          final Offset translation =
-              (alignment?.resolve(childLayout.size) ?? Offset.zero) +
-                  (origin ?? Offset.zero);
+          final ui.Offset translation =
+              (alignment?.resolve(childLayout.size) ?? ui.Offset.zero) +
+                  (origin ?? ui.Offset.zero);
           effectiveTransform = Matrix4.translationValues(
                   translation.dx, translation.dy, 0.0) *
               transform *

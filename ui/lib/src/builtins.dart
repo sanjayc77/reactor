@@ -1,8 +1,5 @@
-import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
-
-import 'package:reactor_ui/reactor_ui.dart';
 
 enum Axis { horizontal, vertical }
 
@@ -25,6 +22,16 @@ enum CrossAxisAlignment {
 enum FlexFit {
   tight,
   loose,
+}
+
+enum BoxFit {
+  fill,
+  contain,
+  cover,
+  fitWidth,
+  fitHeight,
+  none,
+  scaleDown,
 }
 
 abstract class LayoutData {
@@ -51,14 +58,14 @@ class BoxConstraints {
     this.maxHeight = double.infinity,
   });
 
-  BoxConstraints.tight(Size size)
+  BoxConstraints.tight(ui.Size size)
       : minWidth = size.width,
         maxWidth = size.width,
         minHeight = size.height,
         maxHeight = size.height;
 
-  Size constrain(Size size) {
-    return Size(
+  ui.Size constrain(ui.Size size) {
+    return ui.Size(
       size.width.clamp(minWidth, maxWidth),
       size.height.clamp(minHeight, maxHeight),
     );
@@ -130,7 +137,7 @@ class EdgeInsets {
     this.bottom = 0.0,
   });
 
-  Size get collapsedSize => Size(left + right, top + bottom);
+  ui.Size get collapsedSize => ui.Size(left + right, top + bottom);
 }
 
 class Alignment {
@@ -149,19 +156,19 @@ class Alignment {
   static const Alignment bottomCenter = Alignment(0.0, 1.0);
   static const Alignment bottomRight = Alignment(1.0, 1.0);
 
-  Offset resolve(Size size) {
+  ui.Offset resolve(ui.Size size) {
     final double centerX = size.width / 2.0;
     final double centerY = size.height / 2.0;
-    return Offset(
+    return ui.Offset(
       centerX + x * centerX,
       centerY + y * centerY,
     );
   }
 
-  Offset withinRect(Rect rect) {
+  ui.Offset withinRect(ui.Rect rect) {
     final double halfWidth = rect.width / 2.0;
     final double halfHeight = rect.height / 2.0;
-    return Offset(
+    return ui.Offset(
       rect.left + halfWidth + x * halfWidth,
       rect.top + halfHeight + y * halfHeight,
     );
@@ -191,34 +198,34 @@ class BorderRadius {
 
   static const BorderRadius zero = BorderRadius.all(0.0);
 
-  RRect toRRect(Rect rect) {
-    return RRect.fromRectAndCorners(
+  ui.RRect toRRect(ui.Rect rect) {
+    return ui.RRect.fromRectAndCorners(
       rect,
-      topLeft: Radius.circular(topLeft),
-      topRight: Radius.circular(topRight),
-      bottomLeft: Radius.circular(bottomLeft),
-      bottomRight: Radius.circular(bottomRight),
+      topLeft: ui.Radius.circular(topLeft),
+      topRight: ui.Radius.circular(topRight),
+      bottomLeft: ui.Radius.circular(bottomLeft),
+      bottomRight: ui.Radius.circular(bottomRight),
     );
   }
 }
 
 class BoxShadow {
-  final Color color;
-  final Offset offset;
+  final ui.Color color;
+  final ui.Offset offset;
   final double blurRadius;
   final double spreadRadius;
 
   const BoxShadow({
-    this.color = const Color(0xFF000000),
-    this.offset = Offset.zero,
+    this.color = const ui.Color(0xFF000000),
+    this.offset = const ui.Offset(0, 0),
     this.blurRadius = 0.0,
     this.spreadRadius = 0.0,
   });
 
-  Paint toPaint() {
-    return Paint()
+  ui.Paint toPaint() {
+    return ui.Paint()
       ..color = color
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurRadius);
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blurRadius);
   }
 }
 
@@ -272,20 +279,20 @@ class BoxDecoration {
 }
 
 class Border {
-  final Color color;
+  final ui.Color color;
   final double width;
-  const Border({this.color = const Color(0xFF000000), this.width = 1.0});
+  const Border({this.color = const ui.Color(0xFF000000), this.width = 1.0});
 }
 
 typedef DrawCallback = void Function(
-    Canvas canvas, Offset offset, Layout layout);
+    ui.Canvas canvas, ui.Offset offset, Layout layout);
 
 typedef LayoutCallback = Layout Function(List<Layout> children);
 
 /// The result of a layout pass.
 class Layout {
-  final Size size;
-  final Offset offset;
+  final ui.Size size;
+  final ui.Offset offset;
   final List<Layout>? children;
   final LayoutData? data;
   final DrawCallback? draw;
@@ -295,7 +302,7 @@ class Layout {
 
   const Layout({
     required this.size,
-    this.offset = Offset.zero,
+    this.offset = const ui.Offset(0, 0),
     this.children,
     this.data,
     this.draw,
@@ -304,8 +311,8 @@ class Layout {
   });
 
   Layout copyWith({
-    Size? size,
-    Offset? offset,
+    ui.Size? size,
+    ui.Offset? offset,
     List<Layout>? children,
     LayoutData? data,
     DrawCallback? draw,
@@ -321,73 +328,5 @@ class Layout {
       transform: transform ?? this.transform,
       opacity: opacity ?? this.opacity,
     );
-  }
-}
-
-/// A component that bridges the standard build tree with the layout and draw passes.
-///
-/// It coordinates the measurement of itself and its children, then "yeets" the
-/// resulting [Layout] data up the tree. These results are gathered by the
-/// nearest ancestor boundary or the root renderer to construct the final scene graph.
-class Render extends Component {
-  final Component? child;
-
-  /// The constraints to provide to the child.
-  /// If null, the parent's constraints are passed through.
-  final BoxConstraints? constraints;
-
-  /// Defines how to measure this fragment and its children.
-  /// If null, defaults to a passthrough that returns the first child's layout.
-  final LayoutCallback measure;
-
-  /// Defines how to paint this fragment.
-  final DrawCallback? draw;
-
-  const Render({
-    super.key,
-    this.child,
-    this.constraints,
-    LayoutCallback? measure,
-    this.draw,
-  }) : this.measure = measure ?? passthrough;
-
-  @override
-  Iterable<Component>? render() {
-    // Optimization: Leaf nodes don't need to Gather or subscribe to context.
-    // They only need to measure and draw themselves.
-    if (child == null) {
-      final layout = measure(const []);
-      return Yeet(value: layout.copyWith(draw: draw));
-    }
-
-    // Constraints received from parent.
-    final parentConstraints = useContext(constraintsContext);
-    // If child adjust constraints.
-    final innerConstraints = constraints ?? parentConstraints;
-
-    // Use Gather to gather all children and then call measure.
-    // If the constraints are not same as parent, we wrap the child in a
-    // ContextProvider to provide the new constraints to the child.
-    return Gather<Layout>(
-      children: [
-        innerConstraints == parentConstraints
-            ? child!
-            : ContextProvider(
-                context: constraintsContext,
-                value: innerConstraints,
-                child: child!,
-              ),
-      ],
-      then: (results) {
-        final layout = measure(results);
-        return Yeet(value: layout.copyWith(draw: draw));
-      },
-    );
-  }
-
-  /// Default layout measure that returns the first child's layout.
-  static Layout passthrough(List<Layout> children) {
-    if (children.isEmpty) return const Layout(size: Size.zero);
-    return children.first;
   }
 }

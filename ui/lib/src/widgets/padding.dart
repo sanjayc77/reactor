@@ -1,7 +1,7 @@
-import 'dart:ui';
-import 'package:reactor_core/reactor_core.dart';
-import 'framework.dart';
-import 'widget.dart';
+import 'dart:ui' as ui;
+
+import 'package:reactor_ui/reactor_ui.dart';
+import 'render.dart';
 
 class Padding extends StatelessWidget {
   final EdgeInsets padding;
@@ -22,14 +22,14 @@ class Padding extends StatelessWidget {
           return Layout(size: padding.collapsedSize);
         }
         final childLayout = childLayouts.first;
-        final size = Size(
+        final size = ui.Size(
           childLayout.size.width + padding.left + padding.right,
           childLayout.size.height + padding.top + padding.bottom,
         );
         return Layout(
           size: size,
           children: [
-            childLayout.copyWith(offset: Offset(padding.left, padding.top))
+            childLayout.copyWith(offset: ui.Offset(padding.left, padding.top))
           ],
         );
       },
