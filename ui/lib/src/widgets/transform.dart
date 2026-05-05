@@ -1,0 +1,69 @@
+import 'dart:ui';
+import 'package:reactor_core/reactor_core.dart';
+import 'package:vector_math/vector_math_64.dart' show Matrix4;
+import 'framework.dart';
+import 'widget.dart';
+
+class Transform extends StatelessWidget {
+  final Matrix4 transform;
+  final Component child;
+  final Alignment? alignment;
+  final Offset? origin;
+
+  const Transform({
+    super.key,
+    required this.transform,
+    required this.child,
+    this.alignment,
+    this.origin,
+  });
+
+  Transform.rotate({
+    super.key,
+    required double angle,
+    required this.child,
+    this.alignment = Alignment.center,
+    this.origin,
+  }) : transform = Matrix4.rotationZ(angle);
+
+  Transform.scale({
+    super.key,
+    required double scale,
+    required this.child,
+    this.alignment = Alignment.center,
+    this.origin,
+  }) : transform = Matrix4.diagonal3Values(scale, scale, 1.0);
+
+  Transform.translate({
+    super.key,
+    required Offset offset,
+    required this.child,
+  })  : transform = Matrix4.translationValues(offset.dx, offset.dy, 0.0),
+        alignment = null,
+        origin = null;
+
+  @override
+  Component? build() {
+    return Render(
+      child: child,
+      measure: (children) {
+        if (children.isEmpty) return const Layout(size: Size.zero);
+
+        final childLayout = children.first;
+        Matrix4 effectiveTransform = transform;
+
+        if (alignment != null || origin != null) {
+          final Offset translation =
+              (alignment?.resolve(childLayout.size) ?? Offset.zero) +
+                  (origin ?? Offset.zero);
+          effectiveTransform = Matrix4.translationValues(
+                  translation.dx, translation.dy, 0.0) *
+              transform *
+              Matrix4.translationValues(-translation.dx, -translation.dy, 0.0);
+        }
+
+        return childLayout.copyWith(transform: effectiveTransform);
+      },
+    );
+  }
+}

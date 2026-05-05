@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:reactor_core/reactor_core.dart';
-import '../rendering.dart';
+import 'framework.dart';
 
 @immutable
 abstract class Widget extends Component {

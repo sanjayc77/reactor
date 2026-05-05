@@ -1,6 +1,6 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
 import 'package:reactor_core/reactor_core.dart';
-import 'rendering.dart';
+import 'widgets/framework.dart';
 
 void render(Component app) {
   Renderer(app);
@@ -15,10 +15,10 @@ class Renderer {
         children: app,
         then: _paint,
       ),
-      (reconciler) => PlatformDispatcher.instance.scheduleFrame(),
+      (reconciler) => ui.PlatformDispatcher.instance.scheduleFrame(),
     );
 
-    PlatformDispatcher.instance.onBeginFrame =
+    ui.PlatformDispatcher.instance.onBeginFrame =
         (duration) => _reconciler.reconcile();
   }
 
@@ -29,27 +29,46 @@ class Renderer {
     );
     if (results.isNotEmpty) {
       final layout = results.first;
-      final recorder = PictureRecorder();
-      final canvas = Canvas(recorder);
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
 
       /// Recursively paint the layout tree.
-      _paintNode(canvas, Offset.zero, layout);
+      _paintNode(canvas, ui.Offset.zero, layout);
 
       final picture = recorder.endRecording();
-      final sceneBuilder = SceneBuilder()..addPicture(Offset.zero, picture);
+      final sceneBuilder = ui.SceneBuilder()
+        ..addPicture(ui.Offset.zero, picture);
 
       final scene = sceneBuilder.build();
 
       // Submit to the first available view
-      if (PlatformDispatcher.instance.views.isNotEmpty) {
-        PlatformDispatcher.instance.views.first.render(scene);
+      if (ui.PlatformDispatcher.instance.views.isNotEmpty) {
+        ui.PlatformDispatcher.instance.views.first.render(scene);
       }
     }
     return null;
   }
 
-  void _paintNode(Canvas canvas, Offset accumulatedOffset, Layout layout) {
+  void _paintNode(
+      ui.Canvas canvas, ui.Offset accumulatedOffset, Layout layout) {
     final currentOffset = accumulatedOffset + layout.offset;
+
+    final hasTransform = layout.transform != null;
+    final hasOpacity = layout.opacity != null && layout.opacity! < 1.0;
+
+    if (hasTransform) {
+      canvas.save();
+      // Apply transform around the top-left of the layout's position
+      canvas.translate(currentOffset.dx, currentOffset.dy);
+      canvas.transform(layout.transform!.storage);
+      canvas.translate(-currentOffset.dx, -currentOffset.dy);
+    }
+
+    if (hasOpacity) {
+      final paint = ui.Paint()
+        ..color = ui.Color.fromRGBO(0, 0, 0, layout.opacity!);
+      canvas.saveLayer(currentOffset & layout.size, paint);
+    }
 
     // 1. Draw current node
     layout.draw?.call(canvas, currentOffset, layout);
@@ -59,6 +78,14 @@ class Renderer {
       for (final child in layout.children!) {
         _paintNode(canvas, currentOffset, child);
       }
+    }
+
+    if (hasOpacity) {
+      canvas.restore();
+    }
+
+    if (hasTransform) {
+      canvas.restore();
     }
   }
 }

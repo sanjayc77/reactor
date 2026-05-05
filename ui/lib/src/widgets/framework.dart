@@ -1,4 +1,6 @@
 import 'dart:ui';
+import 'dart:ui' as ui;
+import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 import 'package:reactor_ui/reactor_ui.dart';
 
@@ -121,7 +123,158 @@ class EdgeInsets {
         right = horizontal,
         bottom = vertical;
 
+  const EdgeInsets.only({
+    this.left = 0.0,
+    this.top = 0.0,
+    this.right = 0.0,
+    this.bottom = 0.0,
+  });
+
   Size get collapsedSize => Size(left + right, top + bottom);
+}
+
+class Alignment {
+  final double x;
+  final double y;
+
+  const Alignment(this.x, this.y);
+
+  static const Alignment topLeft = Alignment(-1.0, -1.0);
+  static const Alignment topCenter = Alignment(0.0, -1.0);
+  static const Alignment topRight = Alignment(1.0, -1.0);
+  static const Alignment centerLeft = Alignment(-1.0, 0.0);
+  static const Alignment center = Alignment(0.0, 0.0);
+  static const Alignment centerRight = Alignment(1.0, 0.0);
+  static const Alignment bottomLeft = Alignment(-1.0, 1.0);
+  static const Alignment bottomCenter = Alignment(0.0, 1.0);
+  static const Alignment bottomRight = Alignment(1.0, 1.0);
+
+  Offset resolve(Size size) {
+    final double centerX = size.width / 2.0;
+    final double centerY = size.height / 2.0;
+    return Offset(
+      centerX + x * centerX,
+      centerY + y * centerY,
+    );
+  }
+
+  Offset withinRect(Rect rect) {
+    final double halfWidth = rect.width / 2.0;
+    final double halfHeight = rect.height / 2.0;
+    return Offset(
+      rect.left + halfWidth + x * halfWidth,
+      rect.top + halfHeight + y * halfHeight,
+    );
+  }
+}
+
+class BorderRadius {
+  final double topLeft;
+  final double topRight;
+  final double bottomLeft;
+  final double bottomRight;
+
+  const BorderRadius.all(double radius)
+      : topLeft = radius,
+        topRight = radius,
+        bottomLeft = radius,
+        bottomRight = radius;
+
+  const BorderRadius.only({
+    this.topLeft = 0.0,
+    this.topRight = 0.0,
+    this.bottomLeft = 0.0,
+    this.bottomRight = 0.0,
+  });
+
+  const BorderRadius.circular(double radius) : this.all(radius);
+
+  static const BorderRadius zero = BorderRadius.all(0.0);
+
+  RRect toRRect(Rect rect) {
+    return RRect.fromRectAndCorners(
+      rect,
+      topLeft: Radius.circular(topLeft),
+      topRight: Radius.circular(topRight),
+      bottomLeft: Radius.circular(bottomLeft),
+      bottomRight: Radius.circular(bottomRight),
+    );
+  }
+}
+
+class BoxShadow {
+  final Color color;
+  final Offset offset;
+  final double blurRadius;
+  final double spreadRadius;
+
+  const BoxShadow({
+    this.color = const Color(0xFF000000),
+    this.offset = Offset.zero,
+    this.blurRadius = 0.0,
+    this.spreadRadius = 0.0,
+  });
+
+  Paint toPaint() {
+    return Paint()
+      ..color = color
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurRadius);
+  }
+}
+
+abstract class DecorationGradient {
+  const DecorationGradient();
+  ui.Paint toPaint(ui.Rect rect);
+}
+
+class LinearGradient extends DecorationGradient {
+  final List<ui.Color> colors;
+  final List<double>? stops;
+  final Alignment begin;
+  final Alignment end;
+  final ui.TileMode tileMode;
+
+  const LinearGradient({
+    required this.colors,
+    this.stops,
+    this.begin = Alignment.centerLeft,
+    this.end = Alignment.centerRight,
+    this.tileMode = ui.TileMode.clamp,
+  });
+
+  @override
+  ui.Paint toPaint(ui.Rect rect) {
+    return ui.Paint()
+      ..shader = ui.Gradient.linear(
+        begin.withinRect(rect),
+        end.withinRect(rect),
+        colors,
+        stops,
+        tileMode,
+      );
+  }
+}
+
+class BoxDecoration {
+  final ui.Color? color;
+  final DecorationGradient? gradient;
+  final BorderRadius? borderRadius;
+  final List<BoxShadow>? boxShadow;
+  final Border? border;
+
+  const BoxDecoration({
+    this.color,
+    this.gradient,
+    this.borderRadius,
+    this.boxShadow,
+    this.border,
+  });
+}
+
+class Border {
+  final Color color;
+  final double width;
+  const Border({this.color = const Color(0xFF000000), this.width = 1.0});
 }
 
 typedef DrawCallback = void Function(
@@ -137,12 +290,17 @@ class Layout {
   final LayoutData? data;
   final DrawCallback? draw;
 
+  final Matrix4? transform;
+  final double? opacity;
+
   const Layout({
     required this.size,
     this.offset = Offset.zero,
     this.children,
     this.data,
     this.draw,
+    this.transform,
+    this.opacity,
   });
 
   Layout copyWith({
@@ -151,6 +309,8 @@ class Layout {
     List<Layout>? children,
     LayoutData? data,
     DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
   }) {
     return Layout(
       size: size ?? this.size,
@@ -158,6 +318,8 @@ class Layout {
       children: children ?? this.children,
       data: data ?? this.data,
       draw: draw ?? this.draw,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
     );
   }
 }
