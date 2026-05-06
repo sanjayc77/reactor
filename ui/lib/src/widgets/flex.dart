@@ -51,8 +51,32 @@ class Flex extends StatelessWidget {
   Component? build() {
     final constraints = useContext(constraintsContext);
 
+    final mainMax = direction == Axis.horizontal
+        ? constraints.maxWidth
+        : constraints.maxHeight;
+
+    final isStretch = crossAxisAlignment == CrossAxisAlignment.stretch;
+
+    // Build constraints for children.
+    // We allow children to be any size in the main axis (up to mainMax).
+    // In the cross axis, we force them to match parent min/max only if stretching.
+    final childConstraints = direction == Axis.horizontal
+        ? BoxConstraints(
+            minWidth: 0,
+            maxWidth: mainMax,
+            minHeight: isStretch ? constraints.minHeight : 0,
+            maxHeight: constraints.maxHeight,
+          )
+        : BoxConstraints(
+            minWidth: isStretch ? constraints.minWidth : 0,
+            maxWidth: constraints.maxWidth,
+            minHeight: 0,
+            maxHeight: mainMax,
+          );
+
     return Render(
       child: Fragment(children),
+      constraints: childConstraints,
       measure: (results) {
         if (results.isEmpty) {
           return const Layout(size: Size.zero);
@@ -64,30 +88,28 @@ class Flex extends StatelessWidget {
 
         for (final res in results) {
           final data = res.data;
+          final size =
+              direction == Axis.horizontal ? res.size.width : res.size.height;
           if (data is FlexLayoutData && data.flex > 0) {
             totalFlex += data.flex;
           } else {
-            usedMainSpace +=
-                direction == Axis.horizontal ? res.size.width : res.size.height;
+            usedMainSpace += size;
           }
           final crossSize =
               direction == Axis.horizontal ? res.size.height : res.size.width;
           if (crossSize > maxCrossSize) maxCrossSize = crossSize;
         }
 
-        final mainMax = direction == Axis.horizontal
-            ? constraints.maxWidth
-            : constraints.maxHeight;
-        final remainingSpace =
-            (mainMax - usedMainSpace).clamp(0.0, double.infinity);
+        // 2. Main-Axis Space Distribution
+        final remainingSpace = (mainMax - usedMainSpace).clamp(0.0, mainMax);
+        final flexShare = totalFlex > 0 ? remainingSpace / totalFlex : 0.0;
 
-        double currentPos = 0;
         double spacing = 0;
+        double currentPos = 0;
 
-        if (totalFlex == 0) {
+        if (totalFlex == 0 && remainingSpace > 0) {
           switch (mainAxisAlignment) {
             case MainAxisAlignment.start:
-              currentPos = 0;
               break;
             case MainAxisAlignment.end:
               currentPos = remainingSpace;
@@ -96,9 +118,9 @@ class Flex extends StatelessWidget {
               currentPos = remainingSpace / 2;
               break;
             case MainAxisAlignment.spaceBetween:
-              if (results.length > 1) {
-                spacing = remainingSpace / (results.length - 1);
-              }
+              spacing = results.length > 1
+                  ? remainingSpace / (results.length - 1)
+                  : 0;
               break;
             case MainAxisAlignment.spaceAround:
               spacing = remainingSpace / results.length;
@@ -111,42 +133,33 @@ class Flex extends StatelessWidget {
           }
         }
 
+        // 3. Second pass: Position children and final measurement
         final List<Layout> positionedChildren = [];
-
         for (final res in results) {
+          final data = res.data;
           double mainSize =
               direction == Axis.horizontal ? res.size.width : res.size.height;
           double crossSize =
               direction == Axis.horizontal ? res.size.height : res.size.width;
 
-          final data = res.data;
           if (data is FlexLayoutData && data.flex > 0) {
-            final flexShare = (data.flex / totalFlex) * remainingSpace;
-            if (data.fit == FlexFit.tight) {
-              mainSize = flexShare;
-            } else {
-              // Loose: take up to flexShare
-              mainSize = mainSize.clamp(0.0, flexShare);
-            }
+            mainSize = flexShare * data.flex;
           }
 
+          // Cross-axis alignment
           double crossOffset = 0;
-          if (crossAxisAlignment == CrossAxisAlignment.stretch) {
-            crossSize = maxCrossSize;
-          } else {
-            switch (crossAxisAlignment) {
-              case CrossAxisAlignment.start:
-                crossOffset = 0;
-                break;
-              case CrossAxisAlignment.end:
-                crossOffset = maxCrossSize - crossSize;
-                break;
-              case CrossAxisAlignment.center:
-                crossOffset = (maxCrossSize - crossSize) / 2;
-                break;
-              default:
-                break;
-            }
+          switch (crossAxisAlignment) {
+            case CrossAxisAlignment.start:
+              break;
+            case CrossAxisAlignment.end:
+              crossOffset = maxCrossSize - crossSize;
+              break;
+            case CrossAxisAlignment.center:
+              crossOffset = (maxCrossSize - crossSize) / 2;
+              break;
+            case CrossAxisAlignment.stretch:
+              crossSize = maxCrossSize;
+              break;
           }
 
           positionedChildren.add(res.copyWith(
@@ -161,9 +174,10 @@ class Flex extends StatelessWidget {
           currentPos += mainSize + spacing;
         }
 
+        final totalMainSize = (currentPos - spacing).clamp(0.0, mainMax);
         final finalSize = direction == Axis.horizontal
-            ? Size(currentPos, maxCrossSize)
-            : Size(maxCrossSize, currentPos);
+            ? Size(totalMainSize, maxCrossSize)
+            : Size(maxCrossSize, totalMainSize);
 
         return Layout(
           size: constraints.constrain(finalSize),

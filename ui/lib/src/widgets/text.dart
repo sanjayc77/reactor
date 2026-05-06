@@ -1,22 +1,16 @@
-import 'dart:ui';
-
+import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'render.dart';
 
+/// A widget that renders a single-style string of text.
 class Text extends StatelessWidget {
   final String text;
-  final Color color;
-  final double fontSize;
-  final FontWeight fontWeight;
-  final FontStyle fontStyle;
+  final TextStyle? style;
 
   const Text(
     this.text, {
     super.key,
-    this.color = const Color(0xFF000000),
-    this.fontSize = 14.0,
-    this.fontWeight = FontWeight.normal,
-    this.fontStyle = FontStyle.normal,
+    this.style,
   });
 
   @override
@@ -24,25 +18,34 @@ class Text extends StatelessWidget {
     final constraints = useContext(constraintsContext);
 
     final paragraph = useMemo(() {
-      final pb = ParagraphBuilder(ParagraphStyle(
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        fontStyle: fontStyle,
+      final effectiveStyle = style ?? const TextStyle();
+      
+      final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
+        fontSize: effectiveStyle.fontSize ?? 14.0,
+        fontWeight: effectiveStyle.fontWeight,
+        fontStyle: effectiveStyle.fontStyle,
+        fontFamily: effectiveStyle.fontFamily ?? 
+            const String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial'),
+        height: effectiveStyle.height,
       ))
-        ..pushStyle(TextStyle(
-          color: color,
-          fontWeight: fontWeight,
-          fontStyle: fontStyle,
+        ..pushStyle(ui.TextStyle(
+          color: effectiveStyle.color ?? const ui.Color(0xFF000000),
+          fontSize: effectiveStyle.fontSize,
+          fontWeight: effectiveStyle.fontWeight,
+          fontStyle: effectiveStyle.fontStyle,
+          fontFamily: effectiveStyle.fontFamily ?? 
+              const String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial'),
+          letterSpacing: effectiveStyle.letterSpacing,
         ))
         ..addText(text);
 
       return pb.build()
-        ..layout(ParagraphConstraints(width: constraints.maxWidth));
-    }, [text, color, fontSize, fontWeight, fontStyle, constraints.maxWidth]);
+        ..layout(ui.ParagraphConstraints(width: constraints.maxWidth));
+    }, [text, style, constraints.maxWidth]);
 
     return Render(
       measure: (children) => Layout(
-        size: Size(paragraph.longestLine, paragraph.height),
+        size: ui.Size(paragraph.longestLine, paragraph.height),
       ),
       draw: (canvas, offset, layout) {
         canvas.drawParagraph(paragraph, offset);

@@ -330,3 +330,70 @@ class Layout {
     );
   }
 }
+
+/// A style that defines how text should be rendered.
+class TextStyle {
+  final ui.Color? color;
+  final String? fontFamily;
+  final double? fontSize;
+  final ui.FontWeight? fontWeight;
+  final ui.FontStyle? fontStyle;
+  final double? height;
+  final double? letterSpacing;
+
+  const TextStyle({
+    this.color,
+    this.fontFamily,
+    this.fontSize,
+    this.fontWeight,
+    this.fontStyle,
+    this.height,
+    this.letterSpacing,
+  });
+
+  TextStyle copyWith({
+    ui.Color? color,
+    String? fontFamily,
+    double? fontSize,
+    ui.FontWeight? fontWeight,
+    ui.FontStyle? fontStyle,
+    double? height,
+    double? letterSpacing,
+  }) {
+    return TextStyle(
+      color: color ?? this.color,
+      fontFamily: fontFamily ?? this.fontFamily,
+      fontSize: fontSize ?? this.fontSize,
+      fontWeight: fontWeight ?? this.fontWeight,
+      fontStyle: fontStyle ?? this.fontStyle,
+      height: height ?? this.height,
+      letterSpacing: letterSpacing ?? this.letterSpacing,
+    );
+  }
+
+  TextStyle merge(TextStyle? other) {
+    if (other == null) return this;
+    return copyWith(
+      color: other.color,
+      fontFamily: other.fontFamily,
+      fontSize: other.fontSize,
+      fontWeight: other.fontWeight,
+      fontStyle: other.fontStyle,
+      height: other.height,
+      letterSpacing: other.letterSpacing,
+    );
+  }
+}
+
+/// A node in a tree of text spans.
+class TextSpan {
+  final String? text;
+  final TextStyle? style;
+  final List<TextSpan>? children;
+
+  const TextSpan({
+    this.text,
+    this.style,
+    this.children,
+  });
+}

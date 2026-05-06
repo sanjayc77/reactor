@@ -15,5 +15,7 @@ export 'src/widgets/decorated_box.dart';
 export 'src/widgets/opacity.dart';
 export 'src/widgets/transform.dart';
 export 'src/widgets/image.dart';
+export 'src/widgets/rich_text.dart';
 export 'src/services/image_cache.dart';
+export 'src/services/font_manager.dart';
 export 'src/renderer.dart' show render;

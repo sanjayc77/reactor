@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/renderer.dart';
 import 'package:http/http.dart' as http;
 import 'dart:typed_data';
 
@@ -81,7 +82,7 @@ void main() {
       ),
     );
 
-    final reconciler = render(app);
+    final reconciler = Renderer(app).reconciler;
     reconciler.reconcile();
 
     // Initial state: loading (null image, size 0)

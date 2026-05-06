@@ -1,11 +1,15 @@
 import 'dart:ui' as ui;
 import 'package:reactor_core/reactor_core.dart';
 import 'builtins.dart';
+import 'widgets/widget.dart';
 
-Reconciler render(Component app) {
-  return Renderer(app).reconciler;
+import 'package:meta/meta.dart';
+
+void render(Component app) {
+  Renderer(app);
 }
 
+@internal
 class Renderer {
   late final Reconciler _reconciler;
   Reconciler get reconciler => _reconciler;
@@ -13,7 +17,13 @@ class Renderer {
   Renderer(Component app) {
     _reconciler = reconcile(
       Gather<Layout>(
-        children: app,
+        children: [
+          ContextProvider<BoxConstraints>(
+            context: constraintsContext,
+            value: _currentConstraints,
+            child: app,
+          ),
+        ],
         then: _paint,
       ),
       (reconciler) => ui.PlatformDispatcher.instance.scheduleFrame(),
@@ -21,6 +31,29 @@ class Renderer {
 
     ui.PlatformDispatcher.instance.onBeginFrame =
         (duration) => _reconciler.reconcile();
+
+    ui.PlatformDispatcher.instance.onMetricsChanged = () {
+      _reconciler.update(Gather<Layout>(
+        children: [
+          ContextProvider<BoxConstraints>(
+            context: constraintsContext,
+            value: _currentConstraints,
+            child: app,
+          ),
+        ],
+        then: _paint,
+      ));
+    };
+  }
+
+  BoxConstraints get _currentConstraints {
+    final view = ui.PlatformDispatcher.instance.views.isNotEmpty
+        ? ui.PlatformDispatcher.instance.views.first
+        : null;
+    if (view == null) return const BoxConstraints();
+
+    final logicalSize = view.physicalSize / view.devicePixelRatio;
+    return BoxConstraints.tight(logicalSize);
   }
 
   Iterable<Component>? _paint(List<Layout> results) {
@@ -33,8 +66,14 @@ class Renderer {
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
 
+      // Scale logical pixels to physical pixels
+      final view = ui.PlatformDispatcher.instance.views.first;
+      final ratio = view.devicePixelRatio;
+
+      canvas.scale(ratio, ratio);
+
       /// Recursively paint the layout tree.
-      _paintNode(canvas, ui.Offset.zero, layout);
+      paintNode(canvas, ui.Offset.zero, layout);
 
       final picture = recorder.endRecording();
       final sceneBuilder = ui.SceneBuilder()
@@ -50,7 +89,7 @@ class Renderer {
     return null;
   }
 
-  void _paintNode(
+  static void paintNode(
       ui.Canvas canvas, ui.Offset accumulatedOffset, Layout layout) {
     final currentOffset = accumulatedOffset + layout.offset;
 
@@ -77,7 +116,7 @@ class Renderer {
     // 2. Draw children recursively
     if (layout.children != null) {
       for (final child in layout.children!) {
-        _paintNode(canvas, currentOffset, child);
+        paintNode(canvas, currentOffset, child);
       }
     }
 

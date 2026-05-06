@@ -28,6 +28,7 @@ class DecoratedBox extends StatelessWidget {
       },
       draw: (canvas, offset, layout) {
         final rect = offset & layout.size;
+        if (!rect.isFinite) return;
 
         // 1. Shadows
         if (decoration.boxShadow != null) {
