@@ -38,6 +38,7 @@ class Flex extends StatelessWidget {
   final List<Component> children;
   final MainAxisAlignment mainAxisAlignment;
   final CrossAxisAlignment crossAxisAlignment;
+  final double gap;
 
   const Flex({
     super.key,
@@ -45,6 +46,7 @@ class Flex extends StatelessWidget {
     required this.children,
     this.mainAxisAlignment = MainAxisAlignment.start,
     this.crossAxisAlignment = CrossAxisAlignment.center,
+    this.gap = 0.0,
   });
 
   @override
@@ -58,8 +60,6 @@ class Flex extends StatelessWidget {
     final isStretch = crossAxisAlignment == CrossAxisAlignment.stretch;
 
     // Build constraints for children.
-    // We allow children to be any size in the main axis (up to mainMax).
-    // In the cross axis, we force them to match parent min/max only if stretching.
     final childConstraints = direction == Axis.horizontal
         ? BoxConstraints(
             minWidth: 0,
@@ -101,7 +101,9 @@ class Flex extends StatelessWidget {
         }
 
         // 2. Main-Axis Space Distribution
-        final remainingSpace = (mainMax - usedMainSpace).clamp(0.0, mainMax);
+        final totalGap = results.length > 1 ? (results.length - 1) * gap : 0.0;
+        final remainingSpace =
+            (mainMax - usedMainSpace - totalGap).clamp(0.0, mainMax);
         final flexShare = totalFlex > 0 ? remainingSpace / totalFlex : 0.0;
 
         double spacing = 0;
@@ -171,10 +173,10 @@ class Flex extends StatelessWidget {
                 : Size(crossSize, mainSize),
           ));
 
-          currentPos += mainSize + spacing;
+          currentPos += mainSize + spacing + gap;
         }
 
-        final totalMainSize = (currentPos - spacing).clamp(0.0, mainMax);
+        final totalMainSize = (currentPos - spacing - gap).clamp(0.0, mainMax);
         final finalSize = direction == Axis.horizontal
             ? Size(totalMainSize, maxCrossSize)
             : Size(maxCrossSize, totalMainSize);
@@ -193,6 +195,7 @@ class Row extends Flex {
     super.key,
     super.mainAxisAlignment,
     super.crossAxisAlignment,
+    super.gap,
     required super.children,
   }) : super(direction: Axis.horizontal);
 }
@@ -202,6 +205,7 @@ class Column extends Flex {
     super.key,
     super.mainAxisAlignment,
     super.crossAxisAlignment,
+    super.gap,
     required super.children,
   }) : super(direction: Axis.vertical);
 }

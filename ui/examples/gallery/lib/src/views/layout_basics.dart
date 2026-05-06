@@ -60,7 +60,7 @@ class LayoutBasicsView extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: ui.Color(0xFFFFFFFF),
-                  border: Border(color: ui.Color(0xFFCCCCCC), width: 2.0),
+                  border: Border.all(color: ui.Color(0xFFCCCCCC), width: 2.0),
                 ),
                 child: Stack(
                   children: const [

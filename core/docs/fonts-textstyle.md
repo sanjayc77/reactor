@@ -10,6 +10,13 @@ Reactor aim for "90% visual impact" with minimal engineering overhead. High-end 
 
 By focusing on these three, we can recreate complex typographic designs (like design system specimens) without implementing the full complexity of OpenType feature engines.
 
+### Design System Library Analysis
+Based on professional design specimens (e.g., catalog-style layouts), the following capabilities are critical for "pulling off" high-end typography-centric UIs:
+- **Spatial Precision**: Typography depends on the white space around it. Missing `gap` in Flex layouts forces awkward manual spacing.
+- **Graphic Lines**: Fine horizontal/vertical dividers are often "single-side" borders (e.g., a 0.5pt bottom border for table rows).
+- **Wrapping & Grids**: Many typographic elements (tags, swatches) require a `Wrap` layout to handle variable content widths gracefully.
+- **Exclusion Zones**: Drop caps require the text layout engine to respect "holes" or "offsets" in the first few lines of a paragraph.
+
 ## Current Support
 - **FontFamily**: Support for custom fonts registered via `FontManager`.
 - **FontSize**: Standard point-sized text scaling.
@@ -32,10 +39,18 @@ Advanced fonts contain metadata for sophisticated glyph substitutions:
 
 ### 2. Baseline & Layout
 - **Baseline Shift**: Moving specific characters up or down relative to the line's baseline.
-- **Drop Caps**: Large initial letters that drop down into multiple lines of text.
+- **Drop Caps**: Large initial letters that drop down into multiple lines of text. 
+    - *Implementation Strategy*: Requires either `ui.ParagraphBuilder` support for floating regions (limited in `dart:ui`) or a "multi-box" approach where the first paragraph segment is manually offset.
 - **Hanging Punctuation**: Allowing quotation marks or bullets to sit outside the text block alignment.
 
-### 3. Advanced Justification
+### 3. Layout & Decoration Support
+Typographic excellence requires layout primitives that respect the "rhythm" of the text:
+- **Gap Support**: Native `gap` in Flex (Row/Column) to maintain consistent vertical/horizontal rhythm.
+- **Individual Border Sides**: Ability to specify `Border.bottom` or `Border.left` for editorial dividers and vertical "accent" lines.
+- **Wrap & Flow**: A `Wrap` widget to handle typographic elements that don't fit on a single line but aren't strictly a column.
+- **Grid Layout**: A deterministic `Grid` system for specimen-style alignment of numeric data and labels.
+
+### 4. Advanced Justification
 - **Hyphenation**: Breaking words across lines to maintain even word spacing.
 - **Sub-pixel Kerning**: Fine-tuning the space between specific pairs of letters (e.g., "AV").
 

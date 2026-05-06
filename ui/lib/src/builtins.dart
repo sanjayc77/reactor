@@ -278,10 +278,63 @@ class BoxDecoration {
   });
 }
 
-class Border {
+class BorderSide {
   final ui.Color color;
   final double width;
-  const Border({this.color = const ui.Color(0xFF000000), this.width = 1.0});
+
+  const BorderSide({
+    this.color = const ui.Color(0xFF000000),
+    this.width = 0.0,
+  });
+
+  static const none = BorderSide(width: 0.0);
+
+  bool get isVisible => width > 0;
+}
+
+class Border {
+  final BorderSide top;
+  final BorderSide right;
+  final BorderSide bottom;
+  final BorderSide left;
+
+  const Border({
+    this.top = BorderSide.none,
+    this.right = BorderSide.none,
+    this.bottom = BorderSide.none,
+    this.left = BorderSide.none,
+  });
+
+  Border.all({
+    ui.Color color = const ui.Color(0xFF000000),
+    double width = 1.0,
+  })  : top = BorderSide(color: color, width: width),
+        right = BorderSide(color: color, width: width),
+        bottom = BorderSide(color: color, width: width),
+        left = BorderSide(color: color, width: width);
+
+  const Border.symmetric({
+    BorderSide vertical = BorderSide.none,
+    BorderSide horizontal = BorderSide.none,
+  })  : top = vertical,
+        bottom = vertical,
+        left = horizontal,
+        right = horizontal;
+
+  const Border.only({
+    this.top = BorderSide.none,
+    this.right = BorderSide.none,
+    this.bottom = BorderSide.none,
+    this.left = BorderSide.none,
+  });
+
+  bool get isUniform =>
+      top.color == right.color &&
+      top.color == bottom.color &&
+      top.color == left.color &&
+      top.width == right.width &&
+      top.width == bottom.width &&
+      top.width == left.width;
 }
 
 typedef DrawCallback = void Function(

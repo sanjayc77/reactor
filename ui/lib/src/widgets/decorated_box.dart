@@ -63,15 +63,42 @@ class DecoratedBox extends StatelessWidget {
 
         // 3. Border
         if (decoration.border != null) {
-          final borderPaint = Paint()
-            ..color = decoration.border!.color
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = decoration.border!.width;
-          if (decoration.borderRadius != null) {
-            canvas.drawRRect(
-                decoration.borderRadius!.toRRect(rect), borderPaint);
+          final border = decoration.border!;
+          if (border.isUniform) {
+            final borderPaint = Paint()
+              ..color = border.top.color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = border.top.width;
+            if (decoration.borderRadius != null) {
+              canvas.drawRRect(
+                  decoration.borderRadius!.toRRect(rect), borderPaint);
+            } else {
+              canvas.drawRect(rect, borderPaint);
+            }
           } else {
-            canvas.drawRect(rect, borderPaint);
+            // Draw individual sides. Currently only supports straight edges (no BorderRadius).
+            final paint = Paint()..style = PaintingStyle.stroke;
+
+            if (border.top.isVisible) {
+              paint.color = border.top.color;
+              paint.strokeWidth = border.top.width;
+              canvas.drawLine(rect.topLeft, rect.topRight, paint);
+            }
+            if (border.right.isVisible) {
+              paint.color = border.right.color;
+              paint.strokeWidth = border.right.width;
+              canvas.drawLine(rect.topRight, rect.bottomRight, paint);
+            }
+            if (border.bottom.isVisible) {
+              paint.color = border.bottom.color;
+              paint.strokeWidth = border.bottom.width;
+              canvas.drawLine(rect.bottomLeft, rect.bottomRight, paint);
+            }
+            if (border.left.isVisible) {
+              paint.color = border.left.color;
+              paint.strokeWidth = border.left.width;
+              canvas.drawLine(rect.topLeft, rect.bottomLeft, paint);
+            }
           }
         }
       },
