@@ -2,10 +2,13 @@ import 'dart:ui' as ui;
 import 'package:reactor_core/reactor_core.dart';
 import 'builtins.dart';
 import 'widgets/widget.dart';
-
 import 'package:meta/meta.dart';
+import 'binding/binding.dart' as binding;
 
 void render(Component app) {
+  if (binding.kDebugMode) {
+    binding.ensureInitialized();
+  }
   Renderer(app);
 }
 
@@ -44,6 +47,15 @@ class Renderer {
         then: _paint,
       ));
     };
+
+    if (binding.kDebugMode) {
+      binding.addReassembleListener(reassemble);
+    }
+  }
+
+  /// Reassembles the application, forcing a full re-render.
+  void reassemble() {
+    _reconciler.reassemble();
   }
 
   BoxConstraints get _currentConstraints {

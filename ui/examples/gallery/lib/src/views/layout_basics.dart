@@ -68,18 +68,21 @@ class LayoutBasicsView extends StatelessWidget {
                       alignment: Alignment.topLeft,
                       child: Padding(
                         padding: EdgeInsets.all(10),
-                        child: Text('TL', style: TextStyle(color: ui.Color(0xFF000000))),
+                        child: Text('TL',
+                            style: TextStyle(color: ui.Color(0xFF000000))),
                       ),
                     ),
                     Align(
                       alignment: Alignment.center,
-                      child: Text('CENTER', style: TextStyle(color: ui.Color(0xFF000000))),
+                      child: Text('CENTER',
+                          style: TextStyle(color: ui.Color(0xFF000000))),
                     ),
                     Align(
                       alignment: Alignment.bottomRight,
                       child: Padding(
                         padding: EdgeInsets.all(10),
-                        child: Text('BR', style: TextStyle(color: ui.Color(0xFF000000))),
+                        child: Text('BR',
+                            style: TextStyle(color: ui.Color(0xFF000000))),
                       ),
                     ),
                   ],

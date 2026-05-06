@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'component.dart';
 import 'builtins.dart';
 import 'fiber.dart';
+import 'tree.dart';
 
 /// Callback that tells the host to run reconcile once more.
 typedef ReconcilerUpdateCallback = void Function(Reconciler);
@@ -68,6 +69,18 @@ class Reconciler {
       _rootFiber.component = newComponent;
       _scheduleUpdate(_rootFiber);
     }
+  }
+
+  /// Reassembles the entire component tree, forcing all fibers to re-render.
+  ///
+  /// This is typically called during a hot reload to ensure that new code
+  /// in the render methods is executed.
+  void reassemble() {
+    walkFiber(_rootFiber, (fiber) {
+      fiber.isDirty = true;
+    });
+    _dirtyQueue.add(_rootFiber);
+    onNeedUpdate(this);
   }
 
   /// Returns true if the reconciler needs to run again.
