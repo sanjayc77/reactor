@@ -572,16 +572,16 @@ class ColorScheme {
   });
 
   factory ColorScheme.light() => const ColorScheme(
-        primary: ui.Color(0xFF0061A4),
-        onPrimary: ui.Color(0xFFFFFFFF),
-        secondary: ui.Color(0xFF535F70),
+        primary: ui.Color(0xFF1A1A1A),
+        onPrimary: ui.Color(0xFFF2EAE1),
+        secondary: ui.Color(0xFF5E6AD2),
         onSecondary: ui.Color(0xFFFFFFFF),
-        accent: ui.Color(0xFF7C4DFF),
+        accent: ui.Color(0xFF5E6AD2),
         onAccent: ui.Color(0xFFFFFFFF),
-        background: ui.Color(0xFFFDFCFF),
-        onBackground: ui.Color(0xFF1A1C1E),
-        surface: ui.Color(0xFFFDFCFF),
-        onSurface: ui.Color(0xFF1A1C1E),
+        background: ui.Color(0xFFF2EAE1),
+        onBackground: ui.Color(0xFF1A1A1A),
+        surface: ui.Color(0xFFF2EAE1),
+        onSurface: ui.Color(0xFF1A1A1A),
         error: ui.Color(0xFFBA1A1A),
         onError: ui.Color(0xFFFFFFFF),
       );
@@ -718,23 +718,23 @@ class TextTheme {
         String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial');
     return const TextTheme(
       displayLarge: TextStyle(
-          fontSize: 57, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 57, fontWeight: ui.FontWeight.w800, fontFamily: fallbackFont),
       displayMedium: TextStyle(
-          fontSize: 45, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 45, fontWeight: ui.FontWeight.w800, fontFamily: fallbackFont),
       displaySmall: TextStyle(
-          fontSize: 36, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 36, fontWeight: ui.FontWeight.w800, fontFamily: fallbackFont),
       headlineLarge: TextStyle(
-          fontSize: 32, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 32, fontWeight: ui.FontWeight.w700, fontFamily: fallbackFont),
       headlineMedium: TextStyle(
-          fontSize: 28, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 28, fontWeight: ui.FontWeight.w700, fontFamily: fallbackFont),
       headlineSmall: TextStyle(
-          fontSize: 24, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 24, fontWeight: ui.FontWeight.w700, fontFamily: fallbackFont),
       titleLarge: TextStyle(
-          fontSize: 22, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          fontSize: 22, fontWeight: ui.FontWeight.w600, fontFamily: fallbackFont),
       titleMedium: TextStyle(
-          fontSize: 16, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+          fontSize: 16, fontWeight: ui.FontWeight.w600, fontFamily: fallbackFont),
       titleSmall: TextStyle(
-          fontSize: 14, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+          fontSize: 14, fontWeight: ui.FontWeight.w600, fontFamily: fallbackFont),
       bodyLarge: TextStyle(
           fontSize: 16, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
       bodyMedium: TextStyle(
