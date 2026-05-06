@@ -35,6 +35,9 @@ class Positioned extends StatelessWidget {
   });
 
   @override
+  get props => (left, top, right, bottom, width, height, child);
+
+  @override
   Component? build() {
     return Render(
       child: child,
@@ -64,6 +67,9 @@ class Stack extends StatelessWidget {
     required this.children,
     this.alignment = Alignment.topLeft,
   });
+
+  @override
+  get props => (children, alignment);
 
   @override
   Component? build() {

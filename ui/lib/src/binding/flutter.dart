@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart' as foundation;
 
@@ -21,8 +20,8 @@ class ReactorBinding extends WidgetsFlutterBinding {
     }
   }
 
-  static final List<ui.VoidCallback> _reassembleListeners = [];
-  static void addReassembleListener(ui.VoidCallback listener) {
+  static final List<void Function()> _reassembleListeners = [];
+  static void addReassembleListener(void Function() listener) {
     _reassembleListeners.add(listener);
   }
 }
@@ -31,7 +30,8 @@ class ReactorBinding extends WidgetsFlutterBinding {
 void ensureInitialized() => ReactorBinding.ensureInitialized();
 
 /// Adds a reassemble listener in a Flutter context.
-void addReassembleListener(ui.VoidCallback listener) => ReactorBinding.addReassembleListener(listener);
+void addReassembleListener(void Function() listener) =>
+    ReactorBinding.addReassembleListener(listener);
 
 /// The kDebugMode value from the Flutter foundation package.
 const bool kDebugMode = foundation.kDebugMode;

@@ -7,8 +7,14 @@ void main() {
   const String viewName = String.fromEnvironment('VIEW', defaultValue: 'layout_basics');
   
   final component = viewRegistry[viewName] ?? _NotFoundView(viewName);
+  
+  // Wrap in Theme for global design tokens
+  final app = Theme(
+    data: ThemeData.light(), 
+    child: component,
+  );
 
-  render(component);
+  render(app);
 }
 
 class _NotFoundView extends StatelessWidget {

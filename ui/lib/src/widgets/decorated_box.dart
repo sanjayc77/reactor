@@ -10,6 +10,9 @@ class DecoratedBox extends StatelessWidget {
   const DecoratedBox({super.key, required this.decoration, this.child});
 
   @override
+  get props => (decoration, child);
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 
@@ -26,7 +29,7 @@ class DecoratedBox extends StatelessWidget {
               : null,
         );
       },
-      draw: (canvas, offset, layout) {
+      draw: (canvas, offset, layout, theme) {
         final rect = offset & layout.size;
         if (!rect.isFinite) return;
 
@@ -47,10 +50,11 @@ class DecoratedBox extends StatelessWidget {
 
         // 2. Main Box
         final paint = Paint();
+        final color = theme.resolve(decoration.color);
         if (decoration.gradient != null) {
           paint.shader = decoration.gradient!.toPaint(rect).shader;
         } else if (decoration.color != null) {
-          paint.color = decoration.color!;
+          paint.color = color;
         }
 
         if (decoration.color != null || decoration.gradient != null) {
@@ -65,8 +69,9 @@ class DecoratedBox extends StatelessWidget {
         if (decoration.border != null) {
           final border = decoration.border!;
           if (border.isUniform) {
+            final borderColor = theme.resolve(border.top.color);
             final borderPaint = Paint()
-              ..color = border.top.color
+              ..color = borderColor
               ..style = PaintingStyle.stroke
               ..strokeWidth = border.top.width;
             if (decoration.borderRadius != null) {
@@ -80,22 +85,22 @@ class DecoratedBox extends StatelessWidget {
             final paint = Paint()..style = PaintingStyle.stroke;
 
             if (border.top.isVisible) {
-              paint.color = border.top.color;
+              paint.color = theme.resolve(border.top.color);
               paint.strokeWidth = border.top.width;
               canvas.drawLine(rect.topLeft, rect.topRight, paint);
             }
             if (border.right.isVisible) {
-              paint.color = border.right.color;
+              paint.color = theme.resolve(border.right.color);
               paint.strokeWidth = border.right.width;
               canvas.drawLine(rect.topRight, rect.bottomRight, paint);
             }
             if (border.bottom.isVisible) {
-              paint.color = border.bottom.color;
+              paint.color = theme.resolve(border.bottom.color);
               paint.strokeWidth = border.bottom.width;
               canvas.drawLine(rect.bottomLeft, rect.bottomRight, paint);
             }
             if (border.left.isVisible) {
-              paint.color = border.left.color;
+              paint.color = theme.resolve(border.left.color);
               paint.strokeWidth = border.left.width;
               canvas.drawLine(rect.topLeft, rect.bottomLeft, paint);
             }

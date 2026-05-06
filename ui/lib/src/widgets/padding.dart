@@ -10,6 +10,9 @@ class Padding extends StatelessWidget {
   const Padding({super.key, required this.padding, required this.child});
 
   @override
+  get props => (padding, child);
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
     final innerConstraints = constraints.deflate(padding);

@@ -1,8 +1,6 @@
 import 'dart:ui' as ui;
-import 'package:reactor_core/reactor_core.dart';
-import 'builtins.dart';
-import 'widgets/widget.dart';
 import 'package:meta/meta.dart';
+import 'package:reactor_ui/reactor_ui.dart';
 import 'binding/binding.dart' as binding;
 
 void render(Component app) {
@@ -27,7 +25,7 @@ class Renderer {
             child: app,
           ),
         ],
-        then: _paint,
+        then: (results) => _paint(results, ThemeData.light()),
       ),
       (reconciler) => ui.PlatformDispatcher.instance.scheduleFrame(),
     );
@@ -44,7 +42,7 @@ class Renderer {
             child: app,
           ),
         ],
-        then: _paint,
+        then: (results) => _paint(results, ThemeData.light()),
       ));
     };
 
@@ -68,7 +66,7 @@ class Renderer {
     return BoxConstraints.tight(logicalSize);
   }
 
-  Iterable<Component>? _paint(List<Layout> results) {
+  Iterable<Component>? _paint(List<Layout> results, ThemeData theme) {
     assert(
       results.length == 1,
       'Renderer expected 1 result, got ${results.length}',
@@ -85,7 +83,7 @@ class Renderer {
       canvas.scale(ratio, ratio);
 
       /// Recursively paint the layout tree.
-      paintNode(canvas, ui.Offset.zero, layout);
+      paintNode(canvas, ui.Offset.zero, layout, theme);
 
       final picture = recorder.endRecording();
       final sceneBuilder = ui.SceneBuilder()
@@ -101,8 +99,8 @@ class Renderer {
     return null;
   }
 
-  static void paintNode(
-      ui.Canvas canvas, ui.Offset accumulatedOffset, Layout layout) {
+  static void paintNode(ui.Canvas canvas, ui.Offset accumulatedOffset,
+      Layout layout, ThemeData theme) {
     final currentOffset = accumulatedOffset + layout.offset;
 
     final hasTransform = layout.transform != null;
@@ -123,12 +121,12 @@ class Renderer {
     }
 
     // 1. Draw current node
-    layout.draw?.call(canvas, currentOffset, layout);
+    layout.draw?.call(canvas, currentOffset, layout, theme);
 
     // 2. Draw children recursively
     if (layout.children != null) {
       for (final child in layout.children!) {
-        paintNode(canvas, currentOffset, child);
+        paintNode(canvas, currentOffset, child, theme);
       }
     }
 

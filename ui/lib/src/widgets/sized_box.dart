@@ -19,6 +19,9 @@ class SizedBox extends StatelessWidget {
         height = 0.0;
 
   @override
+  get props => (width, height, child);
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 

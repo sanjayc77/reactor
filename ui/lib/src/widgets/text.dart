@@ -14,11 +14,22 @@ class Text extends StatelessWidget {
   });
 
   @override
+  get props => (text, style);
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
+    final theme = useContext(themeContext);
+    final defaultStyle = useContext(defaultTextStyleContext);
 
     final paragraph = useMemo(() {
-      final effectiveStyle = style ?? const TextStyle();
+      // 1. Resolve effective style
+      // Priority: explicit style > DefaultTextStyle > Theme bodyMedium
+      final effectiveStyle = theme.textTheme.bodyMedium
+          .merge(defaultStyle)
+          .merge(style);
+      
+      final resolvedColor = theme.resolve(effectiveStyle.color);
       
       final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
         fontSize: effectiveStyle.fontSize ?? 14.0,
@@ -29,7 +40,7 @@ class Text extends StatelessWidget {
         height: effectiveStyle.height,
       ))
         ..pushStyle(ui.TextStyle(
-          color: effectiveStyle.color ?? const ui.Color(0xFF000000),
+          color: resolvedColor,
           fontSize: effectiveStyle.fontSize,
           fontWeight: effectiveStyle.fontWeight,
           fontStyle: effectiveStyle.fontStyle,
@@ -41,13 +52,13 @@ class Text extends StatelessWidget {
 
       return pb.build()
         ..layout(ui.ParagraphConstraints(width: constraints.maxWidth));
-    }, [text, style, constraints.maxWidth]);
+    }, [text, style, defaultStyle, theme, constraints.maxWidth]);
 
     return Render(
       measure: (children) => Layout(
         size: ui.Size(paragraph.longestLine, paragraph.height),
       ),
-      draw: (canvas, offset, layout) {
+      draw: (canvas, offset, layout, theme) {
         canvas.drawParagraph(paragraph, offset);
       },
     );

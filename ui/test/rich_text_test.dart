@@ -8,15 +8,17 @@ void main() {
 
     final reconciler = reconcile(
       Gather<Layout>(
-        children: [
-          const RichText(
+        children: const [
+          RichText(
             text: TextSpan(
               text: 'Hello ',
               style: TextStyle(color: ui.Color(0xFFFF0000), fontSize: 20.0),
               children: [
                 TextSpan(
                   text: 'World',
-                  style: TextStyle(color: ui.Color(0xFF00FF00), fontWeight: ui.FontWeight.bold),
+                  style: TextStyle(
+                      color: ui.Color(0xFF00FF00),
+                      fontWeight: ui.FontWeight.bold),
                 ),
               ],
             ),
@@ -45,8 +47,9 @@ void main() {
 
     final reconciler1 = reconcile(
       Gather<Layout>(
-        children: [
-          const Text('Line 1\nLine 2', style: TextStyle(fontSize: 20.0, height: 1.0)),
+        children: const [
+          Text('Line 1\nLine 2',
+              style: TextStyle(fontSize: 20.0, height: 1.0)),
         ],
         then: (results) {
           if (results.isNotEmpty) normalLayout = results.first;
@@ -59,8 +62,9 @@ void main() {
 
     final reconciler2 = reconcile(
       Gather<Layout>(
-        children: [
-          const Text('Line 1\nLine 2', style: TextStyle(fontSize: 20.0, height: 2.0)),
+        children: const [
+          Text('Line 1\nLine 2',
+              style: TextStyle(fontSize: 20.0, height: 2.0)),
         ],
         then: (results) {
           if (results.isNotEmpty) tallLayout = results.first;
@@ -80,8 +84,8 @@ void main() {
 
     final reconciler1 = reconcile(
       Gather<Layout>(
-        children: [
-          const Text('ABC', style: TextStyle(fontSize: 20.0, letterSpacing: 0.0)),
+        children: const [
+          Text('ABC', style: TextStyle(fontSize: 20.0, letterSpacing: 0.0)),
         ],
         then: (results) {
           if (results.isNotEmpty) normalLayout = results.first;
@@ -94,8 +98,8 @@ void main() {
 
     final reconciler2 = reconcile(
       Gather<Layout>(
-        children: [
-          const Text('ABC', style: TextStyle(fontSize: 20.0, letterSpacing: 10.0)),
+        children: const [
+          Text('ABC', style: TextStyle(fontSize: 20.0, letterSpacing: 10.0)),
         ],
         then: (results) {
           if (results.isNotEmpty) spacedLayout = results.first;

@@ -10,6 +10,9 @@ class Opacity extends StatelessWidget {
   const Opacity({super.key, required this.opacity, required this.child});
 
   @override
+  get props => (opacity, child);
+
+  @override
   Component? build() {
     return Render(
       child: child,

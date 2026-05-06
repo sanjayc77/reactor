@@ -16,6 +16,8 @@ export 'src/widgets/opacity.dart';
 export 'src/widgets/transform.dart';
 export 'src/widgets/image.dart';
 export 'src/widgets/rich_text.dart';
+export 'src/widgets/theme.dart';
+export 'src/widgets/default_text_style.dart';
 export 'src/services/image_cache.dart';
 export 'src/services/font_manager.dart';
 export 'src/renderer.dart' show render;

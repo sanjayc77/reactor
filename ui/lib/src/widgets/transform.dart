@@ -43,6 +43,9 @@ class Transform extends StatelessWidget {
         origin = null;
 
   @override
+  get props => (transform, child, alignment, origin);
+
+  @override
   Component? build() {
     return Render(
       child: child,

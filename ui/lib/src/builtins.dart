@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:reactor_core/reactor_core.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 enum Axis { horizontal, vertical }
@@ -138,6 +139,18 @@ class EdgeInsets {
   });
 
   ui.Size get collapsedSize => ui.Size(left + right, top + bottom);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EdgeInsets &&
+          left == other.left &&
+          top == other.top &&
+          right == other.right &&
+          bottom == other.bottom;
+
+  @override
+  int get hashCode => Object.hash(left, top, right, bottom);
 }
 
 class Alignment {
@@ -173,6 +186,14 @@ class Alignment {
       rect.top + halfHeight + y * halfHeight,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Alignment && x == other.x && y == other.y;
+
+  @override
+  int get hashCode => Object.hash(x, y);
 }
 
 class BorderRadius {
@@ -207,6 +228,18 @@ class BorderRadius {
       bottomRight: ui.Radius.circular(bottomRight),
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BorderRadius &&
+          topLeft == other.topLeft &&
+          topRight == other.topRight &&
+          bottomLeft == other.bottomLeft &&
+          bottomRight == other.bottomRight;
+
+  @override
+  int get hashCode => Object.hash(topLeft, topRight, bottomLeft, bottomRight);
 }
 
 class BoxShadow {
@@ -227,6 +260,18 @@ class BoxShadow {
       ..color = color
       ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blurRadius);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BoxShadow &&
+          color == other.color &&
+          offset == other.offset &&
+          blurRadius == other.blurRadius &&
+          spreadRadius == other.spreadRadius;
+
+  @override
+  int get hashCode => Object.hash(color, offset, blurRadius, spreadRadius);
 }
 
 abstract class DecorationGradient {
@@ -276,6 +321,20 @@ class BoxDecoration {
     this.boxShadow,
     this.border,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BoxDecoration &&
+          color == other.color &&
+          gradient == other.gradient &&
+          borderRadius == other.borderRadius &&
+          Object.hashAll(boxShadow ?? []) == Object.hashAll(other.boxShadow ?? []) &&
+          border == other.border;
+
+  @override
+  int get hashCode =>
+      Object.hash(color, gradient, borderRadius, Object.hashAll(boxShadow ?? []), border);
 }
 
 class BorderSide {
@@ -289,7 +348,15 @@ class BorderSide {
 
   static const none = BorderSide(width: 0.0);
 
-  bool get isVisible => width > 0;
+  bool get isVisible => width > 0 && color.alpha > 0;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BorderSide && color == other.color && width == other.width;
+
+  @override
+  int get hashCode => Object.hash(color, width);
 }
 
 class Border {
@@ -338,7 +405,7 @@ class Border {
 }
 
 typedef DrawCallback = void Function(
-    ui.Canvas canvas, ui.Offset offset, Layout layout);
+    ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme);
 
 typedef LayoutCallback = Layout Function(List<Layout> children);
 
@@ -436,6 +503,29 @@ class TextStyle {
       letterSpacing: other.letterSpacing,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextStyle &&
+          color == other.color &&
+          fontFamily == other.fontFamily &&
+          fontSize == other.fontSize &&
+          fontWeight == other.fontWeight &&
+          fontStyle == other.fontStyle &&
+          height == other.height &&
+          letterSpacing == other.letterSpacing;
+
+  @override
+  int get hashCode => Object.hash(
+        color,
+        fontFamily,
+        fontSize,
+        fontWeight,
+        fontStyle,
+        height,
+        letterSpacing,
+      );
 }
 
 /// A node in a tree of text spans.
@@ -450,3 +540,321 @@ class TextSpan {
     this.children,
   });
 }
+
+/// A set of colors for a theme.
+class ColorScheme {
+  final ui.Color primary;
+  final ui.Color onPrimary;
+  final ui.Color secondary;
+  final ui.Color onSecondary;
+  final ui.Color accent;
+  final ui.Color onAccent;
+  final ui.Color background;
+  final ui.Color onBackground;
+  final ui.Color surface;
+  final ui.Color onSurface;
+  final ui.Color error;
+  final ui.Color onError;
+
+  const ColorScheme({
+    required this.primary,
+    required this.onPrimary,
+    required this.secondary,
+    required this.onSecondary,
+    required this.accent,
+    required this.onAccent,
+    required this.background,
+    required this.onBackground,
+    required this.surface,
+    required this.onSurface,
+    required this.error,
+    required this.onError,
+  });
+
+  factory ColorScheme.light() => const ColorScheme(
+        primary: ui.Color(0xFF0061A4),
+        onPrimary: ui.Color(0xFFFFFFFF),
+        secondary: ui.Color(0xFF535F70),
+        onSecondary: ui.Color(0xFFFFFFFF),
+        accent: ui.Color(0xFF7C4DFF),
+        onAccent: ui.Color(0xFFFFFFFF),
+        background: ui.Color(0xFFFDFCFF),
+        onBackground: ui.Color(0xFF1A1C1E),
+        surface: ui.Color(0xFFFDFCFF),
+        onSurface: ui.Color(0xFF1A1C1E),
+        error: ui.Color(0xFFBA1A1A),
+        onError: ui.Color(0xFFFFFFFF),
+      );
+
+  factory ColorScheme.dark() => const ColorScheme(
+        primary: ui.Color(0xFF9ECAFF),
+        onPrimary: ui.Color(0xFF003258),
+        secondary: ui.Color(0xFFBBC7DB),
+        onSecondary: ui.Color(0xFF253140),
+        accent: ui.Color(0xFFD1C4E9),
+        onAccent: ui.Color(0xFF311B92),
+        background: ui.Color(0xFF1A1C1E),
+        onBackground: ui.Color(0xFFE2E2E6),
+        surface: ui.Color(0xFF1A1C1E),
+        onSurface: ui.Color(0xFFE2E2E6),
+        error: ui.Color(0xFFFFB4AB),
+        onError: ui.Color(0xFF690005),
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ColorScheme &&
+          primary == other.primary &&
+          onPrimary == other.onPrimary &&
+          secondary == other.secondary &&
+          onSecondary == other.onSecondary &&
+          accent == other.accent &&
+          onAccent == other.onAccent &&
+          background == other.background &&
+          onBackground == other.onBackground &&
+          surface == other.surface &&
+          onSurface == other.onSurface &&
+          error == other.error &&
+          onError == other.onError;
+
+  @override
+  int get hashCode => Object.hash(
+        primary,
+        onPrimary,
+        secondary,
+        onSecondary,
+        accent,
+        onAccent,
+        background,
+        onBackground,
+        surface,
+        onSurface,
+        error,
+        onError,
+      );
+}
+
+enum ThemeColorToken {
+  primary,
+  onPrimary,
+  secondary,
+  onSecondary,
+  accent,
+  onAccent,
+  background,
+  onBackground,
+  surface,
+  onSurface,
+  error,
+  onError,
+}
+
+/// A color that represents a symbolic token from the theme.
+class ThemeColor extends ui.Color {
+  final ThemeColorToken token;
+
+  const ThemeColor(this.token) : super(0);
+
+  static const primary = ThemeColor(ThemeColorToken.primary);
+  static const onPrimary = ThemeColor(ThemeColorToken.onPrimary);
+  static const secondary = ThemeColor(ThemeColorToken.secondary);
+  static const onSecondary = ThemeColor(ThemeColorToken.onSecondary);
+  static const accent = ThemeColor(ThemeColorToken.accent);
+  static const onAccent = ThemeColor(ThemeColorToken.onAccent);
+  static const background = ThemeColor(ThemeColorToken.background);
+  static const onBackground = ThemeColor(ThemeColorToken.onBackground);
+  static const surface = ThemeColor(ThemeColorToken.surface);
+  static const onSurface = ThemeColor(ThemeColorToken.onSurface);
+  static const error = ThemeColor(ThemeColorToken.error);
+  static const onError = ThemeColor(ThemeColorToken.onError);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is ThemeColor && token == other.token;
+
+  @override
+  int get hashCode => token.hashCode;
+}
+
+/// A set of typographic styles for a theme.
+class TextTheme {
+  final TextStyle displayLarge;
+  final TextStyle displayMedium;
+  final TextStyle displaySmall;
+  final TextStyle headlineLarge;
+  final TextStyle headlineMedium;
+  final TextStyle headlineSmall;
+  final TextStyle titleLarge;
+  final TextStyle titleMedium;
+  final TextStyle titleSmall;
+  final TextStyle bodyLarge;
+  final TextStyle bodyMedium;
+  final TextStyle bodySmall;
+  final TextStyle labelLarge;
+  final TextStyle labelMedium;
+  final TextStyle labelSmall;
+
+  const TextTheme({
+    required this.displayLarge,
+    required this.displayMedium,
+    required this.displaySmall,
+    required this.headlineLarge,
+    required this.headlineMedium,
+    required this.headlineSmall,
+    required this.titleLarge,
+    required this.titleMedium,
+    required this.titleSmall,
+    required this.bodyLarge,
+    required this.bodyMedium,
+    required this.bodySmall,
+    required this.labelLarge,
+    required this.labelMedium,
+    required this.labelSmall,
+  });
+
+  factory TextTheme.fallback() {
+    const fallbackFont =
+        String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial');
+    return const TextTheme(
+      displayLarge: TextStyle(
+          fontSize: 57, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      displayMedium: TextStyle(
+          fontSize: 45, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      displaySmall: TextStyle(
+          fontSize: 36, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      headlineLarge: TextStyle(
+          fontSize: 32, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      headlineMedium: TextStyle(
+          fontSize: 28, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      headlineSmall: TextStyle(
+          fontSize: 24, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      titleLarge: TextStyle(
+          fontSize: 22, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      titleMedium: TextStyle(
+          fontSize: 16, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+      titleSmall: TextStyle(
+          fontSize: 14, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+      bodyLarge: TextStyle(
+          fontSize: 16, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      bodyMedium: TextStyle(
+          fontSize: 14, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      bodySmall: TextStyle(
+          fontSize: 12, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+      labelLarge: TextStyle(
+          fontSize: 14, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+      labelMedium: TextStyle(
+          fontSize: 12, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+      labelSmall: TextStyle(
+          fontSize: 11, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextTheme &&
+          displayLarge == other.displayLarge &&
+          displayMedium == other.displayMedium &&
+          displaySmall == other.displaySmall &&
+          headlineLarge == other.headlineLarge &&
+          headlineMedium == other.headlineMedium &&
+          headlineSmall == other.headlineSmall &&
+          titleLarge == other.titleLarge &&
+          titleMedium == other.titleMedium &&
+          titleSmall == other.titleSmall &&
+          bodyLarge == other.bodyLarge &&
+          bodyMedium == other.bodyMedium &&
+          bodySmall == other.bodySmall &&
+          labelLarge == other.labelLarge &&
+          labelMedium == other.labelMedium &&
+          labelSmall == other.labelSmall;
+
+  @override
+  int get hashCode => Object.hashAll([
+        displayLarge,
+        displayMedium,
+        displaySmall,
+        headlineLarge,
+        headlineMedium,
+        headlineSmall,
+        titleLarge,
+        titleMedium,
+        titleSmall,
+        bodyLarge,
+        bodyMedium,
+        bodySmall,
+        labelLarge,
+        labelMedium,
+        labelSmall,
+      ]);
+}
+
+/// A centralized container for UI styling information.
+class ThemeData {
+  final ColorScheme colors;
+  final TextTheme textTheme;
+
+  const ThemeData({
+    required this.colors,
+    required this.textTheme,
+  });
+
+  factory ThemeData.light() => ThemeData(
+        colors: ColorScheme.light(),
+        textTheme: TextTheme.fallback(),
+      );
+
+  factory ThemeData.dark() => ThemeData(
+        colors: ColorScheme.dark(),
+        textTheme: TextTheme.fallback(),
+      );
+
+  /// Resolves a color that might be a [ThemeColor] token.
+  ui.Color resolve(ui.Color? color) {
+    if (color == null) return const ui.Color(0x00000000);
+    if (color is ThemeColor) {
+      switch (color.token) {
+        case ThemeColorToken.primary:
+          return colors.primary;
+        case ThemeColorToken.onPrimary:
+          return colors.onPrimary;
+        case ThemeColorToken.secondary:
+          return colors.secondary;
+        case ThemeColorToken.onSecondary:
+          return colors.onSecondary;
+        case ThemeColorToken.accent:
+          return colors.accent;
+        case ThemeColorToken.onAccent:
+          return colors.onAccent;
+        case ThemeColorToken.background:
+          return colors.background;
+        case ThemeColorToken.onBackground:
+          return colors.onBackground;
+        case ThemeColorToken.surface:
+          return colors.surface;
+        case ThemeColorToken.onSurface:
+          return colors.onSurface;
+        case ThemeColorToken.error:
+          return colors.error;
+        case ThemeColorToken.onError:
+          return colors.onError;
+      }
+    }
+    return color;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThemeData && colors == other.colors && textTheme == other.textTheme;
+
+  @override
+  int get hashCode => Object.hash(colors, textTheme);
+}
+
+/// The context used to provide [ThemeData] down the tree.
+final themeContext = createContext<ThemeData>(ThemeData.light(), 'ThemeContext');
+
+/// The context used to provide a default [TextStyle] for a subtree.
+final defaultTextStyleContext = createContext<TextStyle>(const TextStyle(), 'DefaultTextStyleContext');

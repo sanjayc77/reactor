@@ -110,7 +110,7 @@ Future<Uint8List> _renderScenario(Component scenario) async {
 
   for (final layout in layoutResults) {
     print('  Painting layout at ${layout.offset}, size ${layout.size}');
-    Renderer.paintNode(canvas, ui.Offset.zero, layout);
+    Renderer.paintNode(canvas, ui.Offset.zero, layout, ThemeData.light());
   }
 
   final picture = recorder.endRecording();

@@ -8,16 +8,16 @@ class LayoutBasicsView extends StatelessWidget {
   @override
   Component? build() {
     return DecoratedBox(
-      decoration: const BoxDecoration(color: ui.Color(0xFFF0F0F0)),
+      decoration: BoxDecoration(color: ThemeColor.background),
       child: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: EdgeInsets.all(20.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // Header
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
-                color: ui.Color(0xFF333333),
+                color: ThemeColor.primary,
                 borderRadius: BorderRadius.all(8.0),
               ),
               child: SizedBox(
@@ -26,8 +26,9 @@ class LayoutBasicsView extends StatelessWidget {
                   child: Text(
                     'LAYOUT BASICS',
                     style: TextStyle(
-                      color: ui.Color(0xFFFFFFFF),
+                      color: ThemeColor.onPrimary,
                       letterSpacing: 4.0,
+                      fontSize: 24.0,
                       fontWeight: ui.FontWeight.bold,
                     ),
                   ),
@@ -39,18 +40,18 @@ class LayoutBasicsView extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _box(ui.Color(0xFFFF5555), 100),
+                _Box(color: ui.Color(0xFFFF5555), size: 100),
                 Stack(
                   children: [
-                    _box(ui.Color(0xFF5555FF), 120),
+                    _Box(color: ui.Color(0xFF5555FF), size: 120),
                     Positioned(
                       top: 20,
                       left: 20,
-                      child: _box(ui.Color(0xFFFFFFFF), 40),
+                      child: _Box(color: ui.Color(0xFFFFFFFF), size: 40),
                     ),
                   ],
                 ),
-                _box(ui.Color(0xFF55FF55), 80),
+                _Box(color: ui.Color(0xFF55FF55), size: 80),
               ],
             ),
 
@@ -59,30 +60,30 @@ class LayoutBasicsView extends StatelessWidget {
               height: 200,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: ui.Color(0xFFFFFFFF),
-                  border: Border.all(color: ui.Color(0xFFCCCCCC), width: 2.0),
+                  color: ThemeColor.surface,
+                  border: Border.all(color: ThemeColor.onSurface, width: 2.0),
                 ),
                 child: Stack(
-                  children: const [
+                  children: [
                     Align(
                       alignment: Alignment.topLeft,
                       child: Padding(
-                        padding: EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(10),
                         child: Text('TL',
-                            style: TextStyle(color: ui.Color(0xFF000000))),
+                            style: TextStyle(color: ThemeColor.onSurface)),
                       ),
                     ),
-                    Align(
+                    const Align(
                       alignment: Alignment.center,
                       child: Text('CENTER',
-                          style: TextStyle(color: ui.Color(0xFF000000))),
+                          style: TextStyle(color: ThemeColor.onSurface)),
                     ),
                     Align(
                       alignment: Alignment.bottomRight,
                       child: Padding(
-                        padding: EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(10),
                         child: Text('BR',
-                            style: TextStyle(color: ui.Color(0xFF000000))),
+                            style: TextStyle(color: ThemeColor.onSurface)),
                       ),
                     ),
                   ],
@@ -94,8 +95,16 @@ class LayoutBasicsView extends StatelessWidget {
       ),
     );
   }
+}
 
-  Component _box(ui.Color color, double size) {
+class _Box extends StatelessWidget {
+  final ui.Color color;
+  final double size;
+
+  const _Box({required this.color, required this.size});
+
+  @override
+  Component? build() {
     return SizedBox(
       width: size,
       height: size,
@@ -103,10 +112,10 @@ class LayoutBasicsView extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: const BorderRadius.all(4.0),
-          boxShadow: [
+          boxShadow: const [
             BoxShadow(
               color: ui.Color(0x44000000),
-              offset: const ui.Offset(0, 4),
+              offset: ui.Offset(0, 4),
               blurRadius: 8,
             ),
           ],

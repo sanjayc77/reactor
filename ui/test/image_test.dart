@@ -69,7 +69,7 @@ void main() {
       context: constraintsContext,
       value: const BoxConstraints(maxWidth: 100, maxHeight: 100),
       child: Gather<Layout>(
-        children: [
+        children: const [
           Image(source: url),
         ],
         then: (results) {

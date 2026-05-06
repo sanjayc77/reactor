@@ -33,6 +33,9 @@ class Image extends StatelessWidget {
   });
 
   @override
+  get props => (source, width, height, fit);
+
+  @override
   Component? build() {
     final image = useImage(source);
     final constraints = useContext(constraintsContext);
@@ -55,7 +58,7 @@ class Image extends StatelessWidget {
 
         return Layout(
           size: size,
-          draw: (canvas, offset, layout) {
+          draw: (canvas, offset, layout, theme) {
             if (image == null) return;
 
             final src = ui.Rect.fromLTWH(

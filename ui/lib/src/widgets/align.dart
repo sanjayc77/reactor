@@ -18,6 +18,9 @@ class Align extends StatelessWidget {
   });
 
   @override
+  get props => (alignment, child, widthFactor, heightFactor);
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 

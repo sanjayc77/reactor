@@ -11,9 +11,11 @@ class Box extends StatelessWidget {
   const Box({super.key, required this.color, this.size, this.child});
 
   @override
+  get props => (color, size, child);
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
-    final paint = useMemo(() => Paint()..color = color, [color]);
 
     final finalSize = constraints.constrain(size ?? Size.infinite);
 
@@ -26,7 +28,8 @@ class Box extends StatelessWidget {
             ? [children.first.copyWith(offset: Offset.zero)]
             : null,
       ),
-      draw: (canvas, offset, layout) {
+      draw: (canvas, offset, layout, theme) {
+        final paint = Paint()..color = theme.resolve(color);
         canvas.drawRect(offset & layout.size, paint);
       },
     );

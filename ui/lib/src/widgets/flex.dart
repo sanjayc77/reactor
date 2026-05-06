@@ -14,6 +14,9 @@ class Flexible extends StatelessWidget {
       required this.child});
 
   @override
+  get props => (flex, fit, child);
+
+  @override
   Component? build() {
     return Render(
       child: child,
@@ -48,6 +51,9 @@ class Flex extends StatelessWidget {
     this.crossAxisAlignment = CrossAxisAlignment.center,
     this.gap = 0.0,
   });
+
+  @override
+  get props => (direction, children, mainAxisAlignment, crossAxisAlignment, gap);
 
   @override
   Component? build() {

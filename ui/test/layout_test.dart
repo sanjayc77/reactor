@@ -8,7 +8,7 @@ void mockDraw(Canvas canvas, Offset offset, Layout layout) {}
 class StaticBox extends StatelessWidget {
   final Size size;
   final Component? child;
-  StaticBox(this.size, {this.child});
+  const StaticBox(this.size, {super.key, this.child});
 
   @override
   Component? build() {
@@ -32,10 +32,10 @@ void main() {
 
     final reconciler = reconcile(
       Gather<Layout>(
-        children: [
+        children: const [
           Padding(
-            padding: const EdgeInsets.all(10.0),
-            child: StaticBox(const Size(50, 50)),
+            padding: EdgeInsets.all(10.0),
+            child: StaticBox(Size(50, 50)),
           ),
         ],
         then: (results) {
@@ -62,11 +62,11 @@ void main() {
 
     final reconciler = reconcile(
       Gather<Layout>(
-        children: [
+        children: const [
           Box(
-            color: const Color(0xFFFF0000),
-            size: const Size(100, 100),
-            child: StaticBox(const Size(50, 50)),
+            color: Color(0xFFFF0000),
+            size: Size(100, 100),
+            child: StaticBox(Size(50, 50)),
           ),
         ],
         then: (results) {
@@ -98,11 +98,11 @@ void main() {
       context: constraintsContext,
       value: const BoxConstraints(maxWidth: 200, maxHeight: 100),
       child: Gather<Layout>(
-        children: [
+        children: const [
           Row(
             children: [
-              StaticBox(const Size(50, 50)),
-              Expanded(child: StaticBox(const Size(10, 10))),
+              StaticBox(Size(50, 50)),
+              Expanded(child: StaticBox(Size(10, 10))),
             ],
           ),
         ],

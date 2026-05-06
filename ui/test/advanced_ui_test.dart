@@ -6,7 +6,7 @@ import 'package:reactor_ui/src/widgets/render.dart';
 class StaticBox extends StatelessWidget {
   final Size size;
   final Component? child;
-  StaticBox(this.size, {this.child});
+  const StaticBox(this.size, {super.key, this.child});
 
   @override
   Component? build() {
@@ -32,14 +32,14 @@ void main() {
       context: constraintsContext,
       value: const BoxConstraints(maxWidth: 100, maxHeight: 100),
       child: Gather<Layout>(
-        children: [
+        children: const [
           Stack(
             children: [
-              StaticBox(const Size(50, 50)),
+              StaticBox(Size(50, 50)),
               Positioned(
                 right: 10,
                 bottom: 10,
-                child: StaticBox(const Size(20, 20)),
+                child: StaticBox(Size(20, 20)),
               ),
             ],
           ),
@@ -77,10 +77,10 @@ void main() {
       context: constraintsContext,
       value: const BoxConstraints(maxWidth: 100, maxHeight: 100),
       child: Gather<Layout>(
-        children: [
+        children: const [
           Align(
             alignment: Alignment.bottomRight,
-            child: StaticBox(const Size(20, 20)),
+            child: StaticBox(Size(20, 20)),
           ),
         ],
         then: (results) {
@@ -106,7 +106,7 @@ void main() {
       children: [
         Transform.rotate(
           angle: 1.0,
-          child: StaticBox(const Size(50, 50)),
+          child: const StaticBox(Size(50, 50)),
         ),
       ],
       then: (results) {
@@ -127,10 +127,10 @@ void main() {
     Layout? result;
 
     final root = Gather<Layout>(
-      children: [
+      children: const [
         Opacity(
           opacity: 0.5,
-          child: StaticBox(const Size(50, 50)),
+          child: StaticBox(Size(50, 50)),
         ),
       ],
       then: (results) {
