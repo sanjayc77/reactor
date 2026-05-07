@@ -21,15 +21,18 @@ abstract class Widget extends Component {
 final constraintsContext =
     createContext<BoxConstraints>(const BoxConstraints(), 'ConstraintsContext');
 
-/// An immutable widget that does not maintain its own internal mutable state object.
+/// An immutable widget that does not maintain its own internal mutable state
+/// object.
 ///
-/// A [StatelessWidget] is a component that you describe entirely by its configuration
-/// (its properties) and uses the [build] method to describe the part of the UI it represents.
+/// A [StatelessWidget] is a component that you describe entirely by its
+/// configuration (its properties) and uses the [build] method to describe the
+/// part of the UI it represents.
 ///
-/// Because the core component boundaries are stateless and immutable, any state or
-/// side-effects should be cleanly decoupled into the hooks system if needed. The hook
-/// mechanism (like [useState], [useEffect]) tracks state per-component fiber globally
-/// during the render execution, meaning hooks work seamlessly inside a [StatelessWidget].
+/// Because the core component boundaries are stateless and immutable, any state
+/// or side-effects should be cleanly decoupled into the hooks system if needed.
+/// The hook mechanism (like [useState], [useEffect]) tracks state per-component
+/// fiber globally during the render execution, meaning hooks work seamlessly
+/// inside a [StatelessWidget].
 ///
 /// Example:
 /// ```dart
@@ -53,11 +56,13 @@ abstract class StatelessWidget extends Widget {
 
 /// An immutable widget definition that maintains state across renders.
 ///
-/// A [StatefulWidget] acts as a standard immutable [Component] where its render manager uses
-/// hooks to allocate, retain, and call methods on a mutable [State] object. This allows orchestrating
-/// a classical class-based lifecycle on top of a hooks-based architecture.
+/// A [StatefulWidget] acts as a standard immutable [Component] where its render
+/// manager uses hooks to allocate, retain, and call methods on a mutable
+/// [State] object. This allows orchestrating a classical class-based lifecycle
+/// on top of a hooks-based architecture.
 ///
-/// This widget coordinates with a separate [State] object created via [createState].
+/// This widget coordinates with a separate [State] object created via
+/// [createState].
 ///
 /// Example:
 /// ```dart

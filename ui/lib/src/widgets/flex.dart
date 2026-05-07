@@ -53,7 +53,8 @@ class Flex extends StatelessWidget {
   });
 
   @override
-  get props => (direction, children, mainAxisAlignment, crossAxisAlignment, gap);
+  get props =>
+      (direction, children, mainAxisAlignment, crossAxisAlignment, gap);
 
   @override
   Component? build() {

@@ -7,8 +7,8 @@ typedef Key = Object;
 /// Components are configurations that describe how to produce a UI tree.
 /// They are immutable and typically [const].
 ///
-/// Subclasses must implement [render] to return another [Component] that represents
-/// the component's structure/children.
+/// Subclasses must implement [render] to return another [Component] that
+/// represents the component's structure/children.
 ///
 /// For leaf nodes (that do not have children/structure), render should return [null].
 ///

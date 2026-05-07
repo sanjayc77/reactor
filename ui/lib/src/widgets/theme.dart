@@ -24,7 +24,7 @@ class Theme extends StatelessWidget {
   }
 
   /// Returns the [ThemeData] from the nearest [Theme] ancestor.
-  /// 
+  ///
   /// This is a hook-based helper and must be called within a [build] method.
   static ThemeData of() {
     return useContext(themeContext);

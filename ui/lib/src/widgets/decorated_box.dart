@@ -81,7 +81,8 @@ class DecoratedBox extends StatelessWidget {
               canvas.drawRect(rect, borderPaint);
             }
           } else {
-            // Draw individual sides. Currently only supports straight edges (no BorderRadius).
+            // Draw individual sides. Currently only supports straight edges (no
+            // BorderRadius).
             final paint = Paint()..style = PaintingStyle.stroke;
 
             if (border.top.isVisible) {

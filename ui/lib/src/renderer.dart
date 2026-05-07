@@ -17,15 +17,17 @@ class Renderer {
 
   Renderer(Component app) {
     _reconciler = reconcile(
-      Gather<Layout>(
-        children: [
-          ContextProvider<BoxConstraints>(
-            context: constraintsContext,
-            value: _currentConstraints,
-            child: app,
-          ),
-        ],
-        then: (results) => _paint(results, ThemeData.light()),
+      Builder(
+        builder: () => Gather<Layout>(
+          children: [
+            ContextProvider<BoxConstraints>(
+              context: constraintsContext,
+              value: _currentConstraints,
+              child: app,
+            ),
+          ],
+          then: (results) => _paint(results, Theme.of()),
+        ),
       ),
       (reconciler) => ui.PlatformDispatcher.instance.scheduleFrame(),
     );
@@ -33,18 +35,7 @@ class Renderer {
     ui.PlatformDispatcher.instance.onBeginFrame =
         (duration) => _reconciler.reconcile();
 
-    ui.PlatformDispatcher.instance.onMetricsChanged = () {
-      _reconciler.update(Gather<Layout>(
-        children: [
-          ContextProvider<BoxConstraints>(
-            context: constraintsContext,
-            value: _currentConstraints,
-            child: app,
-          ),
-        ],
-        then: (results) => _paint(results, ThemeData.light()),
-      ));
-    };
+    ui.PlatformDispatcher.instance.onMetricsChanged = reassemble;
 
     if (binding.kDebugMode) {
       binding.addReassembleListener(reassemble);
@@ -71,7 +62,9 @@ class Renderer {
       results.length == 1,
       'Renderer expected 1 result, got ${results.length}',
     );
-    if (results.isNotEmpty) {
+    // Ensure we have a view to render into. On some platforms (like macOS),
+    // views might be empty during the very first reconciliation pass.
+    if (results.isNotEmpty && ui.PlatformDispatcher.instance.views.isNotEmpty) {
       final layout = results.first;
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
@@ -121,12 +114,15 @@ class Renderer {
     }
 
     // 1. Draw current node
-    layout.draw?.call(canvas, currentOffset, layout, theme);
+    // Use the theme captured by the layout node (from its original component's
+    // context), or fall back to the theme propagated from the parent.
+    final effectiveTheme = layout.theme ?? theme;
+    layout.draw?.call(canvas, currentOffset, layout, effectiveTheme);
 
     // 2. Draw children recursively
     if (layout.children != null) {
       for (final child in layout.children!) {
-        paintNode(canvas, currentOffset, child, theme);
+        paintNode(canvas, currentOffset, child, effectiveTheme);
       }
     }
 

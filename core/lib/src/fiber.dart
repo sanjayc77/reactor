@@ -46,7 +46,8 @@ class Fiber implements IFiber, Comparable<Fiber> {
   /// Flagged by state updates to queue Reconciler passes
   bool isDirty = false;
 
-  /// List of `HookState` for all positional hooks called during the current render pass.
+  /// List of `HookState` for all positional hooks called during the current
+  /// render pass.
   List<HookState> hooks = [];
 
   /// Index to track which positional hook we are processing during render.
@@ -61,14 +62,16 @@ class Fiber implements IFiber, Comparable<Fiber> {
   /// Reduction accumlator for upstream data.
   YeetState? yeets;
 
-  /// Evaluates the component and manages the hook lifecycle (initialization and cleanup).
+  /// Evaluates the component and manages the hook lifecycle (initialization and
+  /// cleanup).
   Iterable<Component>? execute() {
     hookIndex = 0;
     try {
       return component.render();
     } finally {
-      // Finalize the execution phase, identifying abandoned hooks from early exits
-      // or conditional branches, and correctly runs their destructors/cleanups.
+      // Finalize the execution phase, identifying abandoned hooks from early
+      // exits or conditional branches, and correctly runs their destructors/
+      // cleanups.
       if (hooks.isNotEmpty && hookIndex < hooks.length) {
         for (int i = hookIndex; i < hooks.length; i++) {
           hooks[i].dispose();
@@ -127,11 +130,11 @@ class Fiber implements IFiber, Comparable<Fiber> {
   /// The index of the fiber in its parent's children list.
   int index = 0;
 
-  /// Compares this fiber to another fiber based on their position in the fiber tree.
+  /// Compares this fiber to another fiber based on their position in the tree.
   ///
-  /// The comparison is done by first aligning the depths of the two fibers and then
-  /// walking up the tree until the two fibers are siblings. Then, the two fibers are
-  /// compared based on their position in the parent's children list.
+  /// The comparison is done by first aligning the depths of the two fibers and
+  /// then walking up the tree until the two fibers are siblings. Then, the two
+  /// fibers are compared based on their position in the parent's children list.
   @override
   int compareTo(Fiber other) {
     if (identical(this, other)) return 0;
@@ -146,7 +149,8 @@ class Fiber implements IFiber, Comparable<Fiber> {
       curB = curB.parent!;
     }
 
-    // 2. If one node was an ancestor of the other, the higher depth was the "child"
+    // 2. If one node was an ancestor of the other, the higher depth was the
+    // "child".
     if (identical(curA, curB)) {
       return depth < other.depth ? -1 : 1;
     }
@@ -219,8 +223,8 @@ class Fiber implements IFiber, Comparable<Fiber> {
   @override
   dynamic gather({bool self = true}) {
     // If this fiber is not in a yeet scope, there's nothing to gather.
-    // We use a local variable 'y' to allow Dart's type promotion for null-safety,
-    // as fields cannot be promoted directly.
+    // We use a local variable 'y' to allow Dart's type promotion for
+    // null-safety, as fields cannot be promoted directly.
     final y = yeets;
     if (y == null) return null;
     return y.gather(this, self, y);
@@ -239,7 +243,8 @@ class HookState {
     pendingEffect = null;
   }
 
-  /// The stored value (e.g., current count for useState, or cleanup fn for useEffect)
+  /// The stored value (e.g., current count for useState, or cleanup fn for
+  /// useEffect).
   dynamic memoizedState = const Object();
 
   /// Explicit cleanup function.
@@ -257,7 +262,8 @@ class HookState {
   bool hasPendingEffect = false;
 }
 
-/// A persistent (copy-on-write) structure holding context values and provider references.
+/// A persistent (copy-on-write) structure holding context values and provider
+/// references.
 class FiberContext {
   /// The "What": A map of [Context] keys to stable "Ref" objects ([Ref]).
   ///
@@ -323,7 +329,8 @@ class YeetState<T, R> {
     this.scope,
   });
 
-  /// Creates a shallow copy of the state for a child fiber, preserving the scope ID.
+  /// Creates a shallow copy of the state for a child fiber, preserving the
+  /// scope ID.
   YeetState<T, R> fork() {
     return YeetState(
       id: id,

@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/widgets/render.dart';
 
 void main() {
   test('Theme provides ThemeData through context', () {
@@ -126,6 +127,31 @@ void main() {
 
     final reconciler = reconcile(root);
     expect(() => reconciler.reconcile(), returnsNormally);
+  });
+
+  test('Layout captures the active theme from Render', () {
+    final customTheme = ThemeData.light();
+    late Layout capturedLayout;
+
+    final root = Theme(
+      data: customTheme,
+      child: Gather<Layout>(
+        children: [
+          Render(
+            measure: (_) => const Layout(size: ui.Size(100, 100)),
+            draw: (canvas, offset, layout, theme) {},
+          ),
+        ],
+        then: (results) {
+          capturedLayout = results.first;
+          return null;
+        },
+      ),
+    );
+
+    reconcile(root).reconcile();
+
+    expect(capturedLayout.theme, equals(customTheme));
   });
 }
 

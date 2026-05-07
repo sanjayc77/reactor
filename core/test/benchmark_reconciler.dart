@@ -125,8 +125,10 @@ class BenchmarkResult {
       );
 
   void report() {
-    print(
-        "${name.padRight(25)} | Init: ${initialMs.toStringAsFixed(2)}ms | Upd: ${updateMs.toStringAsFixed(2)}ms | Id: ${identicalMs.toStringAsFixed(2)}ms");
+    print("${name.padRight(25)} | "
+        "Init: ${initialMs.toStringAsFixed(2)}ms | "
+        "Upd: ${updateMs.toStringAsFixed(2)}ms | "
+        "Id: ${identicalMs.toStringAsFixed(2)}ms");
   }
 }
 
@@ -148,7 +150,8 @@ BenchmarkResult runBenchmark(String name, Component initial, Component update,
   late Reconciler reconciler;
 
   // Initial render measurement
-  // Note: We create a NEW reconciler for each 'initial' iteration to avoid reuse
+  // Note: We create a NEW reconciler for each 'initial' iteration to avoid
+  // reuse.
   double initialMs = measure(() {
     reconciler = reconcile(initial);
   }, iterations: iterations);
@@ -265,8 +268,8 @@ void main(List<String> args) {
   }
 
   if (hasRegression) {
-    console.writeLine(
-        "\x1B[31mPerformance regression detected! (Threshold: $threshold%)\x1B[0m");
+    console.writeLine("\x1B[31mPerformance regression detected! "
+        "(Threshold: $threshold%)\x1B[0m");
     exit(1);
   } else if (comparePath != null) {
     console.writeLine("\x1B[32mPerformance check passed!\x1B[0m");

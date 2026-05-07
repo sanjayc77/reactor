@@ -27,8 +27,10 @@ class RichText extends StatelessWidget {
         fontSize: text.style?.fontSize ?? rootStyle.fontSize ?? 14.0,
         fontWeight: text.style?.fontWeight ?? rootStyle.fontWeight,
         fontStyle: text.style?.fontStyle ?? rootStyle.fontStyle,
-        fontFamily: text.style?.fontFamily ?? rootStyle.fontFamily ?? 
-            const String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial'),
+        fontFamily: text.style?.fontFamily ??
+            rootStyle.fontFamily ??
+            const String.fromEnvironment('DEFAULT_FONT_FAMILY',
+                defaultValue: 'Arial'),
         height: text.style?.height ?? rootStyle.height,
       ));
 
@@ -52,15 +54,16 @@ class RichText extends StatelessWidget {
       ThemeData theme) {
     // Merge styles: child style overrides parent style
     final style = parentStyle?.merge(span.style) ?? span.style;
-    
+
     if (style != null) {
       pb.pushStyle(ui.TextStyle(
         color: theme.resolve(style.color),
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,
         fontStyle: style.fontStyle,
-        fontFamily: style.fontFamily ?? 
-            const String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial'),
+        fontFamily: style.fontFamily ??
+            const String.fromEnvironment('DEFAULT_FONT_FAMILY',
+                defaultValue: 'Arial'),
         letterSpacing: style.letterSpacing,
       ));
     }

@@ -8,7 +8,7 @@ import 'render.dart';
 /// Returns the [ui.Image] if loaded, or null if still loading/error.
 ui.Image? useImage(String source) {
   final (tick, setTick) = useState(0);
-  final rebuild = () => setTick(tick + 1);
+  void rebuild() => setTick(tick + 1);
 
   useEffect(() {
     ImageCache.instance.acquire(source, rebuild);

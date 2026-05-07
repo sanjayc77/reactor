@@ -113,14 +113,18 @@ void main() {
       // In our default update callback, we call reconcile() immediately.
 
       // Let's check reconciler.dart:35
-      // void defaultUpdateCallback(Reconciler reconciler) => reconciler.render();
+      // void defaultUpdateCallback(Reconciler reconciler) =>
+      // reconciler.render();
 
       // So setTrigger1(1) -> _scheduleUpdate -> reconcile() -> rootRenders = 2
-      // Then setTrigger2(1) -> _scheduleUpdate -> reconcile() -> rootRenders = 3
+      // Then setTrigger2(1) -> _scheduleUpdate -> reconcile() ->
+      // rootRenders = 3
 
       // To coalesce, we need a Host that batches.
-      // But Reactor's reconcile() has a guard: if (Reconciler.current != null) return;
-      // So if setTrigger1 and setTrigger2 are called INSIDE a reconcile pass, they coalesce.
+      // But Reactor's reconcile() has a guard:
+      // if (Reconciler.current != null) return;
+      // So if setTrigger1 and setTrigger2 are called INSIDE a reconcile pass,
+      // they coalesce.
       // If called from outside, they might not unless the host batches.
 
       expect(rootRenders, 3); // Current behavior with default immediate host
@@ -199,8 +203,8 @@ void main() {
       expect(nodeValue, 0);
       expect(nodeRenders, 1);
 
-      // Update provider value -> Node should update via O(1) context propagation
-      // even if Memo bails out.
+      // Update provider value -> Node should update via O(1) context
+      // propagation even if Memo bails out.
       setTrigger(1);
 
       expect(nodeValue, 1);

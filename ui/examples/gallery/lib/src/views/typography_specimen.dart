@@ -56,7 +56,8 @@ class TypographySpecimenView extends StatelessWidget {
                     style: TextStyle(fontStyle: ui.FontStyle.italic),
                   ),
                   TextSpan(
-                    text: 'that inherit properties from their parents while overriding specific fields.',
+                    text:
+                        'that inherit properties from their parents while overriding specific fields.',
                   ),
                 ],
               ),

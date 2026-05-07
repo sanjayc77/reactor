@@ -67,7 +67,8 @@ void useEffect(EffectCallback effect, List<Object?> dependencies) {
 /// Public hook: useContext
 ///
 /// Accepts a context type and returns the current value for that context.
-/// The current value is determined by the nearest [ContextProvider<T>] above the calling component in the tree.
+/// The current value is determined by the nearest [ContextProvider<T>] above
+/// the calling component in the tree.
 ///
 /// Throws if no provider for the given type is found.
 ///
@@ -82,8 +83,9 @@ T useContext<T>(Context<T> context) {
 
 /// Public hook: useRef
 ///
-/// Returns a mutable ref object whose `.value` property is initialized to the passed argument.
-/// The returned object will persist for the full lifetime of the component.
+/// Returns a mutable ref object whose `.value` property is initialized to the
+/// passed argument. The returned object will persist for the full lifetime of
+/// the component.
 ///
 /// Example:
 /// ```dart
@@ -97,7 +99,8 @@ Ref<T> useRef<T>(T initialValue) {
 /// Public hook: useResource
 ///
 /// Creates and manages a resource that requires cleanup.
-/// The resource is created synchronously and cleaned up when dependencies change or the component unmounts.
+/// The resource is created synchronously and cleaned up when dependencies
+/// change or the component unmounts.
 ///
 /// Example:
 /// ```dart
@@ -133,7 +136,8 @@ Ref<T> useLatestRef<T>(T value) {
 
 /// Public hook: useCapture
 ///
-/// Yields a value upwards to the nearest [Capture] boundary matching the given context.
+/// Yields a value upwards to the nearest [Capture] boundary matching the given
+/// context.
 ///
 /// Example:
 /// ```dart

@@ -25,7 +25,8 @@ void main() {
         final (count, setCount) = useState(0);
         setTrigger = setCount;
 
-        memoValue = useMemo(() => double.parse(renders.toString()) * 1.5, [count < 2]);
+        memoValue =
+            useMemo(() => double.parse(renders.toString()) * 1.5, [count < 2]);
         return null;
       }));
 
@@ -58,7 +59,7 @@ void main() {
       }));
 
       final cb1 = callback;
-      
+
       // 1. Update with same dependency result
       setTrigger(1);
       expect(renders, 2);

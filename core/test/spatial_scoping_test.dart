@@ -61,7 +61,8 @@ void main() {
     reconciler.reconcile();
 
     // If it leaks, outerResult will be 'Hello' (from the Leaf)
-    // If it works, outerResult will be null (because InnerBoundary didn't yeet its result up)
+    // If it works, outerResult will be null (because InnerBoundary didn't yeet
+    // its result up).
     expect(outerResult, isNull,
         reason: 'Outer gather should not see through the InnerBoundary');
   });

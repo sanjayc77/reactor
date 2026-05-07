@@ -41,7 +41,8 @@ void main() {
 
       final expectedOrder = [f1, f2, f4, f3, f5];
 
-      // Test with multiple insertion permutations to ensure SplayTreeSet re-orders correctly
+      // Test with multiple insertion permutations to ensure SplayTreeSet
+      // re-orders correctly.
       final permutations = [
         [f5, f4, f3, f2, f1],
         [f1, f2, f3, f4, f5],
@@ -87,26 +88,26 @@ void main() {
       //   f2
       //     f3 (next)
       //   f4 (next)
-      
+
       final f1 = createFiber(id: 1);
       final f2 = createFiber(id: 2, parent: f1, index: 0);
       final f3 = createFiber(id: 3, parent: f2, isNext: true);
       final f4 = createFiber(id: 4, parent: f1, isNext: true);
-      
+
       final queue = SplayTreeSet<Fiber>();
       queue.addAll([f4, f3, f2, f1]);
-      
+
       expect(queue.toList(), equals([f1, f2, f3, f4]));
     });
 
     test('Removes fibers correctly', () {
       final f1 = createFiber(id: 1);
       final f2 = createFiber(id: 2, parent: f1);
-      
+
       final queue = SplayTreeSet<Fiber>();
       queue.add(f1);
       queue.add(f2);
-      
+
       expect(queue.length, 2);
       queue.remove(f1);
       expect(queue.length, 1);
@@ -117,20 +118,20 @@ void main() {
       final f1 = createFiber(id: 1);
       final f2 = createFiber(id: 2, parent: f1, index: 0);
       final f3 = createFiber(id: 3, parent: f1, index: 1);
-      
+
       final queue = SplayTreeSet<Fiber>();
       queue.addAll([f2, f3]);
       expect(queue.toList(), [f2, f3]);
-      
+
       // Swap indices
       f2.index = 1;
       f3.index = 0;
-      
+
       // SplayTreeSet is now inconsistent. We must re-add.
       final items = queue.toList();
       queue.clear();
       queue.addAll(items);
-      
+
       expect(queue.toList(), [f3, f2]);
     });
   });

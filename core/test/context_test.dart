@@ -104,7 +104,8 @@ void main() {
   });
 
   test(
-      'Intermediate component should NOT render when context changes if it is const constant',
+      'Intermediate component should NOT render when context changes if '
+      'it is const constant',
       () async {
     logs.clear();
 
@@ -117,8 +118,8 @@ void main() {
 
     // 2. Update Context
     // This triggers a root re-render.
-    // We expect Intermediate to be skipped (bailout) because it is const and identical.
-    // Consumer should update because it subscribes to the context.
+    // We expect Intermediate to be skipped (bailout) because it is const and
+    // identical. Consumer should update because it subscribes to the context.
     setGlobalTheme('dark');
 
     expect(logs, isNot(contains('Intermediate')),

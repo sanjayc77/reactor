@@ -48,8 +48,7 @@ void main() {
     final reconciler1 = reconcile(
       Gather<Layout>(
         children: const [
-          Text('Line 1\nLine 2',
-              style: TextStyle(fontSize: 20.0, height: 1.0)),
+          Text('Line 1\nLine 2', style: TextStyle(fontSize: 20.0, height: 1.0)),
         ],
         then: (results) {
           if (results.isNotEmpty) normalLayout = results.first;
@@ -63,8 +62,7 @@ void main() {
     final reconciler2 = reconcile(
       Gather<Layout>(
         children: const [
-          Text('Line 1\nLine 2',
-              style: TextStyle(fontSize: 20.0, height: 2.0)),
+          Text('Line 1\nLine 2', style: TextStyle(fontSize: 20.0, height: 2.0)),
         ],
         then: (results) {
           if (results.isNotEmpty) tallLayout = results.first;
@@ -75,7 +73,8 @@ void main() {
     );
     reconciler2.reconcile();
 
-    expect(tallLayout!.size.height, closeTo(normalLayout!.size.height * 2, 5.0));
+    expect(
+        tallLayout!.size.height, closeTo(normalLayout!.size.height * 2, 5.0));
   });
 
   testWidgets('letterSpacing affects paragraph width', (tester) async {
@@ -110,9 +109,10 @@ void main() {
     );
     reconciler2.reconcile();
 
-    // ABC has 3 characters. 2 gaps between them. 
-    // Actually letterSpacing is added after EACH character in some engines, or between.
-    // In any case, it should be significantly wider.
-    expect(spacedLayout!.size.width, greaterThan(normalLayout!.size.width + 10));
+    // ABC has 3 characters. 2 gaps between them.
+    // Actually letterSpacing is added after EACH character in some engines, or
+    // between. In any case, it should be significantly wider.
+    expect(
+        spacedLayout!.size.width, greaterThan(normalLayout!.size.width + 10));
   });
 }

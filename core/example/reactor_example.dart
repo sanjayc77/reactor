@@ -50,10 +50,11 @@ void main() {
   // print('app: ${app.render()}');
 }
 
-/// [Widget] is a [Component] that allows separation of state creation using [createState]
-/// and a [build] method that renders using the created state.
+/// [Widget] is a [Component] that allows separation of state creation using
+/// [createState] and a [build] method that renders using the created state.
 ///
-/// It provides a Flutter-like [Widget] class that allows composing UI using the [build] method.
+/// It provides a Flutter-like [Widget] class that allows composing UI using
+/// the [build] method.
 ///
 /// Example:
 /// ```dart
@@ -80,7 +81,8 @@ abstract class Widget<T> extends Component {
   /// Creates the state for this widget.
   T createState();
 
-  /// Builds the component structure using the given state. Override this method.
+  /// Builds the component structure using the given state.
+  /// Override this method.
   Component build(T state);
 
   /// Returns the child component structure by calling [build].

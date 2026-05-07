@@ -22,7 +22,8 @@ class App extends Component {
     final (selectedIndex, setSelectedIndex) = useState<int>(0);
     final (completed, setCompleted) = useState<Set<int>>({});
 
-    // Define a handler that processes input keys and updates state closing over correct state
+    // Define a handler that processes input keys and updates state closing over
+    // correct state.
     void handleInput(Key key) {
       if (key.controlChar == ControlCharacter.arrowDown || key.char == 'j') {
         setSelectedIndex((selectedIndex + 1) % tasks.length);
@@ -65,7 +66,8 @@ class App extends Component {
 /// 1. Clears the screen and resets the cursor.
 /// 2. Iterates through the list of tasks and prints them.
 /// 3. Highlights the currently selected task and marks completed tasks.
-/// 4. Does not return any children (returns null) as it renders directly to the terminal via side-effects.
+/// 4. Does not return any children (returns null) as it renders directly to the
+/// terminal via side-effects.
 class Tasks extends Component {
   final List<String> tasks;
   final int selectedIndex;

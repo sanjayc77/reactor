@@ -21,8 +21,9 @@ class Counter extends Component {
     logs.add('Render: $count');
 
     // Expose setter for testing via a "prop" hack or global if needed,
-    // but here we'll just return a component that we can "find" if we had a finder.
-    // Since we don't, we'll use a globally accessible callback mechanism for this test.
+    // but here we'll just return a component that we can "find" if we had a
+    // finder. Since we don't, we'll use a globally accessible callback
+    // mechanism for this test.
     if (count == 0) {
       // Trigger update immediately after first render for testing purposes
       // In reality, this would be an event handler.
@@ -164,8 +165,10 @@ void main() {
 
     logs.clear();
     setShowHook(false);
-    // Should render, and then trigger cleanup of the "unclaimed" hook at index 2
-    // Index 0: useState(showHook), Index 1: useEffect(onMount), Index 2: useEffect(Conditional)
+    // Should render, and then trigger cleanup of the "unclaimed" hook at
+    // index 2.
+    // Index 0: useState(showHook), Index 1: useEffect(onMount),
+    // Index 2: useEffect(Conditional).
     expect(logs, ['Render: showHook=false', 'Cleanup: Conditional']);
   });
 

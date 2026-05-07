@@ -78,8 +78,8 @@ void main() {
       expect(leaf1, equals(leaf2));
       expect(identical(leaf1, leaf2), isTrue);
 
-      // Verify that const instances with identical structure (including children lists)
-      // are canonicalized to the same instance.
+      // Verify that const instances with identical structure (including
+      // children lists) are canonicalized to the same instance.
 
       const c1 = MultipleChildren(
         id: 1,

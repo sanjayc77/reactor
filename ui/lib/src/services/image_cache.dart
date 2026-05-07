@@ -16,10 +16,12 @@ class ImageCache {
 
   /// Acquires an image handle for the given source.
   ///
-  /// Increments the reference count. If the image is not loaded, it starts loading.
-  /// Call [onChanged] whenever the state of the image changes (loading, loaded, error).
+  /// Increments the reference count. If the image is not loaded, it starts
+  /// loading. Call [onChanged] whenever the state of the image changes
+  /// (loading, loaded, error).
   ui.Image? acquire(String source, VoidCallback onChanged) {
-    final entry = _entries.putIfAbsent(source, () => _CachedImage(source, this));
+    final entry =
+        _entries.putIfAbsent(source, () => _CachedImage(source, this));
     entry.listeners.add(onChanged);
     entry.policy.acquire();
 
@@ -84,14 +86,15 @@ class _CachedImage {
         }
         bytes = response.bodyBytes;
       } else {
-        // Assume asset path (requires rootBundle usually, but for now we mock or use basic io)
+        // Assume asset path (requires rootBundle usually, but for now we mock
+        // or use basic io).
         // In a real Flutter app, we'd use rootBundle.load.
         throw UnimplementedError('Asset loading not implemented yet');
       }
 
       final codec = await ui.instantiateImageCodec(bytes);
       final frame = await codec.getNextFrame();
-      
+
       // If we were disposed while loading, throw away the result
       if (!policy.isReferenced) {
         frame.image.dispose();

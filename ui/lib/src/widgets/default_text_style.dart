@@ -17,7 +17,7 @@ class DefaultTextStyle extends StatelessWidget {
   @override
   Component? build() {
     final parentStyle = useContext(defaultTextStyleContext);
-    
+
     // Merge with parent style so properties cascade
     final effectiveStyle = parentStyle.merge(style);
 
@@ -29,7 +29,7 @@ class DefaultTextStyle extends StatelessWidget {
   }
 
   /// Returns the [TextStyle] from the nearest [DefaultTextStyle] ancestor.
-  /// 
+  ///
   /// This is a hook-based helper and must be called within a [build] method.
   static TextStyle of() {
     return useContext(defaultTextStyleContext);

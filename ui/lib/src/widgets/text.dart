@@ -25,18 +25,18 @@ class Text extends StatelessWidget {
     final paragraph = useMemo(() {
       // 1. Resolve effective style
       // Priority: explicit style > DefaultTextStyle > Theme bodyMedium
-      final effectiveStyle = theme.textTheme.bodyMedium
-          .merge(defaultStyle)
-          .merge(style);
-      
+      final effectiveStyle =
+          theme.textTheme.bodyMedium.merge(defaultStyle).merge(style);
+
       final resolvedColor = theme.resolve(effectiveStyle.color);
-      
+
       final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
         fontSize: effectiveStyle.fontSize ?? 14.0,
         fontWeight: effectiveStyle.fontWeight,
         fontStyle: effectiveStyle.fontStyle,
-        fontFamily: effectiveStyle.fontFamily ?? 
-            const String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial'),
+        fontFamily: effectiveStyle.fontFamily ??
+            const String.fromEnvironment('DEFAULT_FONT_FAMILY',
+                defaultValue: 'Arial'),
         height: effectiveStyle.height,
       ))
         ..pushStyle(ui.TextStyle(
@@ -44,8 +44,9 @@ class Text extends StatelessWidget {
           fontSize: effectiveStyle.fontSize,
           fontWeight: effectiveStyle.fontWeight,
           fontStyle: effectiveStyle.fontStyle,
-          fontFamily: effectiveStyle.fontFamily ?? 
-              const String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial'),
+          fontFamily: effectiveStyle.fontFamily ??
+              const String.fromEnvironment('DEFAULT_FONT_FAMILY',
+                  defaultValue: 'Arial'),
           letterSpacing: effectiveStyle.letterSpacing,
         ))
         ..addText(text);

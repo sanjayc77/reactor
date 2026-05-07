@@ -62,11 +62,13 @@ void main() {
           final failureFile = File('test/goldens/failures/$name.png');
           failureFile.parent.createSync(recursive: true);
           failureFile.writeAsBytesSync(bytes);
-          
+
           final diffBytes = _createDiff(bytes, goldenBytes);
-          File('test/goldens/failures/${name}_diff.png').writeAsBytesSync(diffBytes);
-          
-          fail('Difference detected in $name. See test/goldens/failures/${name}_diff.png');
+          File('test/goldens/failures/${name}_diff.png')
+              .writeAsBytesSync(diffBytes);
+
+          fail(
+              'Difference detected in $name. See test/goldens/failures/${name}_diff.png');
         }
       });
     }
@@ -81,7 +83,7 @@ Future<Uint8List> _renderScenario(Component scenario) async {
   final canvas = ui.Canvas(recorder);
 
   late List<Layout> layoutResults;
-  
+
   final reconciler = reconcile(
     Gather<Layout>(
       children: [
@@ -116,7 +118,7 @@ Future<Uint8List> _renderScenario(Component scenario) async {
   final picture = recorder.endRecording();
   final image = await picture.toImage(width.toInt(), height.toInt());
   final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-  
+
   return byteData!.buffer.asUint8List();
 }
 
@@ -125,7 +127,10 @@ bool _compareImages(Uint8List actual, Uint8List golden) {
   final goldenImg = img.decodePng(golden);
 
   if (actualImg == null || goldenImg == null) return false;
-  if (actualImg.width != goldenImg.width || actualImg.height != goldenImg.height) return false;
+  if (actualImg.width != goldenImg.width ||
+      actualImg.height != goldenImg.height) {
+    return false;
+  }
 
   for (int y = 0; y < actualImg.height; y++) {
     for (int x = 0; x < actualImg.width; x++) {
@@ -140,26 +145,25 @@ bool _compareImages(Uint8List actual, Uint8List golden) {
 Uint8List _createDiff(Uint8List actual, Uint8List golden) {
   final actualImg = img.decodePng(actual)!;
   final goldenImg = img.decodePng(golden)!;
-  
+
   final diff = img.Image(width: actualImg.width, height: actualImg.height);
-  
+
   for (int y = 0; y < actualImg.height; y++) {
     for (int x = 0; x < actualImg.width; x++) {
       final p1 = actualImg.getPixel(x, y);
       final p2 = goldenImg.getPixel(x, y);
-      
+
       if (p1 != p2) {
         // Red for difference
         diff.setPixel(x, y, img.ColorRgb8(255, 0, 0));
       } else {
         // Faded original for background
         final luminance = img.getLuminance(p1);
-        diff.setPixel(x, y, img.ColorRgb8(luminance ~/ 4, luminance ~/ 4, luminance ~/ 4));
+        diff.setPixel(x, y,
+            img.ColorRgb8(luminance ~/ 4, luminance ~/ 4, luminance ~/ 4));
       }
     }
   }
-  
+
   return Uint8List.fromList(img.encodePng(diff));
 }
-
-

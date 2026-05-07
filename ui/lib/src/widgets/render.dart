@@ -2,11 +2,13 @@ import 'dart:ui';
 
 import 'package:reactor_ui/reactor_ui.dart';
 
-/// A component that bridges the standard build tree with the layout and draw passes.
+/// A component that bridges the standard build tree with the layout and draw
+/// passes.
 ///
 /// It coordinates the measurement of itself and its children, then "yeets" the
 /// resulting [Layout] data up the tree. These results are gathered by the
-/// nearest ancestor boundary or the root renderer to construct the final scene graph.
+/// nearest ancestor boundary or the root renderer to construct the final
+/// scene graph.
 class Render extends Component {
   final Component? child;
 
@@ -27,15 +29,17 @@ class Render extends Component {
     this.constraints,
     LayoutCallback? measure,
     this.draw,
-  }) : this.measure = measure ?? passthrough;
+  }) : measure = measure ?? passthrough;
 
   @override
   Iterable<Component>? render() {
+    final theme = useContext(themeContext);
+
     // Optimization: Leaf nodes don't need to Gather or subscribe to context.
     // They only need to measure and draw themselves.
     if (child == null) {
       final layout = measure(const []);
-      return Yeet(value: layout.copyWith(draw: draw));
+      return Yeet(value: layout.copyWith(draw: draw, theme: theme));
     }
 
     // Constraints received from parent.
@@ -58,7 +62,7 @@ class Render extends Component {
       ],
       then: (results) {
         final layout = measure(results);
-        return Yeet(value: layout.copyWith(draw: draw));
+        return Yeet(value: layout.copyWith(draw: draw, theme: theme));
       },
     );
   }

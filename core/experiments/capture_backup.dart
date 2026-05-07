@@ -1,6 +1,7 @@
 import 'package:reactor_core/reactor_core.dart';
 
-/// A key representing a specific boundary for capturing values yielded upstream.
+/// A key representing a specific boundary for capturing values yielded
+/// upstream.
 ///
 /// Use [createCaptureContext] to create a new [CaptureContext] object.
 class CaptureContext<T> {
@@ -12,8 +13,9 @@ class CaptureContext<T> {
 
 /// Creates a [CaptureContext] object.
 ///
-/// This context is used in combination with the [Capture] component to establish
-/// a boundary that intercepts values yielded by [useCapture] in descendant components.
+/// This context is used in combination with the [Capture] component to
+/// establish a boundary that intercepts values yielded by [useCapture] in
+/// descendant components.
 CaptureContext<T> createCaptureContext<T>(
     {T? defaultValue, String? debugName}) {
   return CaptureContext<T>(
@@ -25,9 +27,9 @@ CaptureContext<T> createCaptureContext<T>(
 /// A structural component that establishes a boundary to catch values yielded
 /// by descendant components using [useCapture].
 ///
-/// The [Capture] component reduces all intercepted values into a List and invokes
-/// the [then] callback to dynamically generate its continuation UI elements based
-/// on the gathered values.
+/// The [Capture] component reduces all intercepted values into a List and
+/// invokes the [then] callback to dynamically generate its continuation UI
+/// elements based on the gathered values.
 class Capture<T> extends Component {
   /// The capture identity to listen for.
   final CaptureContext<T> context;
@@ -35,7 +37,8 @@ class Capture<T> extends Component {
   /// The subtree from which to capture values.
   final Component child;
 
-  /// The callback invoked with the gathered values, returning the continuation UI.
+  /// The callback invoked with the gathered values, returning the
+  /// continuation UI.
   final Iterable<Component>? Function(List<T> values) then;
 
   const Capture({
@@ -53,7 +56,8 @@ class Capture<T> extends Component {
   Iterable<Component>? render() {
     // The main render pass just returns the child to traverse downwards.
     // The Reconciler intercepts this component specifically during the upward
-    // _completeWork traversal to evaluate the [then] callback and generate the continuation.
+    // _completeWork traversal to evaluate the [then] callback and generate
+    // the continuation.
     return [child];
   }
 }

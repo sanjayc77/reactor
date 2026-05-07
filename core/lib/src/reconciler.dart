@@ -78,6 +78,9 @@ class Reconciler {
   void reassemble() {
     walkFiber(_rootFiber, (fiber) {
       fiber.isDirty = true;
+      // Clear spatial reduction cache to ensure Gather/Capture recompute
+      // their results with the new state after hot reload.
+      fiber.yeets?.reduced = null;
     });
     _dirtyQueue.add(_rootFiber);
     onNeedUpdate(this);
@@ -107,7 +110,8 @@ class Reconciler {
       _effectQueue.clear();
 
       for (var hook in pendingEffects) {
-        // a) Swap: We must terminate the previous version of this effect before starting the new one.
+        // a) Swap: We must terminate the previous version of this effect before
+        // starting the new one.
         hook.cleanup?.call();
         // b) Execute: Invoke the new effect logic.
         hook.cleanup = hook.pendingEffect?.call();
@@ -283,7 +287,8 @@ class Reconciler {
       i++;
     }
 
-    // 5. Cleanup: Any fibers left in oldKeyMap or unkeyedOldChildren were abandoned
+    // 5. Cleanup: Any fibers left in oldKeyMap or unkeyedOldChildren were
+    // abandoned.
     for (var fiber in oldKeyMap.values) {
       fiber.dispose();
     }
@@ -316,7 +321,8 @@ class Reconciler {
   Fiber get currentFiber {
     return _currentFiber ??
         (throw Exception(
-            'No current fiber. Hooks must be called inside a component render method.'));
+            'No current fiber. Hooks must be called inside a component '
+            'render method.'));
   }
 
   (T, void Function(T)) useState<T>(T initialState) {
@@ -333,7 +339,8 @@ class Reconciler {
 
     T currentState = hook.memoizedState as T;
 
-    // Capture the current reconciler instance to ensure updates happen on the correct tree.
+    // Capture the current reconciler instance to ensure updates happen on the
+    // correct tree.
     final reconciler = this;
 
     void setState(T newState) {
@@ -459,7 +466,8 @@ class Reconciler {
     return currentFiber.currentHook;
   }
 
-  /// Compares dependency lists for equality to determine if an effect should re-run.
+  /// Compares dependency lists for equality to determine if an effect should
+  /// re-run.
   /// Returns true if all dependencies match; otherwise false.
   bool _areDependenciesEqual(List<Object?> oldDeps, List<Object?> newDeps) {
     if (oldDeps.length != newDeps.length) return false;

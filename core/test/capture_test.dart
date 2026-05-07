@@ -189,7 +189,8 @@ void main() {
   });
 
   test(
-      'Bailed-out Capture evaluates then callback when deep descendant changes captures',
+      'Bailed-out Capture evaluates then callback when deep descendant '
+      'changes captures',
       () {
     reconcile(const BailedOutCaptureApp());
     expect(testOuterValues, equals(['Initial']));

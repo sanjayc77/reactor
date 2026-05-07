@@ -329,12 +329,13 @@ class BoxDecoration {
           color == other.color &&
           gradient == other.gradient &&
           borderRadius == other.borderRadius &&
-          Object.hashAll(boxShadow ?? []) == Object.hashAll(other.boxShadow ?? []) &&
+          Object.hashAll(boxShadow ?? []) ==
+              Object.hashAll(other.boxShadow ?? []) &&
           border == other.border;
 
   @override
-  int get hashCode =>
-      Object.hash(color, gradient, borderRadius, Object.hashAll(boxShadow ?? []), border);
+  int get hashCode => Object.hash(
+      color, gradient, borderRadius, Object.hashAll(boxShadow ?? []), border);
 }
 
 class BorderSide {
@@ -419,6 +420,7 @@ class Layout {
 
   final Matrix4? transform;
   final double? opacity;
+  final ThemeData? theme;
 
   const Layout({
     required this.size,
@@ -428,6 +430,7 @@ class Layout {
     this.draw,
     this.transform,
     this.opacity,
+    this.theme,
   });
 
   Layout copyWith({
@@ -438,6 +441,7 @@ class Layout {
     DrawCallback? draw,
     Matrix4? transform,
     double? opacity,
+    ThemeData? theme,
   }) {
     return Layout(
       size: size ?? this.size,
@@ -447,6 +451,7 @@ class Layout {
       draw: draw ?? this.draw,
       transform: transform ?? this.transform,
       opacity: opacity ?? this.opacity,
+      theme: theme ?? this.theme,
     );
   }
 }
@@ -572,7 +577,7 @@ class ColorScheme {
   });
 
   factory ColorScheme.light() => const ColorScheme(
-        primary: ui.Color(0xFF1A1A1A),
+        primary: ui.Color(0xFF5E6AD2),
         onPrimary: ui.Color(0xFFF2EAE1),
         secondary: ui.Color(0xFF5E6AD2),
         onSecondary: ui.Color(0xFFFFFFFF),
@@ -587,16 +592,16 @@ class ColorScheme {
       );
 
   factory ColorScheme.dark() => const ColorScheme(
-        primary: ui.Color(0xFF9ECAFF),
-        onPrimary: ui.Color(0xFF003258),
-        secondary: ui.Color(0xFFBBC7DB),
-        onSecondary: ui.Color(0xFF253140),
-        accent: ui.Color(0xFFD1C4E9),
-        onAccent: ui.Color(0xFF311B92),
-        background: ui.Color(0xFF1A1C1E),
-        onBackground: ui.Color(0xFFE2E2E6),
-        surface: ui.Color(0xFF1A1C1E),
-        onSurface: ui.Color(0xFFE2E2E6),
+        primary: ui.Color(0xFF262220),
+        onPrimary: ui.Color(0xFFF5F2ED),
+        secondary: ui.Color(0xFFFF6B3D),
+        onSecondary: ui.Color(0xFFFFFFFF),
+        accent: ui.Color(0xFFFF6B3D),
+        onAccent: ui.Color(0xFFFFFFFF),
+        background: ui.Color(0xFF1C1917),
+        onBackground: ui.Color(0xFFF5F2ED),
+        surface: ui.Color(0xFF262220),
+        onSurface: ui.Color(0xFFF5F2ED),
         error: ui.Color(0xFFFFB4AB),
         onError: ui.Color(0xFF690005),
       );
@@ -713,40 +718,86 @@ class TextTheme {
     required this.labelSmall,
   });
 
-  factory TextTheme.fallback() {
+  factory TextTheme.fallback({ui.Color? color}) {
     const fallbackFont =
         String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial');
-    return const TextTheme(
+    final effectiveColor = color ?? ThemeColor.onBackground;
+    return TextTheme(
       displayLarge: TextStyle(
-          fontSize: 57, fontWeight: ui.FontWeight.w800, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 57,
+          fontWeight: ui.FontWeight.w800,
+          fontFamily: fallbackFont),
       displayMedium: TextStyle(
-          fontSize: 45, fontWeight: ui.FontWeight.w800, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 45,
+          fontWeight: ui.FontWeight.w800,
+          fontFamily: fallbackFont),
       displaySmall: TextStyle(
-          fontSize: 36, fontWeight: ui.FontWeight.w800, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 36,
+          fontWeight: ui.FontWeight.w800,
+          fontFamily: fallbackFont),
       headlineLarge: TextStyle(
-          fontSize: 32, fontWeight: ui.FontWeight.w700, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 32,
+          fontWeight: ui.FontWeight.w700,
+          fontFamily: fallbackFont),
       headlineMedium: TextStyle(
-          fontSize: 28, fontWeight: ui.FontWeight.w700, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 28,
+          fontWeight: ui.FontWeight.w700,
+          fontFamily: fallbackFont),
       headlineSmall: TextStyle(
-          fontSize: 24, fontWeight: ui.FontWeight.w700, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 24,
+          fontWeight: ui.FontWeight.w700,
+          fontFamily: fallbackFont),
       titleLarge: TextStyle(
-          fontSize: 22, fontWeight: ui.FontWeight.w600, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 22,
+          fontWeight: ui.FontWeight.w600,
+          fontFamily: fallbackFont),
       titleMedium: TextStyle(
-          fontSize: 16, fontWeight: ui.FontWeight.w600, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 16,
+          fontWeight: ui.FontWeight.w600,
+          fontFamily: fallbackFont),
       titleSmall: TextStyle(
-          fontSize: 14, fontWeight: ui.FontWeight.w600, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 14,
+          fontWeight: ui.FontWeight.w600,
+          fontFamily: fallbackFont),
       bodyLarge: TextStyle(
-          fontSize: 16, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 16,
+          fontWeight: ui.FontWeight.w400,
+          fontFamily: fallbackFont),
       bodyMedium: TextStyle(
-          fontSize: 14, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 14,
+          fontWeight: ui.FontWeight.w400,
+          fontFamily: fallbackFont),
       bodySmall: TextStyle(
-          fontSize: 12, fontWeight: ui.FontWeight.w400, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 12,
+          fontWeight: ui.FontWeight.w400,
+          fontFamily: fallbackFont),
       labelLarge: TextStyle(
-          fontSize: 14, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 14,
+          fontWeight: ui.FontWeight.w500,
+          fontFamily: fallbackFont),
       labelMedium: TextStyle(
-          fontSize: 12, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 12,
+          fontWeight: ui.FontWeight.w500,
+          fontFamily: fallbackFont),
       labelSmall: TextStyle(
-          fontSize: 11, fontWeight: ui.FontWeight.w500, fontFamily: fallbackFont),
+          color: effectiveColor,
+          fontSize: 11,
+          fontWeight: ui.FontWeight.w500,
+          fontFamily: fallbackFont),
     );
   }
 
@@ -812,7 +863,6 @@ class ThemeData {
 
   /// Resolves a color that might be a [ThemeColor] token.
   ui.Color resolve(ui.Color? color) {
-    if (color == null) return const ui.Color(0x00000000);
     if (color is ThemeColor) {
       switch (color.token) {
         case ThemeColorToken.primary:
@@ -841,20 +891,30 @@ class ThemeData {
           return colors.onError;
       }
     }
+    if (color == null || color.value == 0) return colors.onBackground;
     return color;
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is ThemeData && colors == other.colors && textTheme == other.textTheme;
+      other is ThemeData &&
+          colors == other.colors &&
+          textTheme == other.textTheme;
 
   @override
   int get hashCode => Object.hash(colors, textTheme);
 }
 
 /// The context used to provide [ThemeData] down the tree.
-final themeContext = createContext<ThemeData>(ThemeData.light(), 'ThemeContext');
+final themeContext = createContext<ThemeData>(
+  ThemeData(
+    colors: ColorScheme.dark(),
+    textTheme: TextTheme.fallback(),
+  ),
+  'ThemeContext',
+);
 
 /// The context used to provide a default [TextStyle] for a subtree.
-final defaultTextStyleContext = createContext<TextStyle>(const TextStyle(), 'DefaultTextStyleContext');
+final defaultTextStyleContext =
+    createContext<TextStyle>(const TextStyle(), 'DefaultTextStyleContext');

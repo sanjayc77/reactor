@@ -41,7 +41,8 @@ Context<T> createContext<T>(T? defaultValue, [String? debugName]) {
   return Context<T>(defaultValue: defaultValue, debugName: debugName);
 }
 
-/// A component that provides a value for a specific [Context] to its descendants.
+/// A component that provides a value for a specific [Context] to its
+/// descendants.
 final class ContextProvider<T> extends Provider<T> {
   const ContextProvider({
     super.key,
@@ -53,7 +54,8 @@ final class ContextProvider<T> extends Provider<T> {
 
 /// A pure function that combines a local value and its children's results.
 ///
-/// [localValue] is the value yeeted by the current node (null if it's a branch).
+/// [localValue] is the value yeeted by the current node (null if it's a
+/// branch).
 /// [childrenResults] is a list of results already reduced from the subtrees.
 typedef SpatialReducer<T, R> = R Function(
     T? localValue, List<R> childrenResults);
@@ -150,8 +152,9 @@ final class Yeet<T> extends Component {
 
 /// A placeholder component that signals the end of a capture boundary.
 ///
-/// This component is used in combination with the [Gather] component to establish
-/// a boundary that intercepts values yielded by [Yeet] in descendant components.
+/// This component is used in combination with the [Gather] component to
+/// establish a boundary that intercepts values yielded by [Yeet] in descendant
+/// components.
 final class Resume extends Component {
   const Resume({super.key});
 
@@ -175,7 +178,8 @@ final class Resume extends Component {
 /// A function that cleans up an effect.
 typedef EffectCleanup = void Function();
 
-/// A function that performs an effect and optionally returns a cleanup function.
+/// A function that performs an effect and optionally returns a cleanup
+/// function.
 typedef EffectCallback = EffectCleanup? Function();
 
 /// A stable, mutable reference to a context value.
