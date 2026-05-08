@@ -13,6 +13,7 @@ export 'src/widgets/align.dart';
 export 'src/widgets/sized_box.dart';
 export 'src/widgets/decorated_box.dart';
 export 'src/widgets/opacity.dart';
+export 'src/widgets/layer.dart';
 export 'src/widgets/transform.dart';
 export 'src/widgets/image.dart';
 export 'src/widgets/rich_text.dart';

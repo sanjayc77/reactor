@@ -1,7 +1,11 @@
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
-import 'dart:ui' as ui;
 
+/// A component that makes its child partially transparent.
+///
+/// By default, this uses "cheap" opacity by propagating the alpha value
+/// through the context to leaf nodes. If you need correct group transparency
+/// for overlapping children, set [useLayer] to true (or use the [Layer]
+/// widget directly).
 class Opacity extends StatelessWidget {
   final double opacity;
   final Component child;
@@ -23,24 +27,14 @@ class Opacity extends StatelessWidget {
     final effectiveOpacity = inheritedOpacity * opacity;
 
     if (useLayer) {
-      // If a layer is requested, we reset the context for children
-      // but tell the renderer to use saveLayer at this boundary.
-      return ContextProvider(
-        context: opacityContext,
-        value: 1.0,
-        child: Render(
-          isLayer: true,
-          // The layer itself gets the full accumulated opacity up to this point
-          measure: (children) {
-            if (children.isEmpty) return const Layout(size: ui.Size.zero);
-            return children.first.copyWith(opacity: effectiveOpacity);
-          },
-          child: child,
-        ),
+      // Delegate to the Layer widget for compositor-based transparency.
+      return Layer(
+        opacity: effectiveOpacity,
+        child: child,
       );
     }
 
-    // Default "cheap" path: just propagate the alpha via context
+    // Default "cheap" path: just propagate the alpha via context.
     return ContextProvider(
       context: opacityContext,
       value: effectiveOpacity,
