@@ -420,6 +420,7 @@ class Layout {
 
   final Matrix4? transform;
   final double? opacity;
+  final bool isLayer;
   final ThemeData? theme;
 
   const Layout({
@@ -430,6 +431,7 @@ class Layout {
     this.draw,
     this.transform,
     this.opacity,
+    this.isLayer = false,
     this.theme,
   });
 
@@ -441,6 +443,7 @@ class Layout {
     DrawCallback? draw,
     Matrix4? transform,
     double? opacity,
+    bool? isLayer,
     ThemeData? theme,
   }) {
     return Layout(
@@ -451,6 +454,7 @@ class Layout {
       draw: draw ?? this.draw,
       transform: transform ?? this.transform,
       opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
       theme: theme ?? this.theme,
     );
   }
@@ -906,3 +910,6 @@ final themeContext = createContext<ThemeData>(
 /// The context used to provide a default [TextStyle] for a subtree.
 final defaultTextStyleContext =
     createContext<TextStyle>(const TextStyle(), 'DefaultTextStyleContext');
+
+/// The context used to provide an accumulated opacity value down the tree.
+final opacityContext = createContext<double>(1.0, 'OpacityContext');

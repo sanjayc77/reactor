@@ -96,8 +96,14 @@ class Renderer {
       Layout layout, ThemeData theme) {
     final currentOffset = accumulatedOffset + layout.offset;
 
+    final opacity = layout.opacity;
+    if (opacity != null && opacity <= 0.0) return;
+    
     final hasTransform = layout.transform != null;
-    final hasOpacity = layout.opacity != null && layout.opacity! < 1.0;
+    // Only use saveLayer if explicitly requested by a Composition Layer.
+    // Otherwise, we assume leaf nodes handle their own opacity via the Paint
+    // objects.
+    final useLayer = layout.isLayer && opacity != null && opacity < 1.0;
 
     if (hasTransform) {
       canvas.save();
@@ -107,7 +113,7 @@ class Renderer {
       canvas.translate(-currentOffset.dx, -currentOffset.dy);
     }
 
-    if (hasOpacity) {
+    if (useLayer) {
       final paint = ui.Paint()
         ..color = ui.Color.fromRGBO(0, 0, 0, layout.opacity!);
       canvas.saveLayer(currentOffset & layout.size, paint);
@@ -126,7 +132,7 @@ class Renderer {
       }
     }
 
-    if (hasOpacity) {
+    if (useLayer) {
       canvas.restore();
     }
 

@@ -23,23 +23,28 @@ class Render extends Component {
   /// Defines how to paint this fragment.
   final DrawCallback? draw;
 
+  /// Whether this render node should force a compositor layer (saveLayer).
+  final bool isLayer;
+
   const Render({
     super.key,
     this.child,
     this.constraints,
     LayoutCallback? measure,
     this.draw,
+    this.isLayer = false,
   }) : measure = measure ?? passthrough;
 
   @override
   Iterable<Component>? render() {
     final theme = useContext(themeContext);
+    final inheritedOpacity = useContext(opacityContext);
 
     // Optimization: Leaf nodes don't need to Gather or subscribe to context.
     // They only need to measure and draw themselves.
     if (child == null) {
       final layout = measure(const []);
-      return Yeet(value: layout.copyWith(draw: draw, theme: theme));
+      return Yeet(value: _finalizeLayout(layout, theme, inheritedOpacity));
     }
 
     // Constraints received from parent.
@@ -62,8 +67,22 @@ class Render extends Component {
       ],
       then: (results) {
         final layout = measure(results);
-        return Yeet(value: layout.copyWith(draw: draw, theme: theme));
+        return Yeet(value: _finalizeLayout(layout, theme, inheritedOpacity));
       },
+    );
+  }
+
+  /// Finalizes the layout by applying inherited theme and opacity.
+  Layout _finalizeLayout(
+      Layout layout, ThemeData theme, double inheritedOpacity) {
+    // Multiply the opacity by the inherited opacity.
+    final effectiveOpacity = (layout.opacity ?? 1.0) * inheritedOpacity;
+
+    return layout.copyWith(
+      draw: draw,
+      theme: theme,
+      opacity: effectiveOpacity,
+      isLayer: isLayer,
     );
   }
 
