@@ -40,7 +40,7 @@ Advanced fonts contain metadata for sophisticated glyph substitutions:
 ### 2. Baseline & Layout
 - **Baseline Shift**: Moving specific characters up or down relative to the line's baseline.
 - **Drop Caps**: Large initial letters that drop down into multiple lines of text. 
-    - *Implementation Strategy*: Requires either `ui.ParagraphBuilder` support for floating regions (limited in `dart:ui`) or a "multi-box" approach where the first paragraph segment is manually offset.
+    - *Implementation Strategy*: Leverage `Pretext` (via `dart_pretext`) for arithmetic-based line breaking. Instead of a single `ui.Paragraph`, use the `Pretext` engine to calculate the exact segment ranges for each line, allowing us to vary the `maxWidth` and `offsetX` per line to create the drop-cap "hole".
 - **Hanging Punctuation**: Allowing quotation marks or bullets to sit outside the text block alignment.
 
 ### 3. Layout & Decoration Support
@@ -56,4 +56,5 @@ Typographic excellence requires layout primitives that respect the "rhythm" of t
 
 ## Implementation Notes
 - **FontManager**: Acts as a bridge to `dart:ui.loadFontFromList`. Users must manually register font bytes.
-- **ParagraphBuilder**: Reactor uses the native `dart:ui.ParagraphBuilder` to handle layout and line-breaking.
+- **ParagraphBuilder**: Reactor currently uses `dart:ui.ParagraphBuilder` for standard text.
+- **Pretext Integration**: To realize advanced editorial layouts (Drop Caps, Exclusion Zones), Reactor will incorporate the `Pretext` engine (via `dart_pretext`). This allows "steering" each line's width and offset manually while keeping measurement cached and fast.

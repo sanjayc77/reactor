@@ -349,7 +349,7 @@ class BorderSide {
 
   static const none = BorderSide(width: 0.0);
 
-  bool get isVisible => width > 0 && color.alpha > 0;
+  bool get isVisible => width > 0 && color.a > 0;
 
   @override
   bool operator ==(Object other) =>
@@ -533,18 +533,6 @@ class TextStyle {
       );
 }
 
-/// A node in a tree of text spans.
-class TextSpan {
-  final String? text;
-  final TextStyle? style;
-  final List<TextSpan>? children;
-
-  const TextSpan({
-    this.text,
-    this.style,
-    this.children,
-  });
-}
 
 /// A set of colors for a theme.
 class ColorScheme {
@@ -891,7 +879,7 @@ class ThemeData {
           return colors.onError;
       }
     }
-    if (color == null || color.value == 0) return colors.onBackground;
+    if (color == null || color.toARGB32() == 0) return colors.onBackground;
     return color;
   }
 

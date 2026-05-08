@@ -1,18 +1,23 @@
 import 'dart:ui' as ui;
+import 'package:characters/characters.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'render.dart';
+import 'package:dart_pretext/dart_pretext.dart' as engine;
+import 'text_engine.dart';
 
-/// A widget that renders text with multiple styles.
+/// A widget that renders text with multiple styles using the Pretext engine.
 class RichText extends StatelessWidget {
   final TextSpan text;
+  final List<RichTextEffect>? effects;
 
   const RichText({
     super.key,
     required this.text,
+    this.effects,
   });
 
   @override
-  get props => (text,);
+  get props => (text, effects);
 
   @override
   Component? build() {
@@ -20,66 +25,119 @@ class RichText extends StatelessWidget {
     final theme = useContext(themeContext);
     final defaultStyle = useContext(defaultTextStyleContext);
 
-    final paragraph = useMemo(() {
+    final PreparedText prepared = useMemo(() {
+      final engineInstance = TextEngine();
       final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
+      return engineInstance.prepareRich(text, rootStyle);
+    }, [text, defaultStyle, theme]);
 
-      final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
-        fontSize: text.style?.fontSize ?? rootStyle.fontSize ?? 14.0,
-        fontWeight: text.style?.fontWeight ?? rootStyle.fontWeight,
-        fontStyle: text.style?.fontStyle ?? rootStyle.fontStyle,
-        fontFamily: text.style?.fontFamily ??
-            rootStyle.fontFamily ??
-            const String.fromEnvironment('DEFAULT_FONT_FAMILY',
-                defaultValue: 'Arial'),
-        height: text.style?.height ?? rootStyle.height,
-      ));
+    final (lines, totalHeight) = useMemo(() {
+      final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
+      final lineHeight =
+          (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
 
-      _buildSpan(pb, text, rootStyle, theme);
+      final List<(engine.LayoutLine, double)> lines = [];
+      engine.LayoutCursor cursor =
+          engine.LayoutCursor(segmentIndex: 0, graphemeIndex: 0);
+      int lineIndex = 0;
 
-      return pb.build()
-        ..layout(ui.ParagraphConstraints(width: constraints.maxWidth));
-    }, [text, defaultStyle, theme, constraints.maxWidth]);
+      while (cursor.segmentIndex < prepared.enginePrepared.widths.length) {
+        double currentMaxWidth = constraints.maxWidth;
+        double currentOffsetX = 0.0;
+
+        if (effects != null) {
+          for (final effect in effects!) {
+            final steering = effect.steer(lineIndex, cursor, constraints);
+            if (steering != null) {
+              if (steering.maxWidth < currentMaxWidth) {
+                currentMaxWidth = steering.maxWidth;
+              }
+              if (steering.offsetX > currentOffsetX) {
+                currentOffsetX = steering.offsetX;
+              }
+            }
+          }
+        }
+
+        final nLine = engine.layoutNextLine(
+          prepared.enginePrepared,
+          cursor,
+          currentMaxWidth,
+        );
+        if (nLine == null) break;
+
+        lines.add((nLine, currentOffsetX));
+        cursor = nLine.end;
+        lineIndex++;
+      }
+
+      return (lines, lineIndex * lineHeight);
+    }, [prepared, constraints.maxWidth, theme, defaultStyle, effects]);
 
     return Render(
-      measure: (children) => Layout(
-        size: ui.Size(paragraph.longestLine, paragraph.height),
-      ),
+      measure: (children) {
+        double maxW = 0;
+        for (final (line, offsetX) in lines) {
+          if (line.width + offsetX > maxW) maxW = line.width + offsetX;
+        }
+        return Layout(
+          size: ui.Size(maxW, totalHeight),
+        );
+      },
       draw: (canvas, offset, layout, theme) {
-        canvas.drawParagraph(paragraph, offset);
+        final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
+        final lineHeight =
+            (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
+
+        for (int i = 0; i < lines.length; i++) {
+          final (line, offsetX) = lines[i];
+          final lineOffset = ui.Offset(offsetX, i * lineHeight);
+
+          final pb = ui.ParagraphBuilder(ui.ParagraphStyle());
+
+          final int lastSeg = line.end.graphemeIndex > 0
+              ? line.end.segmentIndex
+              : line.end.segmentIndex - 1;
+
+          for (int s = line.start.segmentIndex; s <= lastSeg; s++) {
+            if (s >= prepared.enginePrepared.segments.length) break;
+
+            final style = prepared.segmentStyles[s];
+            final text = prepared.enginePrepared.segments[s];
+
+            // Handle partial segments at start/end
+            String displayedText = text;
+            if (s == line.start.segmentIndex && line.start.graphemeIndex > 0) {
+              displayedText =
+                  text.characters.skip(line.start.graphemeIndex).string;
+            }
+            if (s == line.end.segmentIndex && line.end.graphemeIndex > 0) {
+              // If it's also the start segment, we need to adjust take count.
+              final skip =
+                  s == line.start.segmentIndex ? line.start.graphemeIndex : 0;
+              displayedText = text.characters
+                  .skip(skip)
+                  .take(line.end.graphemeIndex - skip)
+                  .string;
+            }
+
+            pb.pushStyle(ui.TextStyle(
+              color: theme.resolve(style.color),
+              fontSize: style.fontSize,
+              fontWeight: style.fontWeight,
+              fontStyle: style.fontStyle,
+              fontFamily: style.fontFamily ?? 'Arial',
+            ));
+            pb.addText(displayedText);
+            pb.pop();
+          }
+
+          final p = pb.build()
+            ..layout(const ui.ParagraphConstraints(width: double.infinity));
+
+          canvas.drawParagraph(p, offset + lineOffset);
+        }
       },
     );
-  }
-
-  void _buildSpan(ui.ParagraphBuilder pb, TextSpan span, TextStyle? parentStyle,
-      ThemeData theme) {
-    // Merge styles: child style overrides parent style
-    final style = parentStyle?.merge(span.style) ?? span.style;
-
-    if (style != null) {
-      pb.pushStyle(ui.TextStyle(
-        color: theme.resolve(style.color),
-        fontSize: style.fontSize,
-        fontWeight: style.fontWeight,
-        fontStyle: style.fontStyle,
-        fontFamily: style.fontFamily ??
-            const String.fromEnvironment('DEFAULT_FONT_FAMILY',
-                defaultValue: 'Arial'),
-        letterSpacing: style.letterSpacing,
-      ));
-    }
-
-    if (span.text != null) {
-      pb.addText(span.text!);
-    }
-
-    if (span.children != null) {
-      for (final child in span.children!) {
-        _buildSpan(pb, child, style, theme);
-      }
-    }
-
-    if (style != null) {
-      pb.pop();
-    }
   }
 }
