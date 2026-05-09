@@ -2,17 +2,7 @@ import 'dart:ui';
 
 import 'package:reactor_ui/reactor_ui.dart';
 import 'render.dart';
-
-class StackLayoutData extends LayoutData {
-  final double? left;
-  final double? top;
-  final double? right;
-  final double? bottom;
-  final double? width;
-  final double? height;
-  const StackLayoutData(
-      {this.left, this.top, this.right, this.bottom, this.width, this.height});
-}
+import 'layout_utils.dart';
 
 class Positioned extends StatelessWidget {
   final double? left;
@@ -90,43 +80,11 @@ class Stack extends StatelessWidget {
         }
 
         final size = constraints.constrain(Size(maxWidth, maxHeight));
-        final List<Layout> positionedChildren = [];
-
-        for (final res in results) {
-          final data = res.data;
-          if (data is StackLayoutData) {
-            double? x = data.left;
-            double? y = data.top;
-            double width = res.size.width;
-            double height = res.size.height;
-
-            if (data.width != null) width = data.width!;
-            if (data.height != null) height = data.height!;
-
-            if (x == null && data.right != null) {
-              x = size.width - width - data.right!;
-            }
-            if (y == null && data.bottom != null) {
-              y = size.height - height - data.bottom!;
-            }
-
-            // Fallback to alignment if still null
-            final remainingSize = Size(
-                size.width - res.size.width, size.height - res.size.height);
-            x ??= alignment.resolve(remainingSize).dx;
-            y ??= alignment.resolve(remainingSize).dy;
-
-            positionedChildren.add(res.copyWith(
-              offset: Offset(x, y),
-              size: Size(width, height),
-            ));
-          } else {
-            // Standard centered/aligned child
-            final offset = alignment.resolve(Size(
-                size.width - res.size.width, size.height - res.size.height));
-            positionedChildren.add(res.copyWith(offset: offset));
-          }
-        }
+        final positionedChildren = stackLayout(
+          results,
+          size,
+          alignment,
+        );
 
         return Layout(
           size: size,

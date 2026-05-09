@@ -1,23 +1,28 @@
 import 'dart:ui' as ui;
+import 'dart:math' as math;
 import 'package:characters/characters.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'render.dart';
 import 'package:dart_pretext/dart_pretext.dart' as engine;
 import 'text_engine.dart';
+import 'layout_utils.dart';
 
-/// A widget that renders text with multiple styles using the Pretext engine.
+/// A widget that renders text with multiple styles using the Pretext engine,
+/// and allows child widgets to act as exclusion zones for text flow.
 class RichText extends StatelessWidget {
   final TextSpan text;
-  final List<RichTextEffect>? effects;
+  final List<Component>? children;
+  final Alignment alignment;
 
   const RichText({
     super.key,
     required this.text,
-    this.effects,
+    this.children,
+    this.alignment = Alignment.topLeft,
   });
 
   @override
-  get props => (text, effects);
+  get props => (text, children, alignment);
 
   @override
   Component? build() {
@@ -26,144 +31,216 @@ class RichText extends StatelessWidget {
     final defaultStyle = useContext(defaultTextStyleContext);
     final inheritedOpacity = useContext(opacityContext);
 
+    // 1. Prepare the text (horizontal-only segment analysis)
     final PreparedText prepared = useMemo(() {
       final engineInstance = TextEngine();
-      final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
+      final rootStyle =
+          theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
       return engineInstance.prepareRich(text, rootStyle);
     }, [text, defaultStyle, theme]);
 
-    final (lines, totalHeight) = useMemo(() {
-      final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
-      final lineHeight =
-          (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
-
-      final List<(engine.LayoutLine, double)> lines = [];
-      engine.LayoutCursor cursor =
-          engine.LayoutCursor(segmentIndex: 0, graphemeIndex: 0);
-      int lineIndex = 0;
-
-      while (cursor.segmentIndex < prepared.enginePrepared.widths.length) {
-        double currentMaxWidth = constraints.maxWidth;
-        double currentOffsetX = 0.0;
-
-        if (effects != null) {
-          for (final effect in effects!) {
-            final steering = effect.steer(lineIndex, cursor, constraints);
-            if (steering != null) {
-              if (steering.maxWidth < currentMaxWidth) {
-                currentMaxWidth = steering.maxWidth;
-              }
-              if (steering.offsetX > currentOffsetX) {
-                currentOffsetX = steering.offsetX;
-              }
-            }
-          }
-        }
-
-        final nLine = engine.layoutNextLine(
-          prepared.enginePrepared,
-          cursor,
-          currentMaxWidth,
-        );
-        if (nLine == null) break;
-
-        lines.add((nLine, currentOffsetX));
-        cursor = nLine.end;
-        lineIndex++;
-      }
-
-      return (lines, lineIndex * lineHeight);
-    }, [prepared, constraints.maxWidth, theme, defaultStyle, effects]);
-
-    final paragraphs = useMemo(() {
-      final List<(ui.Paragraph, ui.Offset)> paragraphs = [];
-      final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
-      final lineHeight =
-          (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
-
-      // Pre-calculate the root effective color for comparison
-      final rootBaseColor = theme.resolve(rootStyle.color);
-      final rootAlpha = rootBaseColor.a * inheritedOpacity;
-      final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
-
-      for (int i = 0; i < lines.length; i++) {
-        final (line, offsetX) = lines[i];
-
-        // Initialize with the paragraph-wide root style
-        final pb = ui.ParagraphBuilder(rootStyle.toParagraphStyle());
-
-        // Fix: Push root color as the default for the line.
-        // ParagraphStyle doesn't support color, so we must push it via
-        // TextStyle.
-        pb.pushStyle(rootStyle.toTextStyle(color: rootColor));
-
-        final int lastSeg = line.end.graphemeIndex > 0
-            ? line.end.segmentIndex
-            : line.end.segmentIndex - 1;
-
-        for (int s = line.start.segmentIndex; s <= lastSeg; s++) {
-          if (s >= prepared.enginePrepared.segments.length) break;
-
-          final style = prepared.segmentStyles[s];
-          final text = prepared.enginePrepared.segments[s];
-
-          // Resolve final color including the inherited opacity context.
-          final baseColor = theme.resolve(style.color);
-          final effectiveColor =
-              baseColor.withValues(alpha: baseColor.a * inheritedOpacity);
-
-          // Handle partial segments at start/end
-          String displayedText = text;
-          if (s == line.start.segmentIndex && line.start.graphemeIndex > 0) {
-            displayedText =
-                text.characters.skip(line.start.graphemeIndex).string;
-          }
-          if (s == line.end.segmentIndex && line.end.graphemeIndex > 0) {
-            final skip =
-                s == line.start.segmentIndex ? line.start.graphemeIndex : 0;
-            displayedText = text.characters
-                .skip(skip)
-                .take(line.end.graphemeIndex - skip)
-                .string;
-          }
-
-          // We only need to push a style if it differs from the paragraph root
-          final needsPush = style != rootStyle || effectiveColor != rootColor;
-
-          if (needsPush) {
-            pb.pushStyle(style.toTextStyle(color: effectiveColor));
-          }
-
-          pb.addText(displayedText);
-
-          if (needsPush) {
-            pb.pop();
-          }
-        }
-
-        final p = pb.build()
-          ..layout(const ui.ParagraphConstraints(width: double.infinity));
-
-        paragraphs.add((p, ui.Offset(offsetX, i * lineHeight)));
-      }
-      return paragraphs;
-    }, [lines, theme, defaultStyle, inheritedOpacity]);
-
+    // 2. Wrap everything in a single Render pass
     return Render(
-      measure: (children) {
-        double maxW = 0;
-        for (final (line, offsetX) in lines) {
-          if (line.width + offsetX > maxW) maxW = line.width + offsetX;
-        }
+      child: Fragment(children ?? []),
+      measure: (results) {
+        final (positionedChildren, exclusionZones) =
+            _resolveExclusionZones(results, constraints);
+
+        final rootStyle =
+            theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
+        final lineHeight =
+            (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
+
+        final lines = _steerTextLines(
+          prepared.enginePrepared,
+          exclusionZones,
+          constraints,
+          lineHeight,
+        );
+
+        final rootBaseColor = theme.resolve(rootStyle.color);
+        final rootAlpha = rootBaseColor.a * inheritedOpacity;
+        final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
+
+        final paragraphs = _materializeLines(
+          prepared,
+          lines,
+          rootStyle,
+          rootColor,
+          lineHeight,
+          inheritedOpacity,
+          theme,
+        );
+
+        // Final size calculation
+        final double maxW = _calculateMaxWidth(lines, exclusionZones);
+        final double currentHeight = lines.length * lineHeight;
+        final double maxChildHeight = positionedChildren.fold(
+          0.0,
+          (prev, res) => math.max(prev, res.offset.dy + res.size.height),
+        );
+
         return Layout(
-          size: ui.Size(maxW, totalHeight),
+          size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
+          children: positionedChildren,
+          data: _RichTextLayoutData(paragraphs),
         );
       },
       draw: (canvas, offset, layout, theme) {
-        for (final (p, lineOffset) in paragraphs) {
+        final data = layout.data as _RichTextLayoutData;
+        for (final (p, lineOffset) in data.paragraphs) {
           canvas.drawParagraph(p, offset + lineOffset);
         }
       },
     );
   }
+
+  (List<Layout>, List<ui.Rect>) _resolveExclusionZones(
+    List<Layout> results,
+    BoxConstraints constraints,
+  ) {
+    // First, find the "intrinsic" size or use constraints
+    double maxWidth = 0;
+    double maxHeight = 0;
+    for (final res in results) {
+      maxWidth = math.max(maxWidth, res.size.width);
+      maxHeight = math.max(maxHeight, res.size.height);
+    }
+    final size = constraints.constrain(ui.Size(maxWidth, maxHeight));
+    final positionedChildren = stackLayout(
+      results,
+      size,
+      alignment,
+    );
+    final exclusionZones =
+        positionedChildren.map((l) => l.offset & l.size).toList();
+    return (positionedChildren, exclusionZones);
+  }
+
+  List<(engine.LayoutLine, double)> _steerTextLines(
+    engine.PreparedText prepared,
+    List<ui.Rect> exclusionZones,
+    BoxConstraints constraints,
+    double lineHeight,
+  ) {
+    final List<(engine.LayoutLine, double)> lines = [];
+    engine.LayoutCursor cursor =
+        engine.LayoutCursor(segmentIndex: 0, graphemeIndex: 0);
+    double currentY = 0.0;
+
+    while (cursor.segmentIndex < prepared.widths.length) {
+      final lineTop = currentY;
+      final lineBottom = currentY + lineHeight;
+
+      double bestX = 0.0;
+      double bestWidth = constraints.maxWidth;
+
+      for (final zone in exclusionZones) {
+        if (zone.bottom > lineTop && zone.top < lineBottom) {
+          if (zone.left <= 0.1) {
+            bestX = math.max(bestX, zone.right);
+            bestWidth = math.min(bestWidth, constraints.maxWidth - bestX);
+          } else if (zone.right >= constraints.maxWidth - 0.1) {
+            bestWidth = math.min(bestWidth, zone.left - bestX);
+          }
+        }
+      }
+
+      final nLine = engine.layoutNextLine(prepared, cursor, bestWidth);
+      if (nLine == null) break;
+
+      lines.add((nLine, bestX));
+      cursor = nLine.end;
+      currentY += lineHeight;
+    }
+    return lines;
+  }
+
+  List<(ui.Paragraph, ui.Offset)> _materializeLines(
+    PreparedText prepared,
+    List<(engine.LayoutLine, double)> lines,
+    TextStyle rootStyle,
+    ui.Color rootColor,
+    double lineHeight,
+    double inheritedOpacity,
+    ThemeData theme,
+  ) {
+    final List<(ui.Paragraph, ui.Offset)> paragraphs = [];
+    final enginePrepared = prepared.enginePrepared;
+
+    for (int i = 0; i < lines.length; i++) {
+      final (line, offsetX) = lines[i];
+      final pb = ui.ParagraphBuilder(rootStyle.toParagraphStyle());
+      pb.pushStyle(rootStyle.toTextStyle(color: rootColor));
+
+      final int lastSeg = line.end.graphemeIndex > 0
+          ? line.end.segmentIndex
+          : line.end.segmentIndex - 1;
+
+      for (int s = line.start.segmentIndex; s <= lastSeg; s++) {
+        if (s >= enginePrepared.segments.length) break;
+        final style = prepared.segmentStyles[s];
+        final textStr = enginePrepared.segments[s];
+
+        final baseColor = theme.resolve(style.color);
+        final effectiveColor =
+            baseColor.withValues(alpha: baseColor.a * inheritedOpacity);
+
+        final displayedText = _getDisplayedText(
+          textStr,
+          s,
+          line.start,
+          line.end,
+        );
+
+        final needsPush = style != rootStyle || effectiveColor != rootColor;
+        if (needsPush) {
+          pb.pushStyle(style.toTextStyle(color: effectiveColor));
+        }
+        pb.addText(displayedText);
+        if (needsPush) pb.pop();
+      }
+
+      final p = pb.build()
+        ..layout(const ui.ParagraphConstraints(width: double.infinity));
+      paragraphs.add((p, ui.Offset(offsetX, i * lineHeight)));
+    }
+    return paragraphs;
+  }
+
+  String _getDisplayedText(
+    String text,
+    int segmentIndex,
+    engine.LayoutCursor start,
+    engine.LayoutCursor end,
+  ) {
+    String result = text;
+    if (segmentIndex == start.segmentIndex && start.graphemeIndex > 0) {
+      result = text.characters.skip(start.graphemeIndex).string;
+    }
+    if (segmentIndex == end.segmentIndex && end.graphemeIndex > 0) {
+      final skip = segmentIndex == start.segmentIndex ? start.graphemeIndex : 0;
+      result = text.characters.skip(skip).take(end.graphemeIndex - skip).string;
+    }
+    return result;
+  }
+
+  double _calculateMaxWidth(
+    List<(engine.LayoutLine, double)> lines,
+    List<ui.Rect> exclusionZones,
+  ) {
+    double maxW = 0;
+    for (final (line, offsetX) in lines) {
+      maxW = math.max(maxW, line.width + offsetX);
+    }
+    for (final zone in exclusionZones) {
+      maxW = math.max(maxW, zone.right);
+    }
+    return maxW;
+  }
+}
+
+class _RichTextLayoutData extends LayoutData {
+  final List<(ui.Paragraph, ui.Offset)> paragraphs;
+  const _RichTextLayoutData(this.paragraphs);
 }

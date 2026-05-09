@@ -39,6 +39,37 @@ abstract class LayoutData {
   const LayoutData();
 }
 
+class StackLayoutData extends LayoutData {
+  final double? left;
+  final double? top;
+  final double? right;
+  final double? bottom;
+  final double? width;
+  final double? height;
+  const StackLayoutData({
+    this.left,
+    this.top,
+    this.right,
+    this.bottom,
+    this.width,
+    this.height,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StackLayoutData &&
+          left == other.left &&
+          top == other.top &&
+          right == other.right &&
+          bottom == other.bottom &&
+          width == other.width &&
+          height == other.height;
+
+  @override
+  int get hashCode => Object.hash(left, top, right, bottom, width, height);
+}
+
 class FlexLayoutData extends LayoutData {
   final int flex;
   final FlexFit fit;

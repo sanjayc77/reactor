@@ -19,11 +19,20 @@ class PretextDropCapView extends StatelessWidget {
         children: [
           Text("Drop Cap Specimen", style: theme.textTheme.headlineSmall),
           const SizedBox(height: 16),
-          Stack(
+          RichText(
+            text: const TextSpan(
+              text: "nce upon a time, in a land far, far away, there "
+                  "lived a typography engine that could steer lines "
+                  "with mathematical precision. It didn't care for "
+                  "rectangular boxes; it craved the irregular, the "
+                  "organic, and the complex. This is the story of "
+                  "how Reactor met Pretext.",
+            ),
             children: [
-              // The Drop Cap itself
-              SizedBox(
-                width: dropCapSize,
+              Positioned(
+                left: 0,
+                top: 0,
+                width: dropCapSize + 8,
                 height: dropCapSize,
                 child: Text(
                   "O",
@@ -32,25 +41,6 @@ class PretextDropCapView extends StatelessWidget {
                     fontWeight: ui.FontWeight.w900,
                     color: ThemeColor.accent,
                   ),
-                ),
-              ),
-              // The flowing text
-              RichText(
-                effects: [
-                  DropCapEffect(
-                    width: dropCapSize,
-                    height: dropCapSize,
-                    padding: 8.0,
-                    lines: 4,
-                  ),
-                ],
-                text: const TextSpan(
-                  text: "nce upon a time, in a land far, far away, there "
-                      "lived a typography engine that could steer lines "
-                      "with mathematical precision. It didn't care for "
-                      "rectangular boxes; it craved the irregular, the "
-                      "organic, and the complex. This is the story of "
-                      "how Reactor met Pretext.",
                 ),
               ),
             ],
@@ -73,34 +63,36 @@ class PretextDragonFlowView extends StatelessWidget {
       ..lineTo(0, 100)
       ..close();
 
+    final bounds = path.getBounds();
+
     return Padding(
       padding: const EdgeInsets.all(24),
-      child: Stack(
+      child: RichText(
+        text: const TextSpan(
+          text: "The dragon flew over the text, forcing the words to "
+              "retreat before its majestic path. As it moved, the "
+              "sentences broke and reformed, creating a dynamic "
+              "editorial landscape that would have been impossible "
+              "with standard layout engines. The future of Reactor "
+              "typography is here, and it is shaped like a dragon. "
+              "Wrap your words around the fire and see them glow.",
+        ),
         children: [
-          RichText(
-            effects: [
-              ExclusionZoneEffect(path: path, lineHeight: 20),
-            ],
-            text: const TextSpan(
-              text: "The dragon flew over the text, forcing the words to "
-                  "retreat before its majestic path. As it moved, the "
-                  "sentences broke and reformed, creating a dynamic "
-                  "editorial landscape that would have been impossible "
-                  "with standard layout engines. The future of Reactor "
-                  "typography is here, and it is shaped like a dragon. "
-                  "Wrap your words around the fire and see them glow.",
+          Positioned(
+            left: bounds.left,
+            top: bounds.top,
+            width: bounds.width,
+            height: bounds.height,
+            child: Render(
+              draw: (canvas, offset, layout, theme) {
+                canvas.drawPath(
+                  path.shift(offset - bounds.topLeft),
+                  ui.Paint()
+                    ..color =
+                        theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
+                );
+              },
             ),
-          ),
-          // Draw the "Dragon" for visual reference
-          Render(
-            draw: (canvas, offset, layout, theme) {
-              canvas.drawPath(
-                path.shift(offset),
-                ui.Paint()
-                  ..color =
-                      theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
-              );
-            },
           ),
         ],
       ),

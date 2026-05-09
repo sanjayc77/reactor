@@ -18,7 +18,6 @@ export 'src/widgets/transform.dart';
 export 'src/widgets/image.dart';
 export 'src/widgets/rich_text.dart';
 export 'src/widgets/text_span.dart';
-export 'src/widgets/rich_text_effects.dart';
 export 'src/widgets/theme.dart';
 export 'src/widgets/default_text_style.dart';
 export 'src/widgets/builder.dart';
