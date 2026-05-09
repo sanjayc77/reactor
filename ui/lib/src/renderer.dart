@@ -1,22 +1,23 @@
 import 'dart:ui' as ui;
-import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'binding/binding.dart' as binding;
 
-void render(Component app) {
-  if (binding.kDebugMode) {
-    binding.ensureInitialized();
-  }
-  Renderer(app);
-}
-
-@internal
 class Renderer {
+  final ui.FlutterView view;
+  final ui.VoidCallback? _onNeedUpdate;
+  final ui.VoidCallback? _onDispose;
+
   late final Reconciler _reconciler;
   Reconciler get reconciler => _reconciler;
 
-  Renderer(Component app) {
-    _reconciler = reconcile(
+  Renderer(
+    Component app, {
+    ui.FlutterView? view,
+    ui.VoidCallback? onNeedUpdate,
+    ui.VoidCallback? onDispose,
+  })  : view = view ?? ui.PlatformDispatcher.instance.implicitView!,
+        _onNeedUpdate = onNeedUpdate,
+        _onDispose = onDispose {
+    _reconciler = Reconciler(
       Builder(
         builder: () => Gather<Layout>(
           children: [
@@ -29,17 +30,8 @@ class Renderer {
           then: (results) => _paint(results, Theme.of()),
         ),
       ),
-      (reconciler) => ui.PlatformDispatcher.instance.scheduleFrame(),
+      (reconciler) => _onNeedUpdate?.call(),
     );
-
-    ui.PlatformDispatcher.instance.onBeginFrame =
-        (duration) => _reconciler.reconcile();
-
-    ui.PlatformDispatcher.instance.onMetricsChanged = reassemble;
-
-    if (binding.kDebugMode) {
-      binding.addReassembleListener(reassemble);
-    }
   }
 
   /// Reassembles the application, forcing a full re-render.
@@ -47,12 +39,18 @@ class Renderer {
     _reconciler.reassemble();
   }
 
-  BoxConstraints get _currentConstraints {
-    final view = ui.PlatformDispatcher.instance.views.isNotEmpty
-        ? ui.PlatformDispatcher.instance.views.first
-        : null;
-    if (view == null) return const BoxConstraints();
+  /// Reconciles the fiber tree.
+  void reconcile() {
+    _reconciler.reconcile();
+  }
 
+  /// Disposes of the renderer and its associated reconciler.
+  void dispose() {
+    _reconciler.dispose();
+    _onDispose?.call();
+  }
+
+  BoxConstraints get _currentConstraints {
     final logicalSize = view.physicalSize / view.devicePixelRatio;
     return BoxConstraints.tight(logicalSize);
   }
@@ -64,13 +62,12 @@ class Renderer {
     );
     // Ensure we have a view to render into. On some platforms (like macOS),
     // views might be empty during the very first reconciliation pass.
-    if (results.isNotEmpty && ui.PlatformDispatcher.instance.views.isNotEmpty) {
+    if (results.isNotEmpty) {
       final layout = results.first;
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
 
       // Scale logical pixels to physical pixels
-      final view = ui.PlatformDispatcher.instance.views.first;
       final ratio = view.devicePixelRatio;
 
       canvas.scale(ratio, ratio);
@@ -84,10 +81,7 @@ class Renderer {
 
       final scene = sceneBuilder.build();
 
-      // Submit to the first available view
-      if (ui.PlatformDispatcher.instance.views.isNotEmpty) {
-        ui.PlatformDispatcher.instance.views.first.render(scene);
-      }
+      view.render(scene);
     }
     return null;
   }
@@ -98,7 +92,7 @@ class Renderer {
 
     final opacity = layout.opacity;
     if (opacity != null && opacity <= 0.0) return;
-    
+
     final hasTransform = layout.transform != null;
     // Honor the developer's request for an explicit compositor layer.
     final useLayer = layout.isLayer;

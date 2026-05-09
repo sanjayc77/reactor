@@ -130,6 +130,13 @@ class Reconciler {
     }
   }
 
+  /// Disposes of the reconciler and its entire fiber tree.
+  void dispose() {
+    _rootFiber.dispose();
+    _dirtyQueue.clear();
+    _effectQueue.clear();
+  }
+
   void _reconcileFiber(Fiber fiber) {
     // 1. Clean Check (Fast path bailout)
     if (!fiber.isDirty) {

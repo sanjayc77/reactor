@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image/image.dart' as img;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/renderer.dart';
 import 'package:gallery/gallery.dart';
 import 'package:flutter_test/flutter_test.dart';
 
