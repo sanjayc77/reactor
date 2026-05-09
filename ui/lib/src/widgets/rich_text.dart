@@ -81,9 +81,22 @@ class RichText extends StatelessWidget {
       final lineHeight =
           (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
 
+      // Pre-calculate the root effective color for comparison
+      final rootBaseColor = theme.resolve(rootStyle.color);
+      final rootAlpha = rootBaseColor.a * inheritedOpacity;
+      final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
+
       for (int i = 0; i < lines.length; i++) {
         final (line, offsetX) = lines[i];
-        final pb = ui.ParagraphBuilder(ui.ParagraphStyle());
+
+        // Initialize with the paragraph-wide root style
+        final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
+          fontSize: rootStyle.fontSize,
+          fontWeight: rootStyle.fontWeight,
+          fontStyle: rootStyle.fontStyle,
+          fontFamily: rootStyle.fontFamily ?? 'Arial',
+          height: rootStyle.height,
+        ));
 
         final int lastSeg = line.end.graphemeIndex > 0
             ? line.end.segmentIndex
@@ -94,6 +107,11 @@ class RichText extends StatelessWidget {
 
           final style = prepared.segmentStyles[s];
           final text = prepared.enginePrepared.segments[s];
+
+          // Resolve final color including the inherited opacity context.
+          final baseColor = theme.resolve(style.color);
+          final effectiveColor =
+              baseColor.withValues(alpha: baseColor.a * inheritedOpacity);
 
           // Handle partial segments at start/end
           String displayedText = text;
@@ -110,20 +128,24 @@ class RichText extends StatelessWidget {
                 .string;
           }
 
-          // Resolve final color including the inherited opacity context.
-          final baseColor = theme.resolve(style.color);
-          final effectiveColor =
-              baseColor.withValues(alpha: baseColor.a * inheritedOpacity);
+          // We only need to push a style if it differs from the paragraph root
+          final needsPush = style != rootStyle || effectiveColor != rootColor;
 
-          pb.pushStyle(ui.TextStyle(
-            color: effectiveColor,
-            fontSize: style.fontSize,
-            fontWeight: style.fontWeight,
-            fontStyle: style.fontStyle,
-            fontFamily: style.fontFamily ?? 'Arial',
-          ));
+          if (needsPush) {
+            pb.pushStyle(ui.TextStyle(
+              color: effectiveColor,
+              fontSize: style.fontSize,
+              fontWeight: style.fontWeight,
+              fontStyle: style.fontStyle,
+              fontFamily: style.fontFamily ?? 'Arial',
+            ));
+          }
+
           pb.addText(displayedText);
-          pb.pop();
+
+          if (needsPush) {
+            pb.pop();
+          }
         }
 
         final p = pb.build()
