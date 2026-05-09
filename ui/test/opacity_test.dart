@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/widgets/render.dart';
+import 'package:reactor_ui/src/system/layout_system.dart';
 
 void main() {
   test('Opacity multiplies correctly via context', () {
@@ -143,7 +144,12 @@ void main() {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     
-    Renderer.paintNode(canvas, Offset.zero, layoutResult!, ThemeData.light());
+    LayoutSystem.paintNode(
+      canvas,
+      Offset.zero,
+      layoutResult!,
+      ThemeData.light(),
+    );
     
     expect(drawCalled, isFalse);
   });

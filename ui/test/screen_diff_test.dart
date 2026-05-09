@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image/image.dart' as img;
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/system/layout_system.dart';
 import 'package:gallery/gallery.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -111,7 +112,7 @@ Future<Uint8List> _renderScenario(Component scenario) async {
 
   for (final layout in layoutResults) {
     print('  Painting layout at ${layout.offset}, size ${layout.size}');
-    Renderer.paintNode(canvas, ui.Offset.zero, layout, ThemeData.light());
+    LayoutSystem.paintNode(canvas, ui.Offset.zero, layout, ThemeData.light());
   }
 
   final picture = recorder.endRecording();
