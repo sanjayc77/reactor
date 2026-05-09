@@ -73,13 +73,8 @@ class _Font extends engine.Font {
 }
 
 double _measure(String text, TextStyle style) {
-  final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
-    fontSize: style.fontSize,
-    fontWeight: style.fontWeight,
-    fontStyle: style.fontStyle,
-    fontFamily: style.fontFamily ?? 'Arial',
-  ))
-    ..addText(text);
+  final pb = ui.ParagraphBuilder(style.toParagraphStyle())..addText(text);
+
   final p = pb.build()
     ..layout(const ui.ParagraphConstraints(width: double.infinity));
   return p.maxIntrinsicWidth;

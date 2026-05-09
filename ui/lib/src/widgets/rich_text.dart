@@ -90,13 +90,12 @@ class RichText extends StatelessWidget {
         final (line, offsetX) = lines[i];
 
         // Initialize with the paragraph-wide root style
-        final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
-          fontSize: rootStyle.fontSize,
-          fontWeight: rootStyle.fontWeight,
-          fontStyle: rootStyle.fontStyle,
-          fontFamily: rootStyle.fontFamily ?? 'Arial',
-          height: rootStyle.height,
-        ));
+        final pb = ui.ParagraphBuilder(rootStyle.toParagraphStyle());
+
+        // Fix: Push root color as the default for the line.
+        // ParagraphStyle doesn't support color, so we must push it via
+        // TextStyle.
+        pb.pushStyle(rootStyle.toTextStyle(color: rootColor));
 
         final int lastSeg = line.end.graphemeIndex > 0
             ? line.end.segmentIndex
@@ -132,13 +131,7 @@ class RichText extends StatelessWidget {
           final needsPush = style != rootStyle || effectiveColor != rootColor;
 
           if (needsPush) {
-            pb.pushStyle(ui.TextStyle(
-              color: effectiveColor,
-              fontSize: style.fontSize,
-              fontWeight: style.fontWeight,
-              fontStyle: style.fontStyle,
-              fontFamily: style.fontFamily ?? 'Arial',
-            ));
+            pb.pushStyle(style.toTextStyle(color: effectiveColor));
           }
 
           pb.addText(displayedText);

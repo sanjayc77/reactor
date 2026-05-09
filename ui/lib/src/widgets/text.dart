@@ -30,25 +30,8 @@ class Text extends StatelessWidget {
 
       final resolvedColor = theme.resolve(effectiveStyle.color);
 
-      final pb = ui.ParagraphBuilder(ui.ParagraphStyle(
-        fontSize: effectiveStyle.fontSize ?? 14.0,
-        fontWeight: effectiveStyle.fontWeight,
-        fontStyle: effectiveStyle.fontStyle,
-        fontFamily: effectiveStyle.fontFamily ??
-            const String.fromEnvironment('DEFAULT_FONT_FAMILY',
-                defaultValue: 'Arial'),
-        height: effectiveStyle.height,
-      ))
-        ..pushStyle(ui.TextStyle(
-          color: resolvedColor,
-          fontSize: effectiveStyle.fontSize,
-          fontWeight: effectiveStyle.fontWeight,
-          fontStyle: effectiveStyle.fontStyle,
-          fontFamily: effectiveStyle.fontFamily ??
-              const String.fromEnvironment('DEFAULT_FONT_FAMILY',
-                  defaultValue: 'Arial'),
-          letterSpacing: effectiveStyle.letterSpacing,
-        ))
+      final pb = ui.ParagraphBuilder(effectiveStyle.toParagraphStyle())
+        ..pushStyle(effectiveStyle.toTextStyle(color: resolvedColor))
         ..addText(text);
 
       return pb.build()

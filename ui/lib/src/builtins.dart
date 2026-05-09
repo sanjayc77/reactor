@@ -460,6 +460,9 @@ class Layout {
   }
 }
 
+const _defaultFont =
+    String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial');
+
 /// A style that defines how text should be rendered.
 class TextStyle {
   final ui.Color? color;
@@ -479,6 +482,14 @@ class TextStyle {
     this.height,
     this.letterSpacing,
   });
+
+  /// Sensible defaults for text styling that automatically adapt to themes.
+  factory TextStyle.fallback() => const TextStyle(
+        color: ThemeColor.onBackground,
+        fontSize: 14.0,
+        fontWeight: ui.FontWeight.w400,
+        fontFamily: _defaultFont,
+      );
 
   TextStyle copyWith({
     ui.Color? color,
@@ -537,6 +548,34 @@ class TextStyle {
       );
 }
 
+/// Extension to convert [TextStyle] to `dart:ui` types.
+extension TextStyleUiExt on TextStyle {
+  /// Converts this style to a [ui.TextStyle] for use with
+  /// [ui.ParagraphBuilder].
+  ui.TextStyle toTextStyle({ui.Color? color}) {
+    return ui.TextStyle(
+      color: color ?? this.color,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontStyle: fontStyle,
+      fontFamily: fontFamily ?? _defaultFont,
+      height: height,
+      letterSpacing: letterSpacing,
+    );
+  }
+
+  /// Converts this style to a [ui.ParagraphStyle] for use with
+  /// [ui.ParagraphBuilder].
+  ui.ParagraphStyle toParagraphStyle() {
+    return ui.ParagraphStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontStyle: fontStyle,
+      fontFamily: fontFamily ?? _defaultFont,
+      height: height,
+    );
+  }
+}
 
 /// A set of colors for a theme.
 class ColorScheme {
@@ -909,7 +948,7 @@ final themeContext = createContext<ThemeData>(
 
 /// The context used to provide a default [TextStyle] for a subtree.
 final defaultTextStyleContext =
-    createContext<TextStyle>(const TextStyle(), 'DefaultTextStyleContext');
+    createContext<TextStyle>(TextStyle.fallback(), 'DefaultTextStyleContext');
 
 /// The context used to provide an accumulated opacity value down the tree.
 final opacityContext = createContext<double>(1.0, 'OpacityContext');
