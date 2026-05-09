@@ -2,11 +2,16 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:reactor_ui/reactor_ui.dart';
 import 'eviction_policy.dart';
+
+/// Context for accessing the [ImageCache].
+final imageCacheContext = createContext<ImageCache>(null, 'ImageCache');
 
 /// A central manager for image handles and their lifecycles.
 class ImageCache {
-  static final ImageCache instance = ImageCache();
+  @internal
+  ImageCache();
 
   http.Client httpClient = http.Client();
   final Map<String, _CachedImage> _entries = {};
@@ -48,6 +53,15 @@ class ImageCache {
   }
 
   ui.Image? get(String source) => _entries[source]?.image;
+
+  /// Disposes of the cache and all its entries.
+  void dispose() {
+    for (final entry in _entries.values) {
+      entry.dispose();
+    }
+    _entries.clear();
+    httpClient.close();
+  }
 }
 
 enum ImageStatus { idle, loading, loaded, error }

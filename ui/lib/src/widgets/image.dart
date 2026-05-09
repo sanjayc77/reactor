@@ -7,15 +7,16 @@ import 'render.dart';
 ///
 /// Returns the [ui.Image] if loaded, or null if still loading/error.
 ui.Image? useImage(String source) {
+  final cache = useContext(imageCacheContext);
   final (tick, setTick) = useState(0);
   void rebuild() => setTick(tick + 1);
 
   useEffect(() {
-    ImageCache.instance.acquire(source, rebuild);
-    return () => ImageCache.instance.release(source, rebuild);
-  }, [source]);
+    cache.acquire(source, rebuild);
+    return () => cache.release(source, rebuild);
+  }, [source, cache]);
 
-  return ImageCache.instance.get(source);
+  return cache.get(source);
 }
 
 class Image extends StatelessWidget {

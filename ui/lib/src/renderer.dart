@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'system/layout_system.dart';
+import 'system/image_cache_system.dart';
 
 class Renderer {
   final ui.FlutterView view;
@@ -21,9 +22,11 @@ class Renderer {
         _onNeedUpdate = onNeedUpdate,
         _onDispose = onDispose {
     _reconciler = Reconciler(
-      LayoutSystem(
-        view: this.view,
-        child: app,
+      ImageCacheSystem(
+        child: LayoutSystem(
+          view: this.view,
+          child: app,
+        ),
       ),
       (_) => _onNeedUpdate?.call(),
     );

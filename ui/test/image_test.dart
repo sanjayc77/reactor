@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/system/layout_system.dart';
+import 'package:reactor_ui/src/system/image_cache_system.dart';
 import 'package:http/http.dart' as http;
 import 'dart:typed_data';
 
@@ -89,7 +91,8 @@ class MockClient extends http.BaseClient {
 void main() {
   test('ImageCache manages reference counting', () async {
     final mockClient = MockClient();
-    ImageCache.instance.httpClient = mockClient;
+    final cache = ImageCache();
+    cache.httpClient = mockClient;
 
     int loadedCount = 0;
     void onLoaded() => loadedCount++;
@@ -97,7 +100,7 @@ void main() {
     const url = 'http://example.com/test.png';
 
     // 1. Acquire
-    final img1 = ImageCache.instance.acquire(url, onLoaded);
+    final img1 = cache.acquire(url, onLoaded);
     expect(img1, isNull);
     expect(mockClient.getCount, 1);
 
@@ -105,25 +108,24 @@ void main() {
     // wait).
     await Future.delayed(const Duration(milliseconds: 100));
     expect(loadedCount, 2);
-    expect(ImageCache.instance.get(url), isNotNull);
+    expect(cache.get(url), isNotNull);
 
     // 2. Acquire again (same URL)
-    final img2 = ImageCache.instance.acquire(url, onLoaded);
+    final img2 = cache.acquire(url, onLoaded);
     expect(img2, isNotNull);
     expect(mockClient.getCount, 1); // Should NOT fetch again
 
     // 3. Release one
-    ImageCache.instance.release(url, onLoaded);
-    expect(ImageCache.instance.get(url), isNotNull); // Still one ref
+    cache.release(url, onLoaded);
+    expect(cache.get(url), isNotNull); // Still one ref
 
     // 4. Release last one
-    ImageCache.instance.release(url, onLoaded);
-    expect(ImageCache.instance.get(url), isNull); // Evicted
+    cache.release(url, onLoaded);
+    expect(cache.get(url), isNull); // Evicted
   });
 
   test('useImage hook integrates with ImageCache', () async {
     final mockClient = MockClient();
-    ImageCache.instance.httpClient = mockClient;
     Layout? result;
     const url = 'http://example.com/hook_test.png';
 
@@ -144,7 +146,22 @@ void main() {
       ),
     );
 
-    final reconciler = Renderer(app).reconciler;
+    final cache = ImageCache();
+    cache.httpClient = mockClient;
+
+    final renderer = Renderer(const SizedBox());
+    final reconciler = renderer.reconciler;
+
+    // Now update with the real app, providing our pre-configured cache
+    reconciler.update(
+      ImageCacheSystem(
+        cache: cache,
+        child: LayoutSystem(
+          view: renderer.view,
+          child: app,
+        ),
+      ),
+    );
     reconciler.reconcile();
 
     // Initial state: loading (null image, size 0)
