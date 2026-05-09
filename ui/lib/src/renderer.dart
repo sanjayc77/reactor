@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'system/layout_system.dart';
 import 'system/image_cache_system.dart';
+import 'dispatcher.dart';
 
 class Renderer {
   final ui.FlutterView view;
@@ -12,6 +13,8 @@ class Renderer {
   late final Reconciler _reconciler;
   Reconciler get reconciler => _reconciler;
 
+  final ViewMetrics metrics;
+
   @internal
   Renderer(
     Component app, {
@@ -20,11 +23,19 @@ class Renderer {
     ui.VoidCallback? onDispose,
   })  : view = view ?? ui.PlatformDispatcher.instance.implicitView!,
         _onNeedUpdate = onNeedUpdate,
-        _onDispose = onDispose {
+        _onDispose = onDispose,
+        metrics = ViewMetrics(
+          physicalSize: (view ?? ui.PlatformDispatcher.instance.implicitView!)
+              .physicalSize,
+          devicePixelRatio:
+              (view ?? ui.PlatformDispatcher.instance.implicitView!)
+                  .devicePixelRatio,
+        ) {
     _reconciler = Reconciler(
       ImageCacheSystem(
         child: LayoutSystem(
           view: this.view,
+          metrics: metrics,
           child: app,
         ),
       ),

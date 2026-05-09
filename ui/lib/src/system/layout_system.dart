@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
+import '../dispatcher.dart';
 
 /// The core layout and painting system for Reactor UI.
 ///
@@ -9,16 +10,26 @@ import 'package:reactor_ui/reactor_ui.dart';
 class LayoutSystem extends Component {
   final Component child;
   final ui.FlutterView view;
+  final ViewMetrics metrics;
 
-  const LayoutSystem({required this.child, required this.view});
+  const LayoutSystem({
+    required this.child,
+    required this.view,
+    required this.metrics,
+  });
 
   @override
-  get props => (child, view);
+  get props => (child, view, metrics);
 
   @override
   Iterable<Component>? render() {
-    final logicalSize = view.physicalSize / view.devicePixelRatio;
-    final constraints = BoxConstraints.tight(logicalSize);
+    final (constraints, setConstraints) = useState(metrics.constraints);
+
+    useResource((dispose) {
+      void listener() => setConstraints(metrics.constraints);
+      metrics.addListener(listener);
+      dispose(() => metrics.removeListener(listener));
+    }, [metrics]);
 
     return [
       Gather<Layout>(

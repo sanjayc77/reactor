@@ -86,7 +86,7 @@ class Dispatcher {
   }
 
   void _handleBeginFrame(Duration duration) {
-    // We iterate over a copy of the values to avoid concurrent modification 
+    // We iterate over a copy of the values to avoid concurrent modification
     // if a renderer is disposed during reconciliation.
     for (final renderer in List<Renderer>.from(_renderers.values)) {
       if (renderer.reconciler.needsReconcile) {
@@ -97,7 +97,10 @@ class Dispatcher {
 
   void _handleMetricsChanged() {
     for (final renderer in _renderers.values) {
-      renderer.reassemble();
+      renderer.metrics.update(
+        physicalSize: renderer.view.physicalSize,
+        devicePixelRatio: renderer.view.devicePixelRatio,
+      );
     }
   }
 
@@ -106,6 +109,44 @@ class Dispatcher {
       final renderer = _renderers[data.viewId];
       if (renderer != null) {
         // Future: Dispatch to renderer's specific hit-tester.
+      }
+    }
+  }
+}
+
+/// Holds metrics for a [ui.FlutterView] and notifies listeners when they
+/// change.
+class ViewMetrics {
+  ui.Size _physicalSize;
+  double _devicePixelRatio;
+  final Set<void Function()> _listeners = {};
+
+  ViewMetrics({
+    required ui.Size physicalSize,
+    required double devicePixelRatio,
+  })  : _physicalSize = physicalSize,
+        _devicePixelRatio = devicePixelRatio;
+
+  ui.Size get physicalSize => _physicalSize;
+  double get devicePixelRatio => _devicePixelRatio;
+
+  BoxConstraints get constraints =>
+      BoxConstraints.tight(_physicalSize / _devicePixelRatio);
+
+  void addListener(void Function() listener) => _listeners.add(listener);
+  void removeListener(void Function() listener) => _listeners.remove(listener);
+
+  void update({
+    required ui.Size physicalSize,
+    required double devicePixelRatio,
+  }) {
+    if (physicalSize != _physicalSize ||
+        devicePixelRatio != _devicePixelRatio) {
+      _physicalSize = physicalSize;
+      _devicePixelRatio = devicePixelRatio;
+
+      for (final listener in List.from(_listeners)) {
+        listener();
       }
     }
   }

@@ -158,6 +158,7 @@ void main() {
         cache: cache,
         child: LayoutSystem(
           view: renderer.view,
+          metrics: renderer.metrics,
           child: app,
         ),
       ),
