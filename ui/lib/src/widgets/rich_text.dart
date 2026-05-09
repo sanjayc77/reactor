@@ -24,6 +24,7 @@ class RichText extends StatelessWidget {
     final constraints = useContext(constraintsContext);
     final theme = useContext(themeContext);
     final defaultStyle = useContext(defaultTextStyleContext);
+    final inheritedOpacity = useContext(opacityContext);
 
     final PreparedText prepared = useMemo(() {
       final engineInstance = TextEngine();
@@ -74,6 +75,65 @@ class RichText extends StatelessWidget {
       return (lines, lineIndex * lineHeight);
     }, [prepared, constraints.maxWidth, theme, defaultStyle, effects]);
 
+    final paragraphs = useMemo(() {
+      final List<(ui.Paragraph, ui.Offset)> paragraphs = [];
+      final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
+      final lineHeight =
+          (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
+
+      for (int i = 0; i < lines.length; i++) {
+        final (line, offsetX) = lines[i];
+        final pb = ui.ParagraphBuilder(ui.ParagraphStyle());
+
+        final int lastSeg = line.end.graphemeIndex > 0
+            ? line.end.segmentIndex
+            : line.end.segmentIndex - 1;
+
+        for (int s = line.start.segmentIndex; s <= lastSeg; s++) {
+          if (s >= prepared.enginePrepared.segments.length) break;
+
+          final style = prepared.segmentStyles[s];
+          final text = prepared.enginePrepared.segments[s];
+
+          // Handle partial segments at start/end
+          String displayedText = text;
+          if (s == line.start.segmentIndex && line.start.graphemeIndex > 0) {
+            displayedText =
+                text.characters.skip(line.start.graphemeIndex).string;
+          }
+          if (s == line.end.segmentIndex && line.end.graphemeIndex > 0) {
+            final skip =
+                s == line.start.segmentIndex ? line.start.graphemeIndex : 0;
+            displayedText = text.characters
+                .skip(skip)
+                .take(line.end.graphemeIndex - skip)
+                .string;
+          }
+
+          // Resolve final color including the inherited opacity context.
+          final baseColor = theme.resolve(style.color);
+          final effectiveColor =
+              baseColor.withValues(alpha: baseColor.a * inheritedOpacity);
+
+          pb.pushStyle(ui.TextStyle(
+            color: effectiveColor,
+            fontSize: style.fontSize,
+            fontWeight: style.fontWeight,
+            fontStyle: style.fontStyle,
+            fontFamily: style.fontFamily ?? 'Arial',
+          ));
+          pb.addText(displayedText);
+          pb.pop();
+        }
+
+        final p = pb.build()
+          ..layout(const ui.ParagraphConstraints(width: double.infinity));
+
+        paragraphs.add((p, ui.Offset(offsetX, i * lineHeight)));
+      }
+      return paragraphs;
+    }, [lines, theme, defaultStyle, inheritedOpacity]);
+
     return Render(
       measure: (children) {
         double maxW = 0;
@@ -85,56 +145,7 @@ class RichText extends StatelessWidget {
         );
       },
       draw: (canvas, offset, layout, theme) {
-        final rootStyle = theme.textTheme.bodyMedium.merge(defaultStyle);
-        final lineHeight =
-            (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
-
-        for (int i = 0; i < lines.length; i++) {
-          final (line, offsetX) = lines[i];
-          final lineOffset = ui.Offset(offsetX, i * lineHeight);
-
-          final pb = ui.ParagraphBuilder(ui.ParagraphStyle());
-
-          final int lastSeg = line.end.graphemeIndex > 0
-              ? line.end.segmentIndex
-              : line.end.segmentIndex - 1;
-
-          for (int s = line.start.segmentIndex; s <= lastSeg; s++) {
-            if (s >= prepared.enginePrepared.segments.length) break;
-
-            final style = prepared.segmentStyles[s];
-            final text = prepared.enginePrepared.segments[s];
-
-            // Handle partial segments at start/end
-            String displayedText = text;
-            if (s == line.start.segmentIndex && line.start.graphemeIndex > 0) {
-              displayedText =
-                  text.characters.skip(line.start.graphemeIndex).string;
-            }
-            if (s == line.end.segmentIndex && line.end.graphemeIndex > 0) {
-              // If it's also the start segment, we need to adjust take count.
-              final skip =
-                  s == line.start.segmentIndex ? line.start.graphemeIndex : 0;
-              displayedText = text.characters
-                  .skip(skip)
-                  .take(line.end.graphemeIndex - skip)
-                  .string;
-            }
-
-            pb.pushStyle(ui.TextStyle(
-              color: theme.resolve(style.color),
-              fontSize: style.fontSize,
-              fontWeight: style.fontWeight,
-              fontStyle: style.fontStyle,
-              fontFamily: style.fontFamily ?? 'Arial',
-            ));
-            pb.addText(displayedText);
-            pb.pop();
-          }
-
-          final p = pb.build()
-            ..layout(const ui.ParagraphConstraints(width: double.infinity));
-
+        for (final (p, lineOffset) in paragraphs) {
           canvas.drawParagraph(p, offset + lineOffset);
         }
       },

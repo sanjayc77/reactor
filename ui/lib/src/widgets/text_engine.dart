@@ -32,16 +32,20 @@ class TextEngine {
     for (final fragment in fragments) {
       final font = _Font(fragment.style, measure);
       final prepared = engine.prepare(fragment.text, font);
+      final count = prepared.segments.length;
 
-      for (int i = 0; i < prepared.segments.length; i++) {
-        segments.add(prepared.segments[i]);
-        widths.add(prepared.widths[i]);
-        kinds.add(fragment.atomic
-            ? engine.SegmentBreakKind.text
-            : prepared.kinds[i]);
-        breakableWidths.add(prepared.breakableWidths[i]);
-        breakablePrefixWidths.add(prepared.breakablePrefixWidths[i]);
-        segmentStyles.add(fragment.style);
+      segments.addAll(prepared.segments);
+      widths.addAll(prepared.widths);
+      breakableWidths.addAll(prepared.breakableWidths);
+      breakablePrefixWidths.addAll(prepared.breakablePrefixWidths);
+
+      // Batch fill metadata that repeats per fragment
+      segmentStyles.addAll(List.filled(count, fragment.style));
+
+      if (fragment.atomic) {
+        kinds.addAll(List.filled(count, engine.SegmentBreakKind.text));
+      } else {
+        kinds.addAll(prepared.kinds);
       }
     }
 
@@ -75,12 +79,6 @@ double _measure(String text, TextStyle style) {
     fontStyle: style.fontStyle,
     fontFamily: style.fontFamily ?? 'Arial',
   ))
-    ..pushStyle(ui.TextStyle(
-      fontSize: style.fontSize,
-      fontWeight: style.fontWeight,
-      fontStyle: style.fontStyle,
-      fontFamily: style.fontFamily ?? 'Arial',
-    ))
     ..addText(text);
   final p = pb.build()
     ..layout(const ui.ParagraphConstraints(width: double.infinity));

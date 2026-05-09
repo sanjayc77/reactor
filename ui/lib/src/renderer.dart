@@ -100,10 +100,8 @@ class Renderer {
     if (opacity != null && opacity <= 0.0) return;
     
     final hasTransform = layout.transform != null;
-    // Only use saveLayer if explicitly requested by a Composition Layer.
-    // Otherwise, we assume leaf nodes handle their own opacity via the Paint
-    // objects.
-    final useLayer = layout.isLayer && opacity != null && opacity < 1.0;
+    // Honor the developer's request for an explicit compositor layer.
+    final useLayer = layout.isLayer;
 
     if (hasTransform) {
       canvas.save();
@@ -114,8 +112,11 @@ class Renderer {
     }
 
     if (useLayer) {
-      final paint = ui.Paint()
-        ..color = ui.Color.fromRGBO(0, 0, 0, layout.opacity!);
+      // Create a paint with the accumulated opacity, or a default paint if 1.0.
+      final paint = ui.Paint();
+      if (opacity != null && opacity < 1.0) {
+        paint.color = ui.Color.fromRGBO(0, 0, 0, opacity);
+      }
       canvas.saveLayer(currentOffset & layout.size, paint);
     }
 

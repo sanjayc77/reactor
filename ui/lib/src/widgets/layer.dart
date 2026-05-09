@@ -13,7 +13,7 @@ class Layer extends StatelessWidget {
 
   const Layer({
     super.key,
-    required this.opacity,
+    this.opacity = 1.0,
     required this.child,
   });
 

@@ -148,4 +148,31 @@ void main() {
     
     expect(drawCalled, isFalse);
   });
+
+  test('Layer forces saveLayer even with 1.0 opacity', () {
+    Layout? result;
+
+    final root = ContextProvider(
+      context: constraintsContext,
+      value: const BoxConstraints(maxWidth: 100, maxHeight: 100),
+      child: Gather<Layout>(
+        children: const [
+          Layer(
+            opacity: 1.0,
+            child: SizedBox(width: 50, height: 50),
+          ),
+        ],
+        then: (results) {
+          result = results.last;
+          return null;
+        },
+      ),
+    );
+
+    reconcile(root).reconcile();
+
+    expect(result, isNotNull);
+    expect(result!.isLayer, isTrue);
+    expect(result!.opacity, equals(1.0));
+  });
 }
