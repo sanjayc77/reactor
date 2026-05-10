@@ -39,17 +39,36 @@ class RichText extends StatelessWidget {
       return engineInstance.prepareRich(text, rootStyle);
     }, [text, defaultStyle, theme]);
 
-    // 2. Wrap everything in a single Render pass
+    // 2. Persistent cache for layout and materialization results
+    final cache = useResource((dispose) => _RichTextCache(), []);
+
+    // 3. Wrap everything in a single Render pass
     return Render(
       child: Fragment(children ?? []),
       measure: (results) {
-        final (positionedChildren, exclusionZones) =
-            _resolveExclusionZones(results, constraints);
-
         final rootStyle =
             theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
         final lineHeight =
             (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
+        final rootBaseColor = theme.resolve(rootStyle.color);
+        final rootAlpha = rootBaseColor.a * inheritedOpacity;
+        final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
+
+        // Check cache for hit
+        if (cache.isValid(
+          constraints: constraints,
+          results: results,
+          rootStyle: rootStyle,
+          rootColor: rootColor,
+          lineHeight: lineHeight,
+          inheritedOpacity: inheritedOpacity,
+          theme: theme,
+        )) {
+          return cache.layout!;
+        }
+
+        final (positionedChildren, exclusionZones) =
+            _resolveExclusionZones(results, constraints);
 
         final lines = _steerTextLines(
           prepared.enginePrepared,
@@ -57,10 +76,6 @@ class RichText extends StatelessWidget {
           constraints,
           lineHeight,
         );
-
-        final rootBaseColor = theme.resolve(rootStyle.color);
-        final rootAlpha = rootBaseColor.a * inheritedOpacity;
-        final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
 
         final paragraphs = _materializeLines(
           prepared,
@@ -80,11 +95,25 @@ class RichText extends StatelessWidget {
           (prev, res) => math.max(prev, res.offset.dy + res.size.height),
         );
 
-        return Layout(
+        final layout = Layout(
           size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
           children: positionedChildren,
           data: _RichTextLayoutData(paragraphs),
         );
+
+        // Update cache
+        cache.update(
+          constraints: constraints,
+          results: results,
+          rootStyle: rootStyle,
+          rootColor: rootColor,
+          lineHeight: lineHeight,
+          inheritedOpacity: inheritedOpacity,
+          theme: theme,
+          layout: layout,
+        );
+
+        return layout;
       },
       draw: (canvas, offset, layout, theme) {
         final data = layout.data as _RichTextLayoutData;
@@ -243,4 +272,66 @@ class RichText extends StatelessWidget {
 class _RichTextLayoutData extends LayoutData {
   final List<(ui.Paragraph, ui.Offset)> paragraphs;
   const _RichTextLayoutData(this.paragraphs);
+}
+
+class _RichTextCache {
+  BoxConstraints? _constraints;
+  List<Layout>? _results;
+  TextStyle? _rootStyle;
+  ui.Color? _rootColor;
+  double? _lineHeight;
+  double? _inheritedOpacity;
+  ThemeData? _theme;
+
+  Layout? layout;
+
+  bool isValid({
+    required BoxConstraints constraints,
+    required List<Layout> results,
+    required TextStyle rootStyle,
+    required ui.Color rootColor,
+    required double lineHeight,
+    required double inheritedOpacity,
+    required ThemeData theme,
+  }) {
+    if (layout == null) return false;
+    if (_constraints != constraints) return false;
+    if (_rootStyle != rootStyle) return false;
+    if (_rootColor != rootColor) return false;
+    if (_lineHeight != lineHeight) return false;
+    if (_inheritedOpacity != inheritedOpacity) return false;
+    if (_theme != theme) return false;
+
+    // Check results list
+    if (_results == null || _results!.length != results.length) return false;
+    for (int i = 0; i < results.length; i++) {
+      final a = _results![i];
+      final b = results[i];
+      if (a.size != b.size || a.offset != b.offset || a.data != b.data) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  void update({
+    required BoxConstraints constraints,
+    required List<Layout> results,
+    required TextStyle rootStyle,
+    required ui.Color rootColor,
+    required double lineHeight,
+    required double inheritedOpacity,
+    required ThemeData theme,
+    required Layout layout,
+  }) {
+    _constraints = constraints;
+    _results = List.from(results); // Shallow copy
+    _rootStyle = rootStyle;
+    _rootColor = rootColor;
+    _lineHeight = lineHeight;
+    _inheritedOpacity = inheritedOpacity;
+    _theme = theme;
+    this.layout = layout;
+  }
 }
