@@ -105,3 +105,28 @@ Before submitting changes, the agent must verify:
 *   **No Double Buffering**: Reactor reconciles in-place on the fiber tree using topological ordering.
 *   **Spatial Logic**: Unlike React (which is strictly downward), Reactor uses `Gather`/`Capture` for complex spatial scene graphs (lights, collision zones, etc.).
 *   **Immediate Context**: Context updates are $O(1)$ and don't require re-rendering the intermediate components.
+
+---
+
+## Alignment with Flutter's Threading & Frame Model
+
+### 1. Synchronous Frame Execution
+Unlike React on the Web (which utilizes asynchronous, interruptible rendering to keep the browser thread responsive), **Flutter's pipeline is entirely synchronous**. Once a frame tick begins, Flutter synchronously executes its build, layout, and paint passes to submit a new Layer Tree to the rasterizer before the VSync deadline. 
+
+Reactor aligns with this architecture perfectly:
+* **Synchronous Frame Resolution**: The flat, iterative loop inside `Reconciler.reconcile()` processes all dirty fibers in a single synchronous pass during `onBeginFrame`.
+* **Zero Stack Overhead**: The iterative loop avoids deep recursive stack frame buildup, executing with native Dart performance.
+
+### 2. High-Performance Throttling & Batching
+Reactor implements automated, zero-overhead batching of state updates:
+* **Dirty-Queue Throttling**: When state updates occur outside of a rendering frame, the host's `onNeedUpdate()` callback is triggered **only** on the transition from 0 to 1 dirty items (`wasEmpty && Reconciler.current == null`). This automatically groups consecutive updates in the same event loop tick into a single frame request.
+* **In-Frame Update Absorption**: Any state updates triggered *during* the active reconciliation loop (e.g., inside effects) bypass host scheduling completely. Instead, they are pushed directly into the queue and resolved synchronously in the same frame tick.
+
+### 3. O(1) Context Rebuilds vs. Flutter InheritedWidgets
+In standard Flutter, updating a context value via `InheritedWidget` forces the entire subtree below the provider to rebuild. Reactor radically improves on this:
+* **Direct Notifications**: Storing context values in stable `Ref` objects notifies only the subscribing fibers in $O(1)$ time, skipping intermediate layout node builds completely.
+
+---
+
+### Current project status
+At the start of each session, read project/KI.md to orient yourself to ensure smooth continuation and next steps.

@@ -98,35 +98,34 @@ class Reconciler {
 
     Reconciler.current = this;
     try {
-      // Process all pending updates.
-      while (_dirtyQueue.isNotEmpty) {
-        final fiber = _dirtyQueue.first;
-        _dirtyQueue.remove(fiber);
-        _reconcileFiber(fiber);
-      }
+      // Loop iteratively until both queues are fully drained.
+      while (_dirtyQueue.isNotEmpty || _effectQueue.isNotEmpty) {
+        // 1. Process all pending updates.
+        while (_dirtyQueue.isNotEmpty) {
+          final fiber = _dirtyQueue.first;
+          _dirtyQueue.remove(fiber);
+          _reconcileFiber(fiber);
+        }
 
-      // Run effects post-reconciliation.
-      final pendingEffects = List<HookState>.from(_effectQueue);
-      _effectQueue.clear();
+        // 2. Run effects post-reconciliation.
+        if (_effectQueue.isNotEmpty) {
+          final pendingEffects = List<HookState>.from(_effectQueue);
+          _effectQueue.clear();
 
-      for (var hook in pendingEffects) {
-        // a) Swap: We must terminate the previous version of this effect before
-        // starting the new one.
-        hook.cleanup?.call();
-        // b) Execute: Invoke the new effect logic.
-        hook.cleanup = hook.pendingEffect?.call();
-        // c) Reset: Mark this hook as clean.
-        hook.hasPendingEffect = false;
-        hook.pendingEffect = null;
+          for (var hook in pendingEffects) {
+            // a) Swap: We must terminate the previous version of this effect before
+            // starting the new one.
+            hook.cleanup?.call();
+            // b) Execute: Invoke the new effect logic.
+            hook.cleanup = hook.pendingEffect?.call();
+            // c) Reset: Mark this hook as clean.
+            hook.hasPendingEffect = false;
+            hook.pendingEffect = null;
+          }
+        }
       }
     } finally {
       Reconciler.current = null;
-    }
-
-    // Continue reconciliation if there are still dirty fibers (e.g. effects
-    // that scheduled new updates)
-    if (_dirtyQueue.isNotEmpty) {
-      reconcile();
     }
   }
 
@@ -316,9 +315,14 @@ class Reconciler {
     // If already scheduled, do nothing.
     if (fiber.isDirty) return;
 
+    final wasEmpty = _dirtyQueue.isEmpty;
+
     fiber.isDirty = true;
     _dirtyQueue.add(fiber);
-    onNeedUpdate(this);
+
+    if (wasEmpty && Reconciler.current == null) {
+      onNeedUpdate(this);
+    }
   }
 
   int _nextId = 1;
