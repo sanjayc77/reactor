@@ -182,3 +182,63 @@ HookState useHook() {
 IFiber? useProvider<T>(Context<T> context) {
   return currentReconciler.useProvider(context);
 }
+
+/// Public hook: useFuture
+///
+/// Subscribes to a [Future] and returns its current state.
+/// If the [future] instance changes, it will reset to a loading state and 
+/// drop any unresolved results from the previous future.
+///
+/// Example:
+/// ```dart
+/// final (data, error, isLoading) = useFuture(myFuture);
+/// ```
+(T? data, Object? error, bool isLoading) useFuture<T>(Future<T> future) {
+  final state = useState<(T?, Object?, bool)>((null, null, true));
+  
+  useEffect(() {
+    // If the future changed, immediately reset to loading state
+    if (!state.$1.$3) {
+      state.$2((null, null, true));
+    }
+    var isCancelled = false;
+
+    future.then((data) {
+      if (!isCancelled) {
+        state.$2((data, null, false));
+      }
+    }).catchError((error) {
+      if (!isCancelled) {
+        state.$2((null, error, false));
+      }
+    });
+
+    // Cleanup: If the component unmounts or the future changes, 
+    // mark the current subscription as cancelled so stale data is ignored.
+    return () {
+      isCancelled = true;
+    };
+  }, [future]);
+
+  return state.$1;
+}
+
+/// Public hook: useAsync
+///
+/// Invokes an async [callback] to generate a [Future], and tracks its state.
+/// The callback is invoked exactly once, unless the [keys] change.
+///
+/// Example:
+/// ```dart
+/// final (data, error, isLoading) = useAsync(() => fetchUserData(userId), [userId]);
+/// ```
+(T? data, Object? error, bool isLoading) useAsync<T>(
+  Future<T> Function() callback, 
+  [List<Object?> keys = const []]
+) {
+  // Generate a stable future, recreating it only if keys change
+  final future = useMemo(callback, keys);
+  
+  // Track the state of the stable future
+  return useFuture(future);
+}

@@ -77,3 +77,4 @@ Summary of pivotal conversations and architectural shifts:
 1.  **Typography Extensions:** Implement remaining `pretext` features in the Reconciler: Geometric Path-based text inclusion, Multi-column continuous text flows, and Speculative Layout caching optimizations.
 2.  **Animation Integration:** Solidify the `MotionRegistry` for full-scale Shared Element Transitions and spring-physics solver enhancements.
 3.  **Framework Stability:** Complete Golden test updates and full regression coverage on the refactored view-aware `Dispatcher` layer.
+4.  **Async & Data Fetching:** Implemented `useFuture` and `useAsync` hooks for state-driven declarative data fetching. Future iterations will explore building a true `<Suspense>` boundary system by having the core Reconciler catch thrown `Future` objects during the fiber build phase, mimicking modern React 18 semantics.
