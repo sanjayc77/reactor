@@ -25,7 +25,7 @@ class GalleryApp extends StatelessWidget {
   Component? build() {
     // Read view from environment: --dart-define=VIEW=layout_basics
     final viewName =
-        const String.fromEnvironment('VIEW', defaultValue: 'layout_basics');
+        const String.fromEnvironment('VIEW', defaultValue: 'pretext_drop_cap');
 
     final component = viewRegistry[viewName] ?? _NotFoundView(viewName);
 

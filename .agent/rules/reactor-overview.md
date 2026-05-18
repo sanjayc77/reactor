@@ -128,5 +128,17 @@ In standard Flutter, updating a context value via `InheritedWidget` forces the e
 
 ---
 
-### Current project status
+## Current project status
 At the start of each session, read project/KI.md to orient yourself to ensure smooth continuation and next steps.
+
+## DOs and DONTs
+
+### 1. DO NOT COMMIT UNILATERALLY
+Do not git commit or amend until my explicit say so.
+
+### 2. DO NOT ADD FLUTTER DEPENDENCIES
+We are building a flutter framework alternative using dart:ui. As such we cannot import any flutter dependencies in reactor_ui or reactor_core. Unless it is needed in testing infrastructure or a `dev_dependency`. Always check with me before proceeding.
+
+### 3. DO use reactive logic when implementing any feature where it makes sense. `reactor_core` is a tight, high performance and small library that exposes Component and hooks API that allow for reactive style in place of imperative style. If it does not make sense to use reactive logic, explain your reasoning always.
+
+### 4. PREFER an implementation plan before making changes. Unless directed by me.

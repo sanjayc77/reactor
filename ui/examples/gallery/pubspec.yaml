@@ -10,8 +10,28 @@ dependencies:
   reactor_ui:
     path: ../../
   vector_math: ^2.1.4
+  flutter:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   lints: ^3.0.0
+
+flutter:
+  assets:
+    - assets/images/
+  fonts:
+    - family: MedievalSharp
+      fonts:
+        - asset: assets/fonts/MedievalSharp.ttf
+    - family: Almendra
+      fonts:
+        - asset: assets/fonts/Almendra-Regular.ttf
+        - asset: assets/fonts/Almendra-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Almendra-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Almendra-BoldItalic.ttf
+          weight: 700
+          style: italic

@@ -116,8 +116,14 @@ class RichText extends StatelessWidget {
         return layout;
       },
       draw: (canvas, offset, layout, theme) {
-        final data = layout.data as _RichTextLayoutData;
-        for (final (p, lineOffset) in data.paragraphs) {
+        final data = layout.data;
+        final _RichTextLayoutData rtData;
+        if (data is _RichTextLayoutData) {
+          rtData = data;
+        } else {
+          rtData = cache.layout!.data as _RichTextLayoutData;
+        }
+        for (final (p, lineOffset) in rtData.paragraphs) {
           canvas.drawParagraph(p, offset + lineOffset);
         }
       },
@@ -307,7 +313,7 @@ class _RichTextCache {
     for (int i = 0; i < results.length; i++) {
       final a = _results![i];
       final b = results[i];
-      if (a.size != b.size || a.offset != b.offset || a.data != b.data) {
+      if (a != b) {
         return false;
       }
     }

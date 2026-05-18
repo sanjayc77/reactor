@@ -1,7 +1,56 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 // ignore: implementation_imports
 import 'package:reactor_ui/src/widgets/render.dart';
+
+class CircularImage extends StatelessWidget {
+  final String source;
+  final double size;
+
+  const CircularImage({
+    super.key,
+    required this.source,
+    required this.size,
+  });
+
+  @override
+  Component? build() {
+    final image = useImage(source);
+
+    return Render(
+      measure: (children) {
+        return Layout(
+          size: ui.Size(size, size),
+          draw: (canvas, offset, layout, theme) {
+            if (image == null) return;
+
+            canvas.save();
+            // Circular clipping path
+            final clipPath = ui.Path()..addOval(offset & layout.size);
+            canvas.clipPath(clipPath);
+
+            final src = ui.Rect.fromLTWH(
+              0,
+              0,
+              image.width.toDouble(),
+              image.height.toDouble(),
+            );
+            final dst = offset & layout.size;
+
+            canvas.drawImageRect(
+              image,
+              src,
+              dst,
+              ui.Paint()..filterQuality = ui.FilterQuality.medium,
+            );
+            canvas.restore();
+          },
+        );
+      },
+    );
+  }
+}
 
 class PretextDropCapView extends StatelessWidget {
   const PretextDropCapView({super.key});
@@ -9,43 +58,131 @@ class PretextDropCapView extends StatelessWidget {
   @override
   Component? build() {
     final theme = useContext(themeContext);
-    
-    const dropCapSize = 80.0;
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("Drop Cap Specimen", style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 16),
-          RichText(
-            text: const TextSpan(
-              text: "nce upon a time, in a land far, far away, there "
-                  "lived a typography engine that could steer lines "
-                  "with mathematical precision. It didn't care for "
-                  "rectangular boxes; it craved the irregular, the "
-                  "organic, and the complex. This is the story of "
-                  "how Reactor met Pretext.",
-            ),
-            children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                width: dropCapSize + 8,
-                height: dropCapSize,
-                child: Text(
-                  "O",
-                  style: theme.textTheme.displayLarge.copyWith(
-                    fontSize: dropCapSize,
-                    fontWeight: ui.FontWeight.w900,
-                    color: ThemeColor.accent,
-                  ),
+    const double lineHeight = 48.0;
+    const double circleCenterY = 210.0;
+    const double circleRadius = 200.0;
+    const double circleLeft = 16.0;
+    const double circleCenterX = circleLeft + circleRadius; // 216.0
+    const double dropCapX = 430.0;
+
+    final List<Component> children = [
+      // 1. The Circular Image itself
+      const Positioned(
+        left: circleLeft,
+        top: 10,
+        width: 400,
+        height: 400,
+        child: CircularImage(
+          source: 'assets/images/princess_and_pond.png',
+          size: 400,
+        ),
+      ),
+
+      // 2. The Drop Cap "B"
+      Positioned(
+        left: dropCapX,
+        top: 0,
+        width: 90,
+        height: 144,
+        child: Text(
+          "B",
+          style: theme.textTheme.displayLarge.copyWith(
+            fontSize: 130,
+            fontFamily: 'MedievalSharp',
+            fontWeight: ui.FontWeight.w400,
+            color: const ui.Color(0xFF7E5B37),
+          ),
+        ),
+      ),
+    ];
+
+    // 3. Generate the stair-stepped exclusion zone slices
+    for (int i = 0; i < 16; i++) {
+      final yTop = 10.0 + i * lineHeight;
+      final yMid = yTop + lineHeight / 2;
+
+      double wCircle = 0.0;
+      final dy = yMid - circleCenterY;
+      if (dy.abs() < circleRadius) {
+        final dx = math.sqrt(circleRadius * circleRadius - dy * dy);
+        wCircle = circleCenterX + dx + 14.0; // padding of 14px from circle
+      }
+
+      double exclusionWidth = 0.0;
+      if (i < 3) {
+        // Drop cap spans 3 lines. Text starts to the right of B.
+        final dropCapRight = dropCapX + 90.0;
+        exclusionWidth = math.max(wCircle, dropCapRight) + 14.0;
+      } else {
+        exclusionWidth = wCircle;
+      }
+
+      if (exclusionWidth > 0.0) {
+        children.add(
+          Positioned(
+            left: 0,
+            top: yTop,
+            width: exclusionWidth,
+            height: lineHeight,
+            child: const SizedBox(),
+          ),
+        );
+      }
+    }
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: ui.Color(0xFFF4ECCF),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Centered Title
+            Center(
+              heightFactor: 1.0,
+              child: Text(
+                "The Princess & The Pond",
+                style: theme.textTheme.headlineMedium.copyWith(
+                  fontFamily: 'MedievalSharp',
+                  fontSize: 22,
+                  fontWeight: ui.FontWeight.w400,
+                  color: const ui.Color(0xFF4A3525),
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(height: 24),
+            // The RichText body containing fairytale story text
+            Expanded(
+              child: DefaultTextStyle(
+                style: const TextStyle(
+                  fontFamily: 'Almendra',
+                  fontSize: 36,
+                  height: 1.33333,
+                  color: ui.Color(0xFF4A3525),
+                ),
+                child: RichText(
+                  alignment: Alignment.topLeft,
+                  text: const TextSpan(
+                    text:
+                        "eyond the high stone walls of the Silver Citadel, where the "
+                        "wild clover grows thick and the air smells of "
+                        "jasmine, Princess Elara found her secret "
+                        "sanctuary. It was a small, hidden pond "
+                        "shaded by weeping willows that dipped their "
+                        "emerald fingers into the cool, still water.\n\n"
+                        "On this particular morning, as she sat by the mossy bank, "
+                        "a sudden ripple disturbed the glassy surface. From beneath "
+                        "a broad lily pad, a pair of bulging, curious eyes emerged...",
+                  ),
+                  children: children,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -106,13 +243,14 @@ class PretextRichNoteView extends StatelessWidget {
   @override
   Component? build() {
     final theme = useContext(themeContext);
-    
+
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("Rich Note (Atomic Spans)", style: theme.textTheme.headlineSmall),
+          Text("Rich Note (Atomic Spans)",
+              style: theme.textTheme.headlineSmall),
           const SizedBox(height: 16),
           RichText(
             text: TextSpan(
@@ -126,7 +264,8 @@ class PretextRichNoteView extends StatelessWidget {
                     fontWeight: ui.FontWeight.w800,
                   ),
                 ),
-                const TextSpan(text: " mention. It will never break mid-word. "),
+                const TextSpan(
+                    text: " mention. It will never break mid-word. "),
                 const TextSpan(text: "We can also have "),
                 TextSpan(
                   text: " Pills and Chips ",

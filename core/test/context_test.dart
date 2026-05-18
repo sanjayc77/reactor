@@ -105,8 +105,7 @@ void main() {
 
   test(
       'Intermediate component should NOT render when context changes if '
-      'it is const constant',
-      () async {
+      'it is const constant', () async {
     logs.clear();
 
     // 1. Mount

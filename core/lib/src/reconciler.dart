@@ -113,8 +113,8 @@ class Reconciler {
           _effectQueue.clear();
 
           for (var hook in pendingEffects) {
-            // a) Swap: We must terminate the previous version of this effect before
-            // starting the new one.
+            // a) Swap: We must terminate the previous version of this
+            // effect before starting the new one.
             hook.cleanup?.call();
             // b) Execute: Invoke the new effect logic.
             hook.cleanup = hook.pendingEffect?.call();

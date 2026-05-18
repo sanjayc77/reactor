@@ -104,7 +104,7 @@ void main() {
     expect(result, isNotNull);
     // Padding uses Render internally. It will read 0.8 from context.
     expect(result!.opacity, closeTo(0.8, 0.001));
-    
+
     // its child is the Layout from SizedBox, which reads (0.8 * 0.5) = 0.4
     final childResult = result!.children!.first;
     expect(childResult.opacity, closeTo(0.4, 0.001));
@@ -140,17 +140,17 @@ void main() {
     reconciler.reconcile();
 
     expect(layoutResult, isNotNull);
-    
+
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
-    
+
     LayoutSystem.paintNode(
       canvas,
       Offset.zero,
       layoutResult!,
       ThemeData.light(),
     );
-    
+
     expect(drawCalled, isFalse);
   });
 

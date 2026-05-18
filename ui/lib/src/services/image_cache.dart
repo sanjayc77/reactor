@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'eviction_policy.dart';
+
+typedef VoidCallback = void Function();
+typedef ImageLoader = Future<ui.Image> Function(String source);
 
 /// Context for accessing the [ImageCache].
 final imageCacheContext = createContext<ImageCache>(null, 'ImageCache');
@@ -18,6 +21,10 @@ class ImageCache {
 
   /// A factory that creates a new [EvictionPolicy] for each cache entry.
   EvictionPolicy Function() policyFactory = () => EvictionPolicyImmediate();
+
+  /// A loader callback to load and decode local images. Must be configured by
+  /// the host application or test harness to support local image loading.
+  ImageLoader? imageLoader;
 
   /// Acquires an image handle for the given source.
   ///
@@ -92,30 +99,31 @@ class _CachedImage {
     notify();
 
     try {
-      final Uint8List bytes;
+      final ui.Image loadedImage;
       if (source.startsWith('http')) {
         final response = await cache.httpClient.get(Uri.parse(source));
         if (response.statusCode != 200) {
           throw Exception('Failed to load image: ${response.statusCode}');
         }
-        bytes = response.bodyBytes;
+        final bytes = response.bodyBytes;
+        final codec = await ui.instantiateImageCodec(bytes);
+        final frame = await codec.getNextFrame();
+        loadedImage = frame.image;
       } else {
-        // Assume asset path (requires rootBundle usually, but for now we mock
-        // or use basic io).
-        // In a real Flutter app, we'd use rootBundle.load.
-        throw UnimplementedError('Asset loading not implemented yet');
+        if (cache.imageLoader == null) {
+          throw Exception(
+              'No ImageLoader configured on ImageCache to load: $source');
+        }
+        loadedImage = await cache.imageLoader!(source);
       }
-
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
 
       // If we were disposed while loading, throw away the result
       if (!policy.isReferenced) {
-        frame.image.dispose();
+        loadedImage.dispose();
         return;
       }
 
-      image = frame.image;
+      image = loadedImage;
       status = ImageStatus.loaded;
       notify();
     } catch (e) {

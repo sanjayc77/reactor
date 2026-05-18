@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:image/image.dart' as img;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/system/layout_system.dart';
+import 'package:reactor_ui/src/system/image_cache_system.dart';
 import 'package:gallery/gallery.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +37,29 @@ void main() {
       if (file.existsSync()) {
         final bytes = file.readAsBytesSync();
         await FontManager.instance.register(bytes, 'Arial');
+      }
+    }
+
+    final extraFonts = {
+      'MedievalSharp': [
+        'examples/gallery/assets/fonts/MedievalSharp.ttf',
+      ],
+      'Almendra': [
+        'examples/gallery/assets/fonts/Almendra-Regular.ttf',
+        'examples/gallery/assets/fonts/Almendra-Italic.ttf',
+        'examples/gallery/assets/fonts/Almendra-Bold.ttf',
+        'examples/gallery/assets/fonts/Almendra-BoldItalic.ttf',
+      ],
+    };
+
+    for (final entry in extraFonts.entries) {
+      final family = entry.key;
+      for (final path in entry.value) {
+        final file = File(path);
+        if (file.existsSync()) {
+          final bytes = file.readAsBytesSync();
+          await FontManager.instance.register(bytes, family);
+        }
       }
     }
   });
@@ -84,18 +108,38 @@ Future<Uint8List> _renderScenario(Component scenario) async {
 
   late List<Layout> layoutResults;
 
-  final reconciler = reconcile(
+  List<Future> imageFutures = [];
+
+  final imageCache = ImageCache()
+    ..imageLoader = (source) {
+      final future = () async {
+        for (final prefix in ['', 'examples/gallery/']) {
+          final file = File('$prefix$source');
+          if (file.existsSync()) {
+            final bytes = file.readAsBytesSync();
+            final codec = await ui.instantiateImageCodec(bytes);
+            final frame = await codec.getNextFrame();
+            return frame.image;
+          }
+        }
+        throw Exception('Could not find local test asset: $source');
+      }();
+
+      imageFutures.add(future);
+
+      return future;
+    };
+
+  reconcile(
     Gather<Layout>(
       children: [
         ContextProvider<BoxConstraints>(
           context: constraintsContext,
-          value: const BoxConstraints(
-            minWidth: width,
-            maxWidth: width,
-            minHeight: height,
-            maxHeight: height,
+          value: BoxConstraints.tight(const ui.Size(width, height)),
+          child: ImageCacheSystem(
+            cache: imageCache,
+            child: scenario,
           ),
-          child: scenario,
         ),
       ],
       then: (results) {
@@ -103,17 +147,19 @@ Future<Uint8List> _renderScenario(Component scenario) async {
         return null;
       },
     ),
-    (update) {},
+    // Reactively reconcile when any state updates inside the tree!
+    (reconciler) => reconciler.reconcile(),
   );
 
-  while (reconciler.needsReconcile) {
-    reconciler.reconcile();
-  }
+  // Wait for all image loads and decodes to complete.
+  await Future.wait(imageFutures);
 
+  // Render the tree.
   for (final layout in layoutResults) {
-    print('  Painting layout at ${layout.offset}, size ${layout.size}');
     LayoutSystem.paintNode(canvas, ui.Offset.zero, layout, ThemeData.light());
   }
+
+  imageCache.dispose();
 
   final picture = recorder.endRecording();
   final image = await picture.toImage(width.toInt(), height.toInt());
