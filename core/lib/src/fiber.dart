@@ -368,8 +368,9 @@ class YeetState<T, R> {
     R Function(T? local, List<R> children) reducer,
   ) {
     // 1. Fast path pruning: If this subtree belongs to a different scope
-    // (or none), we prune its children (which cannot belong to scope.id),
-    // but we must still process its continuation (which inherits the outer scope).
+    // (or none), we prune its children (which cannot belong to scope.id)
+    // but we must still process its continuation (which inherits the outer
+    // scope).
     if (fiber.yeets?.id != scope.id) {
       if (fiber.next != null) {
         return reducer(null, [fromReducer(fiber.next!, true, scope, reducer)]);

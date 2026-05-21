@@ -45,6 +45,9 @@ class MockHost extends Host {
   ui.FrameCallback? onBeginFrame;
 
   @override
+  ui.VoidCallback? onDrawFrame;
+
+  @override
   ui.VoidCallback? onMetricsChanged;
 
   @override

@@ -44,8 +44,14 @@ abstract class Host {
     scheduleFrame();
   }
 
+  Duration _lastFrameTime = Duration.zero;
+
+  /// The timestamp of the last frame received in [onBeginFrame].
+  Duration get lastFrameTime => _lastFrameTime;
+
   void _setupListeners() {
     onBeginFrame = _handleBeginFrame;
+    onDrawFrame = _handleDrawFrame;
     onMetricsChanged = _handleMetricsChanged;
     onPointerDataPacket = _handlePointerDataPacket;
 
@@ -56,11 +62,16 @@ abstract class Host {
 
   void _teardownListeners() {
     onBeginFrame = null;
+    onDrawFrame = null;
     onMetricsChanged = null;
     onPointerDataPacket = null;
   }
 
   void _handleBeginFrame(Duration duration) {
+    _lastFrameTime = duration;
+  }
+
+  void _handleDrawFrame() {
     for (final renderer in List<Renderer>.from(_renderers.values)) {
       if (renderer.reconciler.needsReconcile) {
         renderer.reconcile();
@@ -107,6 +118,10 @@ abstract class Host {
   /// Callback invoked when a frame begins.
   ui.FrameCallback? get onBeginFrame;
   set onBeginFrame(ui.FrameCallback? callback);
+
+  /// Callback invoked when a frame draws.
+  ui.VoidCallback? get onDrawFrame;
+  set onDrawFrame(ui.VoidCallback? callback);
 
   /// Callback invoked when system metrics change.
   ui.VoidCallback? get onMetricsChanged;
@@ -171,6 +186,14 @@ class PlatformHost extends Host {
   @override
   set onBeginFrame(ui.FrameCallback? callback) {
     ui.PlatformDispatcher.instance.onBeginFrame = callback;
+  }
+
+  @override
+  ui.VoidCallback? get onDrawFrame =>
+      ui.PlatformDispatcher.instance.onDrawFrame;
+  @override
+  set onDrawFrame(ui.VoidCallback? callback) {
+    ui.PlatformDispatcher.instance.onDrawFrame = callback;
   }
 
   @override

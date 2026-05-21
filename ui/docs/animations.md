@@ -166,8 +166,30 @@ Motion(
 
 ---
 
+## Frame Loop & Scheduling
+
+To achieve optimal touch responsiveness and correct spatial collision resolution during animations, Reactor divides the frame lifecycle into two distinct execution phases managed by the platform `Host`:
+
+### 1. `onBeginFrame(Duration duration)` (The Animation Tick)
+* **Responsibility**: Advance time for all active animators.
+* **Mechanism**: 
+  * The Host receives the VSync tick timestamp and calls `MotionDriver.tick(duration)`.
+  * The `MotionDriver` iterates through its active tickers, advancing their progress.
+  * Tickers update their corresponding `MotionValue` refs and mark their specific consuming fibers dirty.
+  * If any tickers remain active (i.e. animation has not settled), the `MotionDriver` notifies the host to schedule the next frame immediately.
+
+### 2. `onDrawFrame()` (The Render Pass)
+* **Responsibility**: Topologically reconcile the tree, resolve layout reductions, paint, and render the frame.
+* **Mechanism**:
+  * The Host runs `reconciler.reconcile()`.
+  * The reconciler processes all dirty fibers, including those dirtied by animations (in `onBeginFrame`) and those dirtied by pointer gesture inputs (dispatched in the inter-frame window).
+  * The completed layout tree is painted and submitted to the platform graphics compositor via `FlutterView.render`.
+
+---
+
 ## Implementation Notes
 - **Folder Structure**: All animation code resides in `lib/src/system/animation/`.
 - **Interpolation**: Use a robust `Lerp` utility for colors, matrices, and vectors.
 - **Spring Solver**: Use a 4th-order Runge-Kutta integrator for stable physics at varying frame rates.
 - **Coordinate Translation**: The `Renderer` provides `globalToLocal` and `localToGlobal` helpers by traversing the `Layout` tree.
+- **Unit Testing**: Decoupling the `MotionDriver` clock into a Context provider allows headless tests to simulate animations frame-by-frame by manually pumping `driver.tick(duration)` without requiring a real platform graphics/VSync binding.
