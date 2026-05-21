@@ -198,4 +198,13 @@ void main() {
     testSetDeepValue!('Updated');
     expect(testOuterValues, equals(['Updated']));
   });
+
+  test('Removes captured values when descendant is unmounted', () {
+    reconcile(const App(['A', 'B', 'C']));
+    expect(testCapturedValues, equals(['A', 'B', 'C']));
+
+    // Trigger update that removes 'B' and 'C', leaving only 'A'
+    testSetValues!(['A']);
+    expect(testCapturedValues, equals(['A']));
+  });
 }

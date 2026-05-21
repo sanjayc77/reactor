@@ -1,10 +1,10 @@
-import 'dart:collection';
 import 'package:test/test.dart';
 import 'package:reactor_core/src/fiber.dart';
+import 'package:reactor_core/src/utils.dart';
 import 'utils.dart';
 
 void main() {
-  group('Fiber Queue (Topological Sort)', () {
+  group('BucketQueue (Topological Sort)', () {
     final component = TestComponent((_) => null);
 
     Fiber createFiber({
@@ -25,114 +25,79 @@ void main() {
       return f;
     }
 
-    test('Orders fibers in tree order (DFS Pre-order)', () {
-      // Tree structure:
-      // f1 (root)
-      //   f2 (child 0)
-      //     f4 (child 0.0)
-      //   f3 (child 1)
-      //   f5 (next)
-
+    test('Orders fibers by depth (shallowest first)', () {
+      // Tree: f1 (depth 0) -> f2 (depth 1) -> f3 (depth 2)
       final f1 = createFiber(id: 1);
-      final f2 = createFiber(id: 2, parent: f1, index: 0);
-      final f3 = createFiber(id: 3, parent: f1, index: 1);
-      final f4 = createFiber(id: 4, parent: f2, index: 0);
-      final f5 = createFiber(id: 5, parent: f1, isNext: true);
+      final f2 = createFiber(id: 2, parent: f1);
+      final f3 = createFiber(id: 3, parent: f2);
 
-      final expectedOrder = [f1, f2, f4, f3, f5];
+      final queue = BucketQueue();
+      queue.add(f3);
+      queue.add(f2);
+      queue.add(f1);
 
-      // Test with multiple insertion permutations to ensure SplayTreeSet
-      // re-orders correctly.
-      final permutations = [
-        [f5, f4, f3, f2, f1],
-        [f1, f2, f3, f4, f5],
-        [f3, f1, f5, f2, f4],
-      ];
-
-      for (var p in permutations) {
-        final queue = SplayTreeSet<Fiber>();
-        queue.addAll(p);
-        expect(queue.toList(), equals(expectedOrder),
-            reason: 'Failed with permutation: ${p.map((f) => f.id).toList()}');
-      }
+      expect(queue.length, equals(3));
+      expect(queue.removeFirst(), equals(f1)); // depth 0
+      expect(queue.removeFirst(), equals(f2)); // depth 1
+      expect(queue.removeFirst(), equals(f3)); // depth 2
+      expect(queue.isEmpty, isTrue);
     });
 
-    test('Orders siblings by index', () {
-      final root = createFiber(id: 1);
-      final s1 = createFiber(id: 3, parent: root, index: 0);
-      final s2 = createFiber(id: 2, parent: root, index: 1);
-      final s3 = createFiber(id: 4, parent: root, index: 2);
+    test('Orders sibling fibers at the same depth in FIFO order', () {
+      // Sibling fibers under f1 (all at depth 1)
+      final f1 = createFiber(id: 1);
+      final s1 = createFiber(id: 2, parent: f1, index: 0);
+      final s2 = createFiber(id: 3, parent: f1, index: 1);
+      final s3 = createFiber(id: 4, parent: f1, index: 2);
 
-      final queue = SplayTreeSet<Fiber>();
+      // Insertion order: s2, then s1, then s3
+      final queue = BucketQueue();
       queue.add(s2);
       queue.add(s1);
       queue.add(s3);
 
-      expect(queue.toList(), equals([s1, s2, s3]));
+      expect(queue.removeFirst(), equals(s2));
+      expect(queue.removeFirst(), equals(s1));
+      expect(queue.removeFirst(), equals(s3));
+      expect(queue.isEmpty, isTrue);
     });
 
-    test('Orders next after children', () {
+    test('Orders continuation next fiber in FIFO order among siblings', () {
       final root = createFiber(id: 1);
-      final c1 = createFiber(id: 2, parent: root, index: 0);
-      final n1 = createFiber(id: 3, parent: root, isNext: true);
+      final child = createFiber(id: 2, parent: root, index: 0);
+      final nextContinuation = createFiber(id: 3, parent: root, isNext: true);
 
-      final queue = SplayTreeSet<Fiber>();
-      queue.add(n1);
-      queue.add(c1);
+      // Normally, child is scheduled, executes, and then next is scheduled.
+      final queue = BucketQueue();
+      queue.add(child);
+      queue.add(nextContinuation);
 
-      expect(queue.toList(), equals([c1, n1]));
+      expect(queue.removeFirst(), equals(child));
+      expect(queue.removeFirst(), equals(nextContinuation));
     });
 
-    test('Handles multiple levels and continuations', () {
-      // f1
-      //   f2
-      //     f3 (next)
-      //   f4 (next)
-
-      final f1 = createFiber(id: 1);
-      final f2 = createFiber(id: 2, parent: f1, index: 0);
-      final f3 = createFiber(id: 3, parent: f2, isNext: true);
-      final f4 = createFiber(id: 4, parent: f1, isNext: true);
-
-      final queue = SplayTreeSet<Fiber>();
-      queue.addAll([f4, f3, f2, f1]);
-
-      expect(queue.toList(), equals([f1, f2, f3, f4]));
-    });
-
-    test('Removes fibers correctly', () {
+    test('Handles clear and isEmpty/isNotEmpty states', () {
       final f1 = createFiber(id: 1);
       final f2 = createFiber(id: 2, parent: f1);
 
-      final queue = SplayTreeSet<Fiber>();
+      final queue = BucketQueue();
+      expect(queue.isEmpty, isTrue);
+      expect(queue.isNotEmpty, isFalse);
+
       queue.add(f1);
       queue.add(f2);
+      expect(queue.isEmpty, isFalse);
+      expect(queue.isNotEmpty, isTrue);
+      expect(queue.length, equals(2));
 
-      expect(queue.length, 2);
-      queue.remove(f1);
-      expect(queue.length, 1);
-      expect(queue.first, f2);
+      queue.clear();
+      expect(queue.isEmpty, isTrue);
+      expect(queue.length, equals(0));
     });
 
-    test('Re-ordering works after manual re-insertion', () {
-      final f1 = createFiber(id: 1);
-      final f2 = createFiber(id: 2, parent: f1, index: 0);
-      final f3 = createFiber(id: 3, parent: f1, index: 1);
-
-      final queue = SplayTreeSet<Fiber>();
-      queue.addAll([f2, f3]);
-      expect(queue.toList(), [f2, f3]);
-
-      // Swap indices
-      f2.index = 1;
-      f3.index = 0;
-
-      // SplayTreeSet is now inconsistent. We must re-add.
-      final items = queue.toList();
-      queue.clear();
-      queue.addAll(items);
-
-      expect(queue.toList(), [f3, f2]);
+    test('Throws StateError when removing from an empty queue', () {
+      final queue = BucketQueue();
+      expect(() => queue.removeFirst(), throwsStateError);
     });
   });
 }

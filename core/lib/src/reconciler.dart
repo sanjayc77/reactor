@@ -1,9 +1,7 @@
-import 'dart:collection';
-
 import 'component.dart';
 import 'builtins.dart';
 import 'fiber.dart';
-import 'tree.dart';
+import 'utils.dart';
 
 /// Callback that tells the host to run reconcile once more.
 typedef ReconcilerUpdateCallback = void Function(Reconciler);
@@ -45,8 +43,7 @@ class Reconciler {
   /// Hooks use this to find the correct instance.
   static Reconciler? current;
 
-  /// Fibers marked as dirty waiting for processing
-  final SplayTreeSet<Fiber> _dirtyQueue = SplayTreeSet<Fiber>();
+  final BucketQueue _dirtyQueue = BucketQueue();
 
   /// The currently executing fiber in this reconciler.
   Fiber? _currentFiber;
@@ -102,8 +99,7 @@ class Reconciler {
       while (_dirtyQueue.isNotEmpty || _effectQueue.isNotEmpty) {
         // 1. Process all pending updates.
         while (_dirtyQueue.isNotEmpty) {
-          final fiber = _dirtyQueue.first;
-          _dirtyQueue.remove(fiber);
+          final fiber = _dirtyQueue.removeFirst();
           _reconcileFiber(fiber);
         }
 
@@ -424,13 +420,23 @@ class Reconciler {
     final fiber = useFiber();
     // 1. Find the Registry provided by the Capture boundary
     final Map<Fiber, T> registry = useContext(context) as Map<Fiber, T>;
+    final providerFiber = useProvider(context);
+
+    // Register cleanup so that when the fiber is disposed, it is removed
+    // from the registry
+    useResource((dispose) {
+      dispose(() {
+        registry.remove(fiber);
+        providerFiber?.next?.markAsDirty();
+      });
+      return null;
+    }, [registry, providerFiber]);
 
     // 2. Push the value
     if (registry[fiber] != value) {
       registry[fiber] = value;
 
       // 3. Mark the boundary's continuation for re-render
-      final providerFiber = useProvider(context);
       providerFiber?.next?.markAsDirty();
     }
   }
