@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import '../dispatcher.dart';
+import '../services/view.dart';
 
 /// The core layout and painting system for Reactor UI.
 ///
@@ -9,27 +9,25 @@ import '../dispatcher.dart';
 /// [ui.FlutterView].
 class LayoutSystem extends Component {
   final Component child;
-  final ui.FlutterView view;
-  final ViewMetrics metrics;
+  final View view;
 
   const LayoutSystem({
     required this.child,
     required this.view,
-    required this.metrics,
   });
 
   @override
-  get props => (child, view, metrics);
+  get props => (child, view);
 
   @override
   Iterable<Component>? render() {
-    final (constraints, setConstraints) = useState(metrics.constraints);
+    final (constraints, setConstraints) = useState(view.constraints);
 
     useResource((dispose) {
-      void listener() => setConstraints(metrics.constraints);
-      metrics.addListener(listener);
-      dispose(() => metrics.removeListener(listener));
-    }, [metrics]);
+      void listener() => setConstraints(view.constraints);
+      view.addListener(listener);
+      dispose(() => view.removeListener(listener));
+    }, [view]);
 
     return [
       Gather<Layout>(
@@ -65,12 +63,7 @@ class LayoutSystem extends Component {
       paintNode(canvas, ui.Offset.zero, layout, theme);
 
       final picture = recorder.endRecording();
-      final sceneBuilder = ui.SceneBuilder()
-        ..addPicture(ui.Offset.zero, picture);
-
-      final scene = sceneBuilder.build();
-
-      view.render(scene);
+      view.render(picture, layout);
     }
     return null;
   }

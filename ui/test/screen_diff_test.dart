@@ -3,8 +3,10 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:image/image.dart' as img;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/system/layout_system.dart';
-import 'package:reactor_ui/src/system/image_cache_system.dart';
+import 'package:reactor_ui/src/services/asset_loader.dart';
+import 'package:reactor_ui/src/renderer.dart';
+import 'utils/test_view.dart';
+import 'utils/mock_host.dart';
 import 'package:gallery/gallery.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,69 +101,68 @@ void main() {
   });
 }
 
+class _TestAssetLoader implements AssetLoader {
+  final List<Future> imageFutures;
+  _TestAssetLoader(this.imageFutures);
+
+  @override
+  Future<ByteData> load(String source) async {
+    final future = () async {
+      for (final prefix in ['', 'examples/gallery/']) {
+        final file = File('$prefix$source');
+        if (file.existsSync()) {
+          final bytes = file.readAsBytesSync();
+          return ByteData.sublistView(bytes);
+        }
+      }
+      throw Exception('Could not find local test asset: $source');
+    }();
+
+    imageFutures.add(future);
+    return future;
+  }
+
+  @override
+  Future<List<String>> list() async => [];
+}
+
 Future<Uint8List> _renderScenario(Component scenario) async {
   const double width = 1024;
   const double height = 1024;
 
-  final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder);
-
-  late List<Layout> layoutResults;
-
-  List<Future> imageFutures = [];
-
-  final imageCache = ImageCache()
-    ..imageLoader = (source) {
-      final future = () async {
-        for (final prefix in ['', 'examples/gallery/']) {
-          final file = File('$prefix$source');
-          if (file.existsSync()) {
-            final bytes = file.readAsBytesSync();
-            final codec = await ui.instantiateImageCodec(bytes);
-            final frame = await codec.getNextFrame();
-            return frame.image;
-          }
-        }
-        throw Exception('Could not find local test asset: $source');
-      }();
-
-      imageFutures.add(future);
-
-      return future;
-    };
-
-  reconcile(
-    Gather<Layout>(
-      children: [
-        ContextProvider<BoxConstraints>(
-          context: constraintsContext,
-          value: BoxConstraints.tight(const ui.Size(width, height)),
-          child: ImageCacheSystem(
-            cache: imageCache,
-            child: scenario,
-          ),
-        ),
-      ],
-      then: (results) {
-        layoutResults = results;
-        return null;
-      },
-    ),
-    // Reactively reconcile when any state updates inside the tree!
-    (reconciler) => reconciler.reconcile(),
+  final view = TestView(
+    viewId: 0,
+    physicalSize: const ui.Size(width, height),
+    devicePixelRatio: 1.0,
   );
+  final mockHost = MockHost(view);
+
+  final List<Future> imageFutures = [];
+  final loader = _TestAssetLoader(imageFutures);
+  final imageCache = ImageCache(loader);
+
+  mockHost.assetLoader = loader;
+  mockHost.imageCache = imageCache;
+
+  final renderer = renderComponent(scenario, view, mockHost);
+  renderer.reconcile();
 
   // Wait for all image loads and decodes to complete.
   await Future.wait(imageFutures);
+  // Wait for decoding microtasks and auto-reconciliation to finish.
+  await Future.delayed(const Duration(milliseconds: 50));
 
-  // Render the tree.
-  for (final layout in layoutResults) {
-    LayoutSystem.paintNode(canvas, ui.Offset.zero, layout, ThemeData.light());
+  // Run reconciliation again to reflect loaded images.
+  renderer.reconcile();
+
+  final picture = view.lastRenderedPicture;
+  if (picture == null) {
+    throw StateError('No picture was rendered.');
   }
 
+  renderer.dispose();
   imageCache.dispose();
 
-  final picture = recorder.endRecording();
   final image = await picture.toImage(width.toInt(), height.toInt());
   final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
 

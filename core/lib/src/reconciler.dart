@@ -396,7 +396,7 @@ class Reconciler {
     // 1. O(1) Lookup (Retrieval)
     final Ref? ref = fiber.context.values[context];
     final value = ref != null ? ref.value : context.defaultValue;
-    if (value == null) {
+    if (value == null && null is! T) {
       throw Exception("No value found for context ${context.debugName}");
     }
 

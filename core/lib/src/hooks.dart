@@ -186,7 +186,7 @@ IFiber? useProvider<T>(Context<T> context) {
 /// Public hook: useFuture
 ///
 /// Subscribes to a [Future] and returns its current state.
-/// If the [future] instance changes, it will reset to a loading state and 
+/// If the [future] instance changes, it will reset to a loading state and
 /// drop any unresolved results from the previous future.
 ///
 /// Example:
@@ -195,7 +195,7 @@ IFiber? useProvider<T>(Context<T> context) {
 /// ```
 (T? data, Object? error, bool isLoading) useFuture<T>(Future<T> future) {
   final state = useState<(T?, Object?, bool)>((null, null, true));
-  
+
   useEffect(() {
     // If the future changed, immediately reset to loading state
     if (!state.$1.$3) {
@@ -213,7 +213,7 @@ IFiber? useProvider<T>(Context<T> context) {
       }
     });
 
-    // Cleanup: If the component unmounts or the future changes, 
+    // Cleanup: If the component unmounts or the future changes,
     // mark the current subscription as cancelled so stale data is ignored.
     return () {
       isCancelled = true;
@@ -230,15 +230,14 @@ IFiber? useProvider<T>(Context<T> context) {
 ///
 /// Example:
 /// ```dart
-/// final (data, error, isLoading) = useAsync(() => fetchUserData(userId), [userId]);
+/// final (data, err, loading) = useAsync(() => getUserData(userId), [userId]);
 /// ```
 (T? data, Object? error, bool isLoading) useAsync<T>(
-  Future<T> Function() callback, 
-  [List<Object?> keys = const []]
-) {
+    Future<T> Function() callback,
+    [List<Object?> keys = const []]) {
   // Generate a stable future, recreating it only if keys change
   final future = useMemo(callback, keys);
-  
+
   // Track the state of the stable future
   return useFuture(future);
 }

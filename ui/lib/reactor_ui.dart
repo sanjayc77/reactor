@@ -23,5 +23,6 @@ export 'src/widgets/default_text_style.dart';
 export 'src/widgets/builder.dart';
 export 'src/services/image_cache.dart';
 export 'src/services/font_manager.dart';
-export 'src/renderer.dart' show Renderer;
-export 'src/dispatcher.dart' show render;
+export 'src/renderer.dart' show Renderer, render;
+export 'src/services/asset_loader.dart' show useAsset;
+

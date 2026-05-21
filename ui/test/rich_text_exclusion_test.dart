@@ -1,55 +1,42 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/renderer.dart';
+import 'utils/test_view.dart';
+import 'utils/mock_host.dart';
 
 void main() {
   testWidgets('RichText wraps around a left-positioned exclusion zone',
       (tester) async {
-    Layout? richTextLayout;
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(500, 600),
+      devicePixelRatio: 1.0,
+    );
+    final mockHost = MockHost(view);
 
-    // We need to inspect the internal layout state.
-    // RichText returns a Render node. Its layout.children contains the
-    // Positioned child. Its layout.data contains the paragraphs and their
-    // offsets.
-
-    // Actually, the Reconciler returned by 'reconcile' is the top-level one.
-    // We can use a Gather to catch the layout result.
-
-    final reconciler = reconcile(
-      ContextProvider<BoxConstraints>(
-        context: constraintsContext,
-        value: const BoxConstraints(maxWidth: 500),
-        child: Gather<Layout>(
-          children: const [
-            RichText(
-              text: TextSpan(
-                text: 'This is a long sentence that should definitely wrap '
-                    'around the exclusion zone if the engine is working '
-                    'correctly.',
-                style: TextStyle(fontSize: 20.0, height: 1.0),
-              ),
-              children: [
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  width: 100,
-                  height: 50,
-                  child: SizedBox(width: 100, height: 50),
-                ),
-              ],
-            ),
-          ],
-          then: (results) {
-            if (results.isNotEmpty) richTextLayout = results.first;
-            return null;
-          },
-        ),
+    final app = const RichText(
+      text: TextSpan(
+        text: 'This is a long sentence that should definitely wrap '
+            'around the exclusion zone if the engine is working '
+            'correctly.',
+        style: TextStyle(fontSize: 20.0, height: 1.0),
       ),
-      (update) {},
+      children: [
+        Positioned(
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 50,
+          child: SizedBox(width: 100, height: 50),
+        ),
+      ],
     );
 
-    reconciler.reconcile();
+    final renderer = renderComponent(app, view, mockHost);
+    renderer.reconcile();
 
+    final richTextLayout = view.lastRenderedLayout;
     expect(richTextLayout, isNotNull);
 
     // The data contains the paragraphs (internal class, but we can inspect it

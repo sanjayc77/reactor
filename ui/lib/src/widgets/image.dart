@@ -1,5 +1,4 @@
 import 'dart:ui' as ui;
-
 import 'package:reactor_ui/reactor_ui.dart';
 import 'render.dart';
 
@@ -7,16 +6,8 @@ import 'render.dart';
 ///
 /// Returns the [ui.Image] if loaded, or null if still loading/error.
 ui.Image? useImage(String source) {
-  final cache = useContext(imageCacheContext);
-  final (tick, setTick) = useState(0);
-  void rebuild() => setTick(tick + 1);
-
-  useEffect(() {
-    cache.acquire(source, rebuild);
-    return () => cache.release(source, rebuild);
-  }, [source, cache]);
-
-  return cache.get(source);
+  final (image, _, _) = useAsset<ui.Image>(source);
+  return image;
 }
 
 class Image extends StatelessWidget {

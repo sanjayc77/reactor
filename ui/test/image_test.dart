@@ -2,7 +2,9 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/system/layout_system.dart';
-import 'package:reactor_ui/src/system/image_cache_system.dart';
+import 'package:reactor_ui/src/services/asset_loader.dart';
+import 'package:reactor_ui/src/services/view.dart';
+import 'package:reactor_ui/src/services/host.dart';
 import 'package:http/http.dart' as http;
 import 'dart:typed_data';
 
@@ -91,8 +93,8 @@ class MockClient extends http.BaseClient {
 void main() {
   test('ImageCache manages reference counting', () async {
     final mockClient = MockClient();
-    final cache = ImageCache();
-    cache.httpClient = mockClient;
+    final loader = DefaultAssetLoader(httpClient: mockClient);
+    final cache = ImageCache(loader);
 
     int loadedCount = 0;
     void onLoaded() => loadedCount++;
@@ -104,8 +106,7 @@ void main() {
     expect(img1, isNull);
     expect(mockClient.getCount, 1);
 
-    // Wait for async load (in real Flutter this would use pump, but here we
-    // wait).
+    // Wait for async load
     await Future.delayed(const Duration(milliseconds: 100));
     expect(loadedCount, 2);
     expect(cache.get(url), isNotNull);
@@ -146,19 +147,27 @@ void main() {
       ),
     );
 
-    final cache = ImageCache();
-    cache.httpClient = mockClient;
+    final loader = DefaultAssetLoader(httpClient: mockClient);
+    final cache = ImageCache(loader);
 
-    final renderer = Renderer(const SizedBox());
+    final view = View(
+        viewId: 0,
+        physicalSize: const ui.Size(800, 600),
+        devicePixelRatio: 1.0);
+    final renderer = Renderer(
+      const SizedBox(),
+      view: view,
+      host: PlatformHost.instance,
+    );
     final reconciler = renderer.reconciler;
 
     // Now update with the real app, providing our pre-configured cache
     reconciler.update(
-      ImageCacheSystem(
-        cache: cache,
+      ContextProvider<ImageCache?>(
+        context: imageCacheContext,
+        value: cache,
         child: LayoutSystem(
           view: renderer.view,
-          metrics: renderer.metrics,
           child: app,
         ),
       ),

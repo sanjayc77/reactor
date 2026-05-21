@@ -6,7 +6,8 @@ import 'utils.dart';
 
 void main() {
   group('useFuture', () {
-    test('initializes with loading state and updates when future completes', () async {
+    test('initializes with loading state and updates when future completes',
+        () async {
       int renderCount = 0;
       bool? lastIsLoading;
       String? lastData;
@@ -24,10 +25,8 @@ void main() {
       }
 
       int needsUpdateCount = 0;
-      final reconciler = Reconciler(
-        TestComponent(componentFn), 
-        (_) => needsUpdateCount++
-      );
+      final reconciler =
+          Reconciler(TestComponent(componentFn), (_) => needsUpdateCount++);
       reconciler.reconcile();
 
       // Render 1: Loading
@@ -40,13 +39,13 @@ void main() {
 
       // Complete the future
       completer.complete('hello');
-      
+
       // Wait for microtasks
       await Future.delayed(Duration.zero);
-      
+
       // Should have triggered an update request
       expect(needsUpdateCount, 1);
-      
+
       // Manually pump the reconciler
       reconciler.reconcile();
 
@@ -72,11 +71,9 @@ void main() {
       }
 
       completer1 = Completer<String>();
-      
-      final reconciler = Reconciler(
-        TestComponent(componentFn, completer1.future), 
-        (_) {}
-      );
+
+      final reconciler =
+          Reconciler(TestComponent(componentFn, completer1.future), (_) {});
       reconciler.reconcile();
 
       expect(renderCount, 1);
@@ -121,10 +118,7 @@ void main() {
         return null;
       }
 
-      final reconciler = Reconciler(
-        TestComponent(componentFn), 
-        (_) {}
-      );
+      final reconciler = Reconciler(TestComponent(componentFn), (_) {});
       reconciler.reconcile();
 
       expect(callbackCount, 1);
@@ -135,10 +129,10 @@ void main() {
 
       // Should not invoke again
       expect(callbackCount, 1);
-      
+
       await Future.delayed(Duration.zero);
       reconciler.reconcile();
-      
+
       expect(lastData, 'result');
     });
 
@@ -155,10 +149,7 @@ void main() {
         return null;
       }
 
-      final reconciler = Reconciler(
-        TestComponent(componentFn, 1), 
-        (_) {}
-      );
+      final reconciler = Reconciler(TestComponent(componentFn, 1), (_) {});
       reconciler.reconcile();
 
       expect(callbackCount, 1);
