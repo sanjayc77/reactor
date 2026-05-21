@@ -98,12 +98,7 @@ class Fiber implements IFiber, Comparable<Fiber> {
     next?.dispose();
     next = null;
 
-    // 4. Pop the Yeet stack.
-    if (yeets?.scope != null) {
-      yeets = yeets!.scope;
-    }
-
-    // 5. Prevent zombie executions if this fiber was pending in a dirty queue
+    // 4. Prevent zombie executions if this fiber was pending in a dirty queue
     isDirty = false;
   }
 
@@ -345,16 +340,12 @@ class YeetState<T, R> {
   /// The nearest parent scope (for bubbling).
   final YeetState? parent;
 
-  /// The logical stack of scopes for this fiber (The Stack Pointer).
-  final YeetState? scope;
-
   YeetState({
     required this.id,
     required this.emit,
     required this.root,
     required this.gather,
     this.parent,
-    this.scope,
   });
 
   /// Creates a shallow copy of the state for a child fiber, preserving the
@@ -366,7 +357,6 @@ class YeetState<T, R> {
       root: root,
       gather: gather,
       parent: this, // Ancestry for invalidation
-      scope: scope,
     );
   }
 
@@ -377,28 +367,41 @@ class YeetState<T, R> {
     YeetState<T, R> scope,
     R Function(T? local, List<R> children) reducer,
   ) {
-    // 1. Memoization check (only if we belong to this scope)
-    if (self && fiber.yeets?.id == scope.id && fiber.yeets?.reduced != null) {
+    // 1. Fast path pruning: If this subtree belongs to a different scope
+    // (or none), we prune its children (which cannot belong to scope.id),
+    // but we must still process its continuation (which inherits the outer scope).
+    if (fiber.yeets?.id != scope.id) {
+      if (fiber.next != null) {
+        return reducer(null, [fromReducer(fiber.next!, true, scope, reducer)]);
+      }
+      return reducer(null, const []);
+    }
+
+    // 2. Memoization check (only if we belong to this scope)
+    if (self && fiber.yeets!.reduced != null) {
       return fiber.yeets!.reduced as R;
     }
 
-    // 2. Recursively gather children and continuation
-    final results = <R>[];
-    for (final child in fiber.children) {
-      results.add(fromReducer(child, true, scope, reducer));
-    }
-    if (fiber.next != null) {
-      results.add(fromReducer(fiber.next!, true, scope, reducer));
+    // 3. Recursively gather children and continuation
+    final List<R> results;
+    if (fiber.children.isEmpty && fiber.next == null) {
+      results = const [];
+    } else {
+      results = <R>[];
+      for (final child in fiber.children) {
+        results.add(fromReducer(child, true, scope, reducer));
+      }
+      if (fiber.next != null) {
+        results.add(fromReducer(fiber.next!, true, scope, reducer));
+      }
     }
 
-    // 3. Combine local value (only if it belongs to THIS scope)
-    final local = (self && fiber.yeets?.id == scope.id)
-        ? (fiber.yeets!.value as T?)
-        : null;
+    // 4. Combine local value
+    final local = self ? (fiber.yeets!.value as T?) : null;
     final result = reducer(local, results);
 
-    // 4. Memoize the result if this fiber belongs to our scope.
-    if (self && fiber.yeets?.id == scope.id) {
+    // 5. Memoize the result
+    if (self) {
       fiber.yeets!.reduced = result;
     }
 

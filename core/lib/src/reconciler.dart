@@ -195,7 +195,6 @@ class Reconciler {
       // Strategy A: Registry-Based aggregation (Logical Routing)
       fiber.yeets = YeetState(
         id: fiber.id,
-        parent: fiber.yeets,
         root: fiber.next!,
         emit: YeetState.fromEmitter(defaultEmitter),
         gather: (f, self, scope) {
@@ -215,7 +214,6 @@ class Reconciler {
       // Strategy B: Tree-Walking aggregation (Topological Routing)
       fiber.yeets = YeetState(
         id: fiber.id,
-        parent: fiber.yeets,
         root: fiber.next!,
         emit: YeetState.fromEmitter(
           gather is MapReducer ? gather.mapper : defaultEmitter,
