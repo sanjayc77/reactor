@@ -1,6 +1,3 @@
-import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-
-import 'hooks.dart';
 import 'component.dart';
 import 'builtins.dart';
 import 'reconciler.dart';
@@ -26,7 +23,7 @@ class Fiber implements IFiber, Comparable<Fiber> {
     this.parent,
     YeetState? yeets,
   })  : depth = (parent?.depth ?? -1) + 1,
-        context = parent?.context ?? FiberContext.empty(),
+        context = parent?.context ?? const FiberContext.empty(),
         yeets = yeets ?? parent?.yeets?.fork();
 
   /// The parent fiber in the fiber tree.
@@ -262,37 +259,68 @@ class HookState {
   bool hasPendingEffect = false;
 }
 
-/// A persistent (copy-on-write) structure holding context values and provider
-/// references.
+/// A persistent structure holding context values and provider references
+/// represented as a linked list (Prototype-Chain).
 class FiberContext {
-  /// The "What": A map of [Context] keys to stable "Ref" objects ([Ref]).
-  ///
-  /// This map enables **Instant Propagation**. Because the "Ref" is a stable
-  /// mutable object shared across the subtree, updates to the provider's value
-  /// are immediately visible to all descendants, even those behind memoized
-  /// boundaries with stale [FiberContext] instances.
-  final IMap<Context, Ref> values;
+  final FiberContext? _parent;
+  final Context? _key;
+  final Ref? _value;
+  final Fiber? _root;
 
-  /// The "Who": A map of [Context] keys to the [Fiber] that provides it.
-  ///
-  /// This map defines the **Reactive Topology**. It is used during the
-  /// subscription phase of [useContext] to register the consumer as a
-  /// dependent of the correct provider fiber.
-  final IMap<Context, Fiber> roots;
+  const FiberContext._(this._parent, this._key, this._value, this._root);
 
-  const FiberContext._(this.values, this.roots);
-
-  factory FiberContext.empty() =>
-      FiberContext._(IMap<Context, Ref>(), IMap<Context, Fiber>());
+  const FiberContext.empty() : this._(null, null, null, null);
 
   /// Creates a new context based on the current one, overriding a specific key
   /// derived from the [providerFiber]'s component.
   FiberContext fork(Fiber providerFiber, Context ctx, dynamic value) {
-    return FiberContext._(
-      values.add(ctx, Ref(value)),
-      roots.add(ctx, providerFiber),
-    );
+    return FiberContext._(this, ctx, Ref(value), providerFiber);
   }
+
+  /// Looks up the stable "Ref" object for a given [Context] by walking up the
+  /// chain.
+  Ref? lookupRef(Context ctx) {
+    FiberContext? current = this;
+    while (current != null) {
+      if (current._key == ctx) return current._value;
+      current = current._parent;
+    }
+    return null;
+  }
+
+  /// Looks up the provider [Fiber] for a given [Context] by walking up the
+  /// chain.
+  Fiber? lookupRoot(Context ctx) {
+    FiberContext? current = this;
+    while (current != null) {
+      if (current._key == ctx) return current._root;
+      current = current._parent;
+    }
+    return null;
+  }
+
+  /// Compat view for looking up values with `context.values[ctx]`.
+  ContextValuesView get values => ContextValuesView(this);
+
+  /// Compat view for looking up roots with `context.roots[ctx]`.
+  ContextRootsView get roots => ContextRootsView(this);
+}
+
+/// A lightweight, compatibility map-like interface for looking up Ref values.
+class ContextValuesView {
+  final FiberContext _context;
+  const ContextValuesView(this._context);
+
+  Ref? operator [](Context ctx) => _context.lookupRef(ctx);
+}
+
+/// A lightweight, compatibility map-like interface for looking up provider
+/// Fibers.
+class ContextRootsView {
+  final FiberContext _context;
+  const ContextRootsView(this._context);
+
+  Fiber? operator [](Context ctx) => _context.lookupRoot(ctx);
 }
 
 class YeetState<T, R> {
