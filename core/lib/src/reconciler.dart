@@ -146,7 +146,7 @@ class Reconciler {
     final childComponents = _executeFiber(fiber);
 
     // 3. Diff and Align Topology
-    _reconcileChildren(fiber, _normalizeToList(childComponents));
+    _reconcileChildren(fiber, childComponents);
 
     // 4. Reconcile children recursively
     for (var childFiber in fiber.children) {
@@ -230,7 +230,18 @@ class Reconciler {
     }
   }
 
-  void _reconcileChildren(Fiber parent, Iterable<Component> newComponents) {
+  void _reconcileChildren(Fiber parent, Iterable<Component>? newComponents) {
+    // 0. Remove all children if no new components are provided.
+    if (newComponents == null || newComponents.isEmpty) {
+      if (parent.children.isNotEmpty) {
+        for (final child in parent.children) {
+          child.dispose();
+        }
+        parent.children = const [];
+      }
+      return;
+    }
+
     final oldChildren = parent.children;
     final List<Fiber> newChildren = [];
 
@@ -303,12 +314,6 @@ class Reconciler {
     }
 
     parent.children = newChildren;
-  }
-
-  Iterable<Component> _normalizeToList(dynamic element) {
-    if (element == null) return [];
-    if (element is Iterable<Component>) return element;
-    return [element as Component];
   }
 
   void _scheduleUpdate(Fiber fiber) {
