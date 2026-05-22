@@ -193,3 +193,27 @@ To achieve optimal touch responsiveness and correct spatial collision resolution
 - **Spring Solver**: Use a 4th-order Runge-Kutta integrator for stable physics at varying frame rates.
 - **Coordinate Translation**: The `Renderer` provides `globalToLocal` and `localToGlobal` helpers by traversing the `Layout` tree.
 - **Unit Testing**: Decoupling the `MotionDriver` clock into a Context provider allows headless tests to simulate animations frame-by-frame by manually pumping `driver.tick(duration)` without requiring a real platform graphics/VSync binding.
+
+---
+
+## Rendering Performance: Offsets vs. Transforms & Repaint Boundaries
+
+Unlike standard Flutter, which caches visual layout representations (`RenderObject`s) and utilizes GPU-composited layers (`TransformLayer`, `OffsetLayer`), Reactor currently has a simpler, single-pass pipeline:
+1. **Reconciliation & Layout**: The layout tree (composed of [Layout](file:///Users/sanjay/work/dart-projects/reactor/ui/lib/src/builtins.dart#L445) nodes) is rebuilt on reconciliation during `onDrawFrame()`.
+2. **Immediate Paint Pass**: The entire layout is traversed recursively and drawn onto a single flat canvas which is compiled into a single `ui.Picture` via [LayoutSystem](file:///Users/sanjay/work/dart-projects/reactor/ui/lib/src/system/layout_system.dart).
+
+
+This model has major implications for rendering performance during high-frequency animations (e.g., translation, rotation, scale):
+
+### Offsets vs. Transforms
+* **Offsets**: In Reactor's current architecture, translating children using offsets is extremely performant because it translates to a simple floating-point offset addition (`accumulatedOffset + layout.offset`) during drawing.
+* **Transforms**: Matrix transforms (via the [Transform](file:///Users/sanjay/work/dart-projects/reactor/ui/lib/src/widgets/transform.dart) widget) require canvas stack manipulations: `canvas.save()`, `canvas.translate()`, `canvas.transform()`, and `canvas.restore()`. For flat pictures rebuilt every frame, these canvas-level matrix adjustments are actually *less* performant than coordinate additions.
+
+### The Next Pivot: Repaint Boundaries
+To unlock the true high-performance potential of matrix transforms (such as for `Flow` or `Transform` widgets), Reactor requires a way to cache pre-recorded drawings of subtree branches:
+* **The Concept**: Introduce a `RepaintBoundary` component that wraps its child.
+* **Mechanism**: During the paint pass, if a `RepaintBoundary` is clean:
+  * It retrieves its cached `ui.Picture` (or `ui.Image`) recorded during a previous frame.
+  * It draws the cached picture directly onto the parent canvas at the new transform/offset coordinates.
+* **Benefits**: This completely bypasses the execution of all recursive paint/drawing calls for the child's subtree. The CPU only issues a single draw command for the cached picture/layer, which the GPU renders using hardware-accelerated matrix transforms.
+
