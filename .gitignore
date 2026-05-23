@@ -16,8 +16,7 @@ doc/api/
 *.js.map
 
 .DS_Store
-graphify-out/
-.graphifyignore
+.antigravitycli/
 
 # IDE files
 .idea/
