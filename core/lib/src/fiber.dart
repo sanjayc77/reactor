@@ -425,7 +425,7 @@ class YeetState<T, R> {
 
       // Invalidate reductions up the ancestry chain.
       var p = yeets.parent;
-      while (p != null && p.reduced != null) {
+      while (p != null) {
         p.reduced = null;
         p = p.parent;
       }

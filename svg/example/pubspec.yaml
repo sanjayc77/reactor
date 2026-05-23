@@ -1,0 +1,25 @@
+name: svg_example
+description: Example app showcasing SvgPicture, VectorGraphic and contour text wrapping in Reactor.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  reactor_ui:
+    path: ../../ui
+  reactor_svg:
+    path: ../
+  vector_graphics_compiler: any
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/tiger.vg

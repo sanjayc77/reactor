@@ -1,0 +1,22 @@
+name: reactor_svg
+description: SVG and vector graphics rendering support for Reactor.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  meta: ^1.17.0
+  vector_graphics_codec: any
+  vector_graphics_compiler: any
+  reactor_core:
+    path: ../core
+  reactor_ui:
+    path: ../ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^6.0.0
+  test: ^1.25.6

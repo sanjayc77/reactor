@@ -149,6 +149,54 @@ class BailedOutCaptureApp extends Component {
   }
 }
 
+class ChildA extends Component {
+  const ChildA();
+  @override
+  Iterable<Component>? render() => null;
+}
+
+class ChildB extends Component {
+  const ChildB();
+  @override
+  Iterable<Component>? render() {
+    useCapture(stringCapture, 'ValueB');
+    return null;
+  }
+}
+
+class ParentSwapper extends Component {
+  const ParentSwapper();
+  @override
+  Iterable<Component>? render() {
+    final (showB, setShowB) = useState(false);
+    testSetShowB = setShowB;
+    if (showB) {
+      return const ChildB();
+    } else {
+      return const ChildA();
+    }
+  }
+}
+
+class SwapperApp extends Component {
+  const SwapperApp();
+  @override
+  Iterable<Component>? render() {
+    return [
+      Capture<String>(
+        context: stringCapture,
+        then: (values) {
+          testCapturedValues = values;
+          return null;
+        },
+        children: const ParentSwapper(),
+      )
+    ];
+  }
+}
+
+void Function(bool)? testSetShowB;
+
 void main() {
   setUp(() {
     testSetValues = null;
@@ -156,6 +204,7 @@ void main() {
     testOuterValues = null;
     testInnerValues = null;
     testSetDeepValue = null;
+    testSetShowB = null;
   });
 
   test('Captures string values from descendants correctly', () {
@@ -206,5 +255,15 @@ void main() {
     // Trigger update that removes 'B' and 'C', leaving only 'A'
     testSetValues!(['A']);
     expect(testCapturedValues, equals(['A']));
+  });
+
+  test('Invalidates capture reductions correctly when subtree topology swaps',
+      () {
+    reconcile(const SwapperApp());
+    expect(testCapturedValues, isEmpty);
+
+    // Trigger swapper to mount ChildB which captures 'ValueB'
+    testSetShowB!(true);
+    expect(testCapturedValues, equals(['ValueB']));
   });
 }
