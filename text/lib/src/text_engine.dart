@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:dart_pretext/dart_pretext.dart' as engine;
+import 'text_span.dart';
 
 /// A function that measures the width of a single-line string.
 typedef MeasureFunc = double Function(String text, TextStyle style);

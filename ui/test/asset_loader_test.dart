@@ -8,7 +8,6 @@ import 'package:reactor_ui/src/services/host.dart';
 import 'package:reactor_ui/src/system/host_system.dart';
 import 'package:reactor_ui/src/services/asset_loader.dart';
 import 'package:test/test.dart';
-import 'utils/mock_host.dart';
 
 class AssetTestComponent extends Component {
   final (dynamic, Object?, bool) Function() hookCall;

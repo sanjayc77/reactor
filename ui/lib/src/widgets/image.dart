@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
 
 /// A hook that subscribes to an image from the [ImageCache].
 ///

@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
 
 class Box extends StatelessWidget {
   final Color color;

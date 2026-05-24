@@ -2,20 +2,12 @@ import 'dart:ui' as ui;
 
 import 'package:reactor_ui/reactor_ui.dart';
 import 'src/views/layout_basics.dart';
-import 'src/views/typography_specimen.dart';
-import 'src/views/pretext_gallery_views.dart';
 
 export 'src/views/layout_basics.dart';
-export 'src/views/typography_specimen.dart';
-export 'src/views/pretext_gallery_views.dart';
 
 /// The registry of available views in the Gallery.
 final Map<String, Component> viewRegistry = {
   'layout_basics': const LayoutBasicsView(),
-  'typography_specimen': const TypographySpecimenView(),
-  'pretext_drop_cap': const PretextDropCapView(),
-  'pretext_dragon_flow': const PretextDragonFlowView(),
-  'pretext_rich_note': const PretextRichNoteView(),
 };
 
 class GalleryApp extends StatelessWidget {
@@ -25,7 +17,7 @@ class GalleryApp extends StatelessWidget {
   Component? build() {
     // Read view from environment: --dart-define=VIEW=layout_basics
     final viewName =
-        const String.fromEnvironment('VIEW', defaultValue: 'pretext_drop_cap');
+        const String.fromEnvironment('VIEW', defaultValue: 'layout_basics');
 
     final component = viewRegistry[viewName] ?? _NotFoundView(viewName);
 

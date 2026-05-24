@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
 
 class DecoratedBox extends StatelessWidget {
   final BoxDecoration decoration;

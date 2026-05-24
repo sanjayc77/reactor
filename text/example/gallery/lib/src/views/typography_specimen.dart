@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_text/reactor_text.dart';
 
 /// Scenario: Testing typography, RichText, and styling.
 class TypographySpecimenView extends StatelessWidget {

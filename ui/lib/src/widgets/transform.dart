@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 class Transform extends StatelessWidget {

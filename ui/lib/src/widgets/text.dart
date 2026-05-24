@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
 
 /// A widget that renders a single-style string of text.
 class Text extends StatelessWidget {

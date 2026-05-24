@@ -4,7 +4,6 @@ import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/services/host.dart';
 import 'package:reactor_ui/src/system/host_system.dart';
 import 'package:reactor_ui/src/renderer.dart';
-import 'utils/mock_host.dart';
 
 void main() {
   group('Host tests', () {
@@ -58,8 +57,7 @@ void main() {
       expect(mock.scheduleFrameCount, equals(1));
     });
 
-    test(
-        'HostSystem provides Host via context and renderComponent sets it up',
+    test('HostSystem provides Host via context and renderComponent sets it up',
         () {
       final mockHost = MockHost();
       Host? resolvedHost;

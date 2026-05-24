@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/widgets/render.dart';
 import 'package:reactor_svg/reactor_svg.dart';
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart';
 

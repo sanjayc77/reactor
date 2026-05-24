@@ -1,8 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-// ignore: implementation_imports
-import 'package:reactor_ui/src/widgets/render.dart';
+import 'package:reactor_text/reactor_text.dart';
 
 class CircularImage extends StatelessWidget {
   final String source;

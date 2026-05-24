@@ -1,9 +1,9 @@
+// ignore_for_file: invalid_use_of_internal_member
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/renderer.dart';
-import 'utils/test_view.dart';
-import 'utils/mock_host.dart';
+import 'package:reactor_text/reactor_text.dart';
 
 void main() {
   testWidgets('RichText wraps around a left-positioned exclusion zone',

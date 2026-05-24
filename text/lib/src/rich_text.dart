@@ -2,10 +2,9 @@ import 'dart:ui' as ui;
 import 'dart:math' as math;
 import 'package:characters/characters.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'render.dart';
 import 'package:dart_pretext/dart_pretext.dart' as engine;
 import 'text_engine.dart';
-import 'layout_utils.dart';
+import 'text_span.dart';
 
 /// A widget that renders text with multiple styles using the Pretext engine,
 /// and allows child widgets to act as exclusion zones for text flow.

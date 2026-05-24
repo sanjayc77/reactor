@@ -5,8 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/services/asset_loader.dart';
 import 'package:reactor_ui/src/renderer.dart';
-import 'utils/test_view.dart';
-import 'utils/mock_host.dart';
+
 import 'package:gallery/gallery.dart';
 import 'package:flutter_test/flutter_test.dart';
 

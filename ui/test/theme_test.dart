@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/widgets/render.dart';
 
 void main() {
   test('Theme provides ThemeData through context', () {

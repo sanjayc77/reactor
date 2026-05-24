@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:reactor_ui/reactor_ui.dart';
 import '../system/layout_system.dart';
-import 'render.dart';
 
 /// A component that caches the pre-recorded drawing operations of its child
 /// subtree into a stable [ui.Picture].
