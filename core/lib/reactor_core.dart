@@ -5,3 +5,4 @@ export 'src/builtins.dart' hide Context;
 export 'src/hooks.dart';
 export 'src/reconciler.dart';
 export 'src/utils.dart' hide BucketQueue;
+export 'src/fiber.dart';

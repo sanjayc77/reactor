@@ -13,6 +13,13 @@ class Box extends StatelessWidget {
   get props => (color, size, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'color': color.toString(),
+        'size': size.toString(),
+      };
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 

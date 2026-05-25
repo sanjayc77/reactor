@@ -45,6 +45,14 @@ class Transform extends StatelessWidget {
   get props => (transform, child, alignment, origin);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'transform': transform.toString(),
+        'alignment': alignment.toString(),
+        'origin': origin.toString(),
+      };
+
+  @override
   Component? build() {
     return Render(
       child: child,

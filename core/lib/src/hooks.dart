@@ -21,8 +21,8 @@ Reconciler get currentReconciler {
 /// ```dart
 /// final (count, setCount) = useState(0);
 /// ```
-(T, void Function(T)) useState<T>(T initialState) {
-  return currentReconciler.useState<T>(initialState);
+(T, void Function(T)) useState<T>(T initialState, [String? debugLabel]) {
+  return currentReconciler.useState<T>(initialState, debugLabel);
 }
 
 /// Public hook: useMemo
@@ -33,8 +33,10 @@ Reconciler get currentReconciler {
 /// ```dart
 /// final value = useMemo(() => computeExpensiveValue(a, b), [a, b]);
 /// ```
-T useMemo<T>(T Function() factory, List<Object?> dependencies) {
-  return currentReconciler.useResource((_) => factory(), dependencies);
+T useMemo<T>(T Function() factory, List<Object?> dependencies,
+    [String? debugLabel]) {
+  return currentReconciler.useResource(
+      (_) => factory(), dependencies, 'useMemo', debugLabel);
 }
 
 /// Public hook: useCallback
@@ -45,8 +47,10 @@ T useMemo<T>(T Function() factory, List<Object?> dependencies) {
 /// ```dart
 /// final callback = useCallback(() => print(count), [count]);
 /// ```
-T useCallback<T extends Function>(T callback, List<Object?> dependencies) {
-  return useMemo(() => callback, dependencies);
+T useCallback<T extends Function>(T callback, List<Object?> dependencies,
+    [String? debugLabel]) {
+  return currentReconciler.useResource(
+      (_) => callback, dependencies, 'useCallback', debugLabel);
 }
 
 /// Public hook: useEffect
@@ -60,8 +64,10 @@ T useCallback<T extends Function>(T callback, List<Object?> dependencies) {
 ///   return () => print('Unmounted');
 /// }, []);
 /// ```
-void useEffect(EffectCallback effect, List<Object?> dependencies) {
-  currentReconciler.useEffect(effect, dependencies: dependencies);
+void useEffect(EffectCallback effect, List<Object?> dependencies,
+    [String? debugLabel]) {
+  currentReconciler.useEffect(effect,
+      dependencies: dependencies, debugLabel: debugLabel);
 }
 
 /// Public hook: useContext
@@ -92,8 +98,8 @@ T useContext<T>(Context<T> context) {
 /// final ref = useRef(0);
 /// ref.value++;
 /// ```
-Ref<T> useRef<T>(T initialValue) {
-  return currentReconciler.useRef<T>(initialValue);
+Ref<T> useRef<T>(T initialValue, [String? debugLabel]) {
+  return currentReconciler.useRef<T>(initialValue, debugLabel);
 }
 
 /// Public hook: useResource
@@ -111,8 +117,10 @@ Ref<T> useRef<T>(T initialValue) {
 /// }, [stream]);
 /// ```
 T useResource<T>(T Function(void Function(void Function()) onDispose) create,
-    List<Object?> keys) {
-  return currentReconciler.useResource<T>(create, keys);
+    List<Object?> keys,
+    [String? debugLabel]) {
+  return currentReconciler.useResource<T>(
+      create, keys, 'useResource', debugLabel);
 }
 
 /// Public hook: useLatestRef
@@ -128,8 +136,8 @@ T useResource<T>(T Function(void Function(void Function()) onDispose) create,
 ///   handlerRef.value(); // Always calls the latest myHandler
 /// }, []);
 /// ```
-Ref<T> useLatestRef<T>(T value) {
-  final ref = useRef(value);
+Ref<T> useLatestRef<T>(T value, [String? debugLabel]) {
+  final ref = useRef(value, debugLabel ?? 'useLatestRef');
   ref.value = value;
   return ref;
 }
@@ -167,8 +175,8 @@ IFiber useFiber() {
 /// ```dart
 /// final hook = useHook();
 /// ```
-HookState useHook() {
-  return currentReconciler.useHook();
+HookState useHook([String? debugLabel]) {
+  return currentReconciler.useHook(debugLabel);
 }
 
 /// Public hook: useProvider
@@ -193,8 +201,10 @@ IFiber? useProvider<T>(Context<T> context) {
 /// ```dart
 /// final (data, error, isLoading) = useFuture(myFuture);
 /// ```
-(T? data, Object? error, bool isLoading) useFuture<T>(Future<T> future) {
-  final state = useState<(T?, Object?, bool)>((null, null, true));
+(T? data, Object? error, bool isLoading) useFuture<T>(Future<T> future,
+    [String? debugLabel]) {
+  final state = useState<(T?, Object?, bool)>((null, null, true),
+      debugLabel != null ? '$debugLabel:state' : 'useFuture:state');
 
   useEffect(() {
     // If the future changed, immediately reset to loading state
@@ -218,7 +228,7 @@ IFiber? useProvider<T>(Context<T> context) {
     return () {
       isCancelled = true;
     };
-  }, [future]);
+  }, [future], debugLabel != null ? '$debugLabel:effect' : 'useFuture:effect');
 
   return state.$1;
 }
@@ -234,10 +244,12 @@ IFiber? useProvider<T>(Context<T> context) {
 /// ```
 (T? data, Object? error, bool isLoading) useAsync<T>(
     Future<T> Function() callback,
-    [List<Object?> keys = const []]) {
+    [List<Object?> keys = const [],
+    String? debugLabel]) {
   // Generate a stable future, recreating it only if keys change
-  final future = useMemo(callback, keys);
+  final future = useMemo(callback, keys,
+      debugLabel != null ? '$debugLabel:memo' : 'useAsync:memo');
 
   // Track the state of the stable future
-  return useFuture(future);
+  return useFuture(future, debugLabel);
 }

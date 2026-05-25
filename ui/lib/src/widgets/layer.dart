@@ -20,6 +20,12 @@ class Layer extends StatelessWidget {
   get props => (opacity, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'opacity': opacity,
+      };
+
+  @override
   Component? build() {
     // We reset the opacityContext for children to 1.0 because the layer itself
     // will handle the opacity application via saveLayer.

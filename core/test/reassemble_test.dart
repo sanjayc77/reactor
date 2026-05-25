@@ -28,6 +28,7 @@ void main() {
     });
 
     test('marks all fibers as dirty recursively and re-renders', () {
+      bool needUpdateCalled = false;
       final r = reconcile(
         const Wrapper(
           children: [
@@ -35,14 +36,19 @@ void main() {
             Counter('b'),
           ],
         ),
+        (rec) => needUpdateCalled = true,
       );
 
       r.reconcile();
       expect(Counter.renderCounts['a'], 1);
       expect(Counter.renderCounts['b'], 1);
 
-      // Reassemble should force re-render
+      // Reassemble should mark fibers dirty and trigger the callback
       r.reassemble();
+      expect(needUpdateCalled, isTrue);
+      expect(r.rootFiber.isDirty, isTrue);
+      expect(r.rootFiber.children[0].isDirty, isTrue);
+
       r.reconcile();
       expect(Counter.renderCounts['a'], 2);
       expect(Counter.renderCounts['b'], 2);
@@ -61,9 +67,11 @@ void main() {
       r.reconcile();
       expect(_ConstantComponent.renderCount, 1);
 
-      // Reassemble should force re-render
+      // Reassemble should force re-render (reconciles immediately due to
+      // default callback)
       r.reassemble();
-      r.reconcile();
+
+      // Verification is done by checking the render count increased
       expect(_ConstantComponent.renderCount, 2);
     });
 
@@ -80,8 +88,8 @@ void main() {
       r.reconcile();
       expect(resumeCount, 1);
 
+      // Reassemble forces re-render immediately
       r.reassemble();
-      r.reconcile();
       expect(resumeCount, 2);
     });
   });

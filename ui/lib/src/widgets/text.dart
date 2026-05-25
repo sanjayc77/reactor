@@ -16,6 +16,13 @@ class Text extends StatelessWidget {
   get props => (text, style);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'text': text,
+        'style': style.toString(),
+      };
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
     final theme = useContext(themeContext);

@@ -28,16 +28,28 @@ typedef ReconcilerUpdateCallback = void Function(Reconciler);
 ///   reconcile(const MyApp());
 /// }
 /// ```
-Reconciler reconcile(Component rootComponent,
-    [ReconcilerUpdateCallback? onNeedUpdate]) {
-  // Default update callback: just call [reconcile] again.
+Reconciler reconcile(
+  Component rootComponent, [
+  ReconcilerUpdateCallback? onNeedUpdate,
+  bool debug = true,
+]) {
   void defaultUpdateCallback(Reconciler reconciler) => reconciler.reconcile();
-  return Reconciler(rootComponent, onNeedUpdate ?? defaultUpdateCallback);
+  return Reconciler(
+    rootComponent,
+    onNeedUpdate ?? defaultUpdateCallback,
+    debug: debug,
+  );
 }
 
 class Reconciler {
   /// The root fiber of the component tree.
   final Fiber _rootFiber;
+
+  /// Returns the root fiber of the component tree.
+  Fiber get rootFiber => _rootFiber;
+
+  /// Whether debugging features are active for this reconciler instance.
+  final bool debug;
 
   /// The currently active reconciler (processing a component render).
   /// Hooks use this to find the correct instance.
@@ -54,7 +66,7 @@ class Reconciler {
   /// Hooks scheduled for execution.
   final List<HookState> _effectQueue = [];
 
-  Reconciler(Component rootComponent, this.onNeedUpdate)
+  Reconciler(Component rootComponent, this.onNeedUpdate, {this.debug = true})
       : _rootFiber = Fiber(id: 0, component: rootComponent) {
     // Mark the root as dirty immediately so the first reconcile() mounts it.
     _scheduleUpdate(_rootFiber);
@@ -78,6 +90,7 @@ class Reconciler {
       // Clear spatial reduction cache to ensure Gather/Capture recompute
       // their results with the new state after hot reload.
       fiber.yeets?.reduced = null;
+      return true;
     });
     _dirtyQueue.add(_rootFiber);
     onNeedUpdate(this);
@@ -335,9 +348,10 @@ class Reconciler {
             'render method.'));
   }
 
-  (T, void Function(T)) useState<T>(T initialState) {
+  (T, void Function(T)) useState<T>(T initialState, [String? debugLabel]) {
     final fiber = currentFiber;
     final hook = fiber.currentHook;
+    hook.debugType = debugLabel ?? 'useState';
 
     if (hook.memoizedState == const Object()) {
       if (initialState is T Function()) {
@@ -366,9 +380,11 @@ class Reconciler {
     return (currentState, setState);
   }
 
-  void useEffect(EffectCallback effect, {List<Object?>? dependencies}) {
+  void useEffect(EffectCallback effect,
+      {List<Object?>? dependencies, String? debugLabel}) {
     final fiber = currentFiber;
     final hook = fiber.currentHook;
+    hook.debugType = debugLabel ?? 'useEffect';
 
     bool hasChanged = true;
 
@@ -408,7 +424,7 @@ class Reconciler {
         dispose(() {
           providerFiber.dependents.remove(fiber);
         });
-      }, [providerFiber]);
+      }, [providerFiber], 'useContext', context.debugName);
     }
 
     return value;
@@ -428,7 +444,7 @@ class Reconciler {
         providerFiber?.next?.markAsDirty();
       });
       return null;
-    }, [registry, providerFiber]);
+    }, [registry, providerFiber], 'useCapture', context.debugName);
 
     // 2. Push the value
     if (registry[fiber] != value) {
@@ -439,8 +455,9 @@ class Reconciler {
     }
   }
 
-  Ref<T> useRef<T>(T initialValue) {
+  Ref<T> useRef<T>(T initialValue, [String? debugLabel]) {
     final hook = currentFiber.currentHook;
+    hook.debugType = debugLabel ?? 'useRef';
     if (hook.memoizedState == const Object()) {
       hook.memoizedState = Ref<T>(initialValue);
     }
@@ -448,8 +465,10 @@ class Reconciler {
   }
 
   T useResource<T>(T Function(void Function(void Function()) onDispose) create,
-      List<Object?> dependencies) {
+      List<Object?> dependencies,
+      [String? debugType, String? debugLabel]) {
     final hook = currentFiber.currentHook;
+    hook.debugType = debugLabel ?? debugType ?? 'useResource';
 
     bool hasChanged = true;
     if (hook.dependencies != null) {
@@ -482,8 +501,10 @@ class Reconciler {
     return currentFiber;
   }
 
-  HookState useHook() {
-    return currentFiber.currentHook;
+  HookState useHook([String? debugLabel]) {
+    final hook = currentFiber.currentHook;
+    hook.debugType = debugLabel ?? hook.debugType ?? 'useHook';
+    return hook;
   }
 
   /// Compares dependency lists for equality to determine if an effect should

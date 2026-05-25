@@ -11,7 +11,7 @@ final MyContext = createContext<String>('default');
 final IntContext = createContext<int>(0);
 
 class Consumer extends Component {
-  const Consumer();
+  const Consumer({super.key});
 
   @override
   Iterable<Component>? render() {
@@ -22,7 +22,7 @@ class Consumer extends Component {
 }
 
 class MultiConsumer extends Component {
-  const MultiConsumer();
+  const MultiConsumer({super.key});
 
   @override
   render() {
@@ -51,56 +51,90 @@ void main() {
     final provider = ContextProvider(
       context: MyContext,
       value: 'foo',
-      child: const Consumer(),
+      child: const Consumer(key: 'consumer-key'),
     );
 
-    reconcile(provider);
+    final reconciler = reconcile(provider);
+    reconciler.reconcile();
     expect(logs, ['Consumer: foo']);
+
+    // Direct inspect context binding:
+    final root = reconciler.rootFiber;
+    final consumerFiber = findComponentWithKey(root, 'consumer-key');
+    expect(consumerFiber, isNotNull);
+    expect(consumerFiber!.context.lookupRef(MyContext)?.value, equals('foo'));
   });
 
   test('useContext uses default value if no provider', () {
-    const consumer = Consumer();
-    reconcile(consumer);
+    const consumer = Consumer(key: 'consumer-key');
+    final reconciler = reconcile(consumer);
+    reconciler.reconcile();
     expect(logs, ['Consumer: default']);
+
+    final root = reconciler.rootFiber;
+    final consumerFiber = findComponentWithKey(root, 'consumer-key');
+    expect(consumerFiber, isNotNull);
+    expect(consumerFiber!.context.lookupRef(MyContext)?.value,
+        isNull); // default value lookup falls back in useContext, not lookupRef
   });
 
   test('nested providers return nearest value', () {
-    reconcile(ContextProvider(
+    final reconciler = reconcile(ContextProvider(
       context: MyContext,
       value: 'outer',
       child: ContextProvider(
         context: MyContext,
         value: 'inner',
-        child: const Consumer(),
+        child: const Consumer(key: 'consumer-key'),
       ),
     ));
+    reconciler.reconcile();
     expect(logs, ['Consumer: inner']);
+
+    final root = reconciler.rootFiber;
+    final consumerFiber = findComponentWithKey(root, 'consumer-key');
+    expect(consumerFiber, isNotNull);
+    expect(consumerFiber!.context.lookupRef(MyContext)?.value, equals('inner'));
   });
 
   test('nested providers - accessing outer', () {
-    reconcile(ContextProvider(
+    final reconciler = reconcile(ContextProvider(
       context: MyContext,
       value: 'outer',
       child: ContextProvider(
         context: IntContext,
         value: 123,
-        child: const Consumer(),
+        child: const Consumer(key: 'consumer-key'),
       ),
     ));
+    reconciler.reconcile();
     expect(logs, ['Consumer: outer']);
+
+    final root = reconciler.rootFiber;
+    final consumerFiber = findComponentWithKey(root, 'consumer-key');
+    expect(consumerFiber, isNotNull);
+    expect(consumerFiber!.context.lookupRef(MyContext)?.value, equals('outer'));
+    expect(consumerFiber.context.lookupRef(IntContext)?.value, equals(123));
   });
 
   test('multiple context types', () {
-    reconcile(ContextProvider(
+    final reconciler = reconcile(ContextProvider(
       context: MyContext,
       value: 'foo',
       child: ContextProvider(
         context: IntContext,
         value: 123,
-        child: const MultiConsumer(),
+        child: const MultiConsumer(key: 'multi-consumer-key'),
       ),
     ));
+    reconciler.reconcile();
     expect(logs, ['Multi: foo, 123']);
+
+    final root = reconciler.rootFiber;
+    final multiFiber = findComponentWithKey(root, 'multi-consumer-key');
+    expect(multiFiber, isNotNull);
+    expect(multiFiber!.context.lookupRef(MyContext)?.value, equals('foo'));
+    expect(multiFiber.context.lookupRef(IntContext)?.value, equals(123));
   });
 
   test(

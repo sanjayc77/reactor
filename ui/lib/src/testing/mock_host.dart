@@ -11,11 +11,12 @@ class MockHost extends Host {
   int scheduleFrameCount = 0;
 
   MockHost([View? implicitView]) {
-    mockImplicitView = implicitView ?? View(
-      viewId: 0,
-      physicalSize: const ui.Size(800, 600),
-      devicePixelRatio: 1.0,
-    );
+    mockImplicitView = implicitView ??
+        View(
+          viewId: 0,
+          physicalSize: const ui.Size(800, 600),
+          devicePixelRatio: 1.0,
+        );
   }
 
   void registerAssetBytes(String key, ByteData data) {

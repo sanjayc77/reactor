@@ -16,6 +16,13 @@ class Flexible extends StatelessWidget {
   get props => (flex, fit, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'flex': flex,
+        'fit': fit.toString(),
+      };
+
+  @override
   Component? build() {
     return Render(
       child: child,
@@ -54,6 +61,15 @@ class Flex extends StatelessWidget {
   @override
   get props =>
       (direction, children, mainAxisAlignment, crossAxisAlignment, gap);
+
+  @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'direction': direction.toString(),
+        'mainAxisAlignment': mainAxisAlignment.toString(),
+        'crossAxisAlignment': crossAxisAlignment.toString(),
+        'gap': gap,
+      };
 
   @override
   Component? build() {

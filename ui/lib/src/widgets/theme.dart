@@ -15,6 +15,12 @@ class Theme extends StatelessWidget {
   get props => (data, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'theme': data.toString(),
+      };
+
+  @override
   Component? build() {
     return ContextProvider(
       context: themeContext,

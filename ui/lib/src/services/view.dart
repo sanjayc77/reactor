@@ -19,8 +19,7 @@ class View {
         _devicePixelRatio = devicePixelRatio,
         _flutterView = flutterView;
 
-  ui.Size get physicalSize =>
-      _flutterView?.physicalSize ?? _physicalSize;
+  ui.Size get physicalSize => _flutterView?.physicalSize ?? _physicalSize;
 
   double get devicePixelRatio =>
       _flutterView?.devicePixelRatio ?? _devicePixelRatio;
@@ -55,4 +54,3 @@ class View {
     }
   }
 }
-

@@ -221,10 +221,29 @@ class Fiber implements IFiber, Comparable<Fiber> {
     if (y == null) return null;
     return y.gather(this, self, y);
   }
+
+  /// Returns a JSON-serializable map of this fiber's debug information.
+  Map<String, dynamic> toDebugJSON() {
+    return {
+      'id': id,
+      'depth': depth,
+      'isDirty': isDirty,
+      'component': component.toDebugJSON(),
+      'parentId': parent?.id,
+      'children': children.map((c) => c.id).toList(),
+      'nextId': next?.id,
+      'hooks': hooks.toString(),
+      'context': context.toString(),
+      'yeets': yeets.toString(),
+    };
+  }
 }
 
 /// A generic class to hold state for any hook (useState, useEffect, etc.)
 class HookState {
+  /// The type of hook (e.g. 'useState', 'useEffect') for debug inspection.
+  String? debugType;
+
   void dispose() {
     if (cleanup is Function) {
       cleanup!();
@@ -233,6 +252,7 @@ class HookState {
     memoizedState = null;
     hasPendingEffect = false;
     pendingEffect = null;
+    debugType = null;
   }
 
   /// The stored value (e.g., current count for useState, or cleanup fn for
@@ -252,6 +272,13 @@ class HookState {
 
   /// Whether this hook needs to run its effect
   bool hasPendingEffect = false;
+
+  @override
+  String toString() {
+    final typeStr = debugType == null ? 'null' : '"$debugType"';
+    return '{"type": $typeStr, '
+        '"value": "${memoizedState.toString()}"}';
+  }
 }
 
 /// A persistent structure holding context values and provider references
@@ -299,6 +326,26 @@ class FiberContext {
 
   /// Compat view for looking up roots with `context.roots[ctx]`.
   ContextRootsView get roots => ContextRootsView(this);
+
+  @override
+  String toString() {
+    final List<String> entries = [];
+    FiberContext? current = this;
+    final Set<String> seen = {};
+    while (current != null) {
+      if (current._key != null && current._value != null) {
+        final name =
+            current._key!.debugName ?? current._key!.runtimeType.toString();
+        if (seen.add(name)) {
+          final val = current._value!.value.toString();
+          final escapedVal = val.replaceAll('"', '\\"');
+          entries.add('"$name": "$escapedVal"');
+        }
+      }
+      current = current._parent;
+    }
+    return '{${entries.join(', ')}}';
+  }
 }
 
 /// A lightweight, compatibility map-like interface for looking up Ref values.
@@ -433,5 +480,15 @@ class YeetState<T, R> {
       // Mark the continuation for re-render.
       yeets.root.markAsDirty();
     };
+  }
+
+  @override
+  String toString() {
+    final valStr =
+        value == null ? 'null' : '"${value.toString().replaceAll('"', '\\"')}"';
+    final reducedStr = reduced == null
+        ? 'null'
+        : '"${reduced.toString().replaceAll('"', '\\"')}"';
+    return '{"id": $id, "value": $valStr, "reduced": $reducedStr}';
   }
 }

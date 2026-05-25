@@ -20,6 +20,12 @@ class LayoutSystem extends Component {
   get props => (child, view);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'viewId': view.viewId,
+      };
+
+  @override
   Iterable<Component>? render() {
     final (constraints, setConstraints) = useState(view.constraints);
 

@@ -58,7 +58,19 @@ abstract class Component extends Iterable<Component> {
   Iterator<Component> get iterator => [this].iterator;
 
   @override
-  String toString() => '$runtimeType';
+  String toString() => toDebugJSON().toString();
+
+  /// Returns a map of debug properties for inspection tools.
+  ///
+  /// Avoid including [Component] instances directly in this map (such as
+  /// `child` or `children`), because descendant components are already fully
+  /// represented in the fiber tree hierarchy. Instead, only include
+  /// configuration, layout, or styling values.
+  @mustCallSuper
+  Map<String, dynamic> toDebugJSON() => {
+        'type': runtimeType.toString(),
+        'key': key.toString(),
+      };
 
   /// Returns the child component structure.
   ///

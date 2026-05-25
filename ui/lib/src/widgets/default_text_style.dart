@@ -15,6 +15,12 @@ class DefaultTextStyle extends StatelessWidget {
   get props => (style, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'style': style.toString(),
+      };
+
+  @override
   Component? build() {
     final parentStyle = useContext(defaultTextStyleContext);
 

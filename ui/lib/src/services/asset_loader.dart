@@ -73,23 +73,25 @@ class DefaultAssetLoader implements AssetLoader {
 /// - [ui.ByteData]: Returns raw bytes.
 /// - [String]: Returns UTF-8 decoded string.
 /// - [ui.Image]: Returns cached decoded image.
-(T? data, Object? error, bool isLoading) useAsset<T>(String source) {
+(T? data, Object? error, bool isLoading) useAsset<T>(String source,
+    [String? debugLabel]) {
   final loader = useContext(assetLoaderContext);
 
   if (T == ui.Image) {
     final cache = useContext(imageCacheContext);
     if (cache == null) {
-      throw StateError(
-          'An ImageCache is required to load ui.Image assets. '
+      throw StateError('An ImageCache is required to load ui.Image assets. '
           'Ensure a HostSystem is placed in the ancestor tree.');
     }
-    final (tick, setTick) = useState(0);
+    final (tick, setTick) =
+        useState(0, debugLabel != null ? '$debugLabel:tick' : 'useAsset:tick');
     void rebuild() => setTick(tick + 1);
 
     useEffect(() {
       cache.acquire(source, rebuild);
       return () => cache.release(source, rebuild);
-    }, [source, cache]);
+    }, [source, cache],
+        debugLabel != null ? '$debugLabel:effect' : 'useAsset:effect');
 
     final image = cache.get(source);
     final status = cache.getStatus(source);
@@ -100,8 +102,10 @@ class DefaultAssetLoader implements AssetLoader {
     return (image as T?, error, isLoading);
   }
 
-  final (bytes, error, isLoading) =
-      useAsync(() => loader.load(source), [loader, source]);
+  final (bytes, error, isLoading) = useAsync(
+      () => loader.load(source),
+      [loader, source],
+      debugLabel != null ? '$debugLabel:async' : 'useAsset:async');
 
   if (isLoading || error != null || bytes == null) {
     return (null, error, isLoading);
@@ -120,7 +124,6 @@ class DefaultAssetLoader implements AssetLoader {
     }
   }
 
-  throw UnsupportedError(
-      'useAsset does not support type $T. '
+  throw UnsupportedError('useAsset does not support type $T. '
       'Supported types: ui.Image, ByteData, String.');
 }

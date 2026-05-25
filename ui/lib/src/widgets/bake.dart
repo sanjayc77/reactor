@@ -69,7 +69,7 @@ class Bake extends StatelessWidget {
 
         // Otherwise, child layout has changed or this is the first frame.
         // We must re-record the child layout.
-        
+
         // Cleanup the previous picture to prevent native VRAM memory leaks
         pictureRef.value?.dispose();
 

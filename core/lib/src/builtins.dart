@@ -16,6 +16,13 @@ abstract class Provider<T> extends Component {
   });
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'context': context.debugName ?? context.runtimeType.toString(),
+        'value': value.toString(),
+      };
+
+  @override
   Iterable<Component>? render() {
     final fiber = useFiber();
     fiber.provide(context, value);
@@ -88,6 +95,13 @@ final class Gather<T> extends Component {
   });
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'childrenCount': children.length,
+        'reducer': reducer.runtimeType.toString(),
+      };
+
+  @override
   Iterable<Component>? render() {
     return children;
   }
@@ -113,7 +127,11 @@ final class Capture<T> extends Gather<T> {
     final fiber = useFiber();
 
     // 1. Create a Registry (Stable across renders via useResource)
-    final registry = useResource((dispose) => <Fiber, T>{}, []);
+    final registry = useResource(
+      (dispose) => <Fiber, T>{},
+      [],
+      context.debugName ?? 'Capture',
+    );
 
     // 2. Provide the Registry down the tree
     fiber.provide(context, registry);
@@ -139,6 +157,12 @@ final class Yeet<T> extends Component {
   final T value;
 
   const Yeet({super.key, required this.value});
+
+  @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'value': value.toString(),
+      };
 
   @override
   Iterable<Component>? render() {

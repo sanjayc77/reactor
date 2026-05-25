@@ -8,5 +8,11 @@ class Fragment extends Component {
   get props => (children,);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'childrenCount': children.length,
+      };
+
+  @override
   Iterable<Component> render() => children;
 }

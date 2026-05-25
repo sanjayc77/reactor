@@ -56,8 +56,7 @@ void main() {
     paintCount = 0;
   });
 
-  test(
-      'Bake caches the picture and bypasses child paint on identical layout',
+  test('Bake caches the picture and bypasses child paint on identical layout',
       () {
     Layout? result;
 
@@ -82,8 +81,8 @@ void main() {
     // Since Bake wraps the child, the final Gather result is Bake's Layout
     // Verifies childless layout output (paint bypass)
     expect(result!.children, isNull);
-    expect(result!.draw, isNotNull);  // Has the canvas.drawPicture callback
-    expect(paintCount, 1);            // Recorded exactly once
+    expect(result!.draw, isNotNull); // Has the canvas.drawPicture callback
+    expect(paintCount, 1); // Recorded exactly once
 
     // 2. Perform a second reconciliation pass (app state update,
     // but child layout size unchanged)

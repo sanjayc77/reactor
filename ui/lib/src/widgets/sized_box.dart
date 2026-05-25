@@ -21,6 +21,13 @@ class SizedBox extends StatelessWidget {
   get props => (width, height, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'width': width,
+        'height': height,
+      };
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 

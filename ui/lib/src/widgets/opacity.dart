@@ -22,6 +22,13 @@ class Opacity extends StatelessWidget {
   get props => (opacity, child, useLayer);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'opacity': opacity,
+        'useLayer': useLayer,
+      };
+
+  @override
   Component? build() {
     final inheritedOpacity = useContext(opacityContext);
     final effectiveOpacity = inheritedOpacity * opacity;

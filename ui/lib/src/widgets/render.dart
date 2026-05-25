@@ -36,6 +36,13 @@ class Render extends Component {
   }) : measure = measure ?? passthrough;
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'constraints': constraints.toString(),
+        'isLayer': isLayer,
+      };
+
+  @override
   Iterable<Component>? render() {
     final theme = useContext(themeContext);
     final inheritedOpacity = useContext(opacityContext);

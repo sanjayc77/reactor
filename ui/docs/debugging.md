@@ -102,7 +102,68 @@ ui.Picture? findBakePictureByKey(Fiber rootFiber, Key targetKey) {
 
 ---
 
-## Future Extensions for DevTools
+## VM Service Extensions
 
-* **Component Tree Visualizer**: A visual tree inspector can build a hierarchical map of components by tracking `fiber.id`, `fiber.component.runtimeType`, and `fiber.depth`.
-* **State Editor**: Because `useState` hooks store their values in `HookState.memoizedState` and trigger updates via `fiber.markAsDirty()`, an external debugger can read and mutate hook state directly to hot-reload values at runtime.
+Reactor UI automatically registers several VM Service extensions in non-release builds when `debug: true` is passed to `render()`. These allow external tools (like DevTools or custom IDE plugins) to inspect the live fiber tree and capture snapshots.
+
+The registered extensions are:
+* **`ext.reactor.inspectTree`**: Returns a JSON representation of the entire fiber tree.
+* **`ext.reactor.printTree`**: Returns an ASCII-art representation of the fiber tree.
+* **`ext.reactor.inspectFiber`**: Returns details for a specific fiber by ID.
+* **`ext.reactor.inspectComponent`**: Returns details for a component by Key.
+* **`ext.reactor.captureComponent`**: Captures a visual offscreen paint snapshot of the component as a base64-encoded PNG image.
+
+### Invoking Extensions via JSON-RPC (e.g. `curl`)
+
+Every time a Flutter app runs in debug mode, it starts a VM Service server (e.g., `http://127.0.0.1:64696/X0ly5ofKNqw=/`). You can query the extensions directly using HTTP POST JSON-RPC requests:
+
+#### 1. Print the Fiber Tree
+```bash
+curl -X POST http://127.0.0.1:64696/X0ly5ofKNqw=/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "ext.reactor.printTree",
+    "params": {},
+    "id": 1
+  }'
+```
+
+#### 2. Inspect a Component by Key
+```bash
+curl -X POST http://127.0.0.1:64696/X0ly5ofKNqw=/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "ext.reactor.inspectComponent",
+    "params": {"key": "my-box-key"},
+    "id": 1
+  }'
+```
+
+#### 3. Capture Visual Paint Snapshot of a Fiber
+```bash
+curl -X POST http://127.0.0.1:64696/X0ly5ofKNqw=/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "method": "ext.reactor.captureComponent",
+    "params": {"id": "14"},
+    "id": 1
+  }'
+```
+
+### Invoking Extensions from Flutter DevTools Console
+
+When you have DevTools open, you can access the underlying service connection by opening your browser's Developer Tools (F12) *on the DevTools tab itself*. In the browser's JavaScript Console, you can invoke the extensions directly:
+
+```javascript
+// 1. Get the active Isolate ID
+const isolateId = serviceManager.isolateManager.selectedIsolate.id;
+
+// 2. Call the custom VM service extension
+const response = await serviceManager.service.callMethod('ext.reactor.printTree', {
+  isolateId: isolateId
+});
+console.log(response.json.text);
+```

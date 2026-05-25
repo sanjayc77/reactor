@@ -12,6 +12,12 @@ class Padding extends StatelessWidget {
   get props => (padding, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'padding': padding.toString(),
+      };
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
     final innerConstraints = constraints.deflate(padding);

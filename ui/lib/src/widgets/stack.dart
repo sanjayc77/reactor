@@ -26,6 +26,17 @@ class Positioned extends StatelessWidget {
   get props => (left, top, right, bottom, width, height, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'left': left,
+        'top': top,
+        'right': right,
+        'bottom': bottom,
+        'width': width,
+        'height': height,
+      };
+
+  @override
   Component? build() {
     return Render(
       child: child,
@@ -58,6 +69,12 @@ class Stack extends StatelessWidget {
 
   @override
   get props => (children, alignment);
+
+  @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'alignment': alignment.toString(),
+      };
 
   @override
   Component? build() {

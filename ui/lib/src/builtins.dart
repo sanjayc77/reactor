@@ -56,6 +56,10 @@ class StackLayoutData extends LayoutData {
   });
 
   @override
+  String toString() => 'StackLayoutData(l: $left, t: $top, r: $right, '
+      'b: $bottom, w: $width, h: $height)';
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is StackLayoutData &&
@@ -74,6 +78,9 @@ class FlexLayoutData extends LayoutData {
   final int flex;
   final FlexFit fit;
   const FlexLayoutData({this.flex = 0, this.fit = FlexFit.loose});
+
+  @override
+  String toString() => 'FlexLayoutData(flex: $flex, fit: $fit)';
 }
 
 /// Constraints for box layout.
@@ -172,6 +179,9 @@ class EdgeInsets {
   ui.Size get collapsedSize => ui.Size(left + right, top + bottom);
 
   @override
+  String toString() => 'EdgeInsets($left, $top, $right, $bottom)';
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EdgeInsets &&
@@ -219,6 +229,9 @@ class Alignment {
   }
 
   @override
+  String toString() => 'Alignment($x, $y)';
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is Alignment && x == other.x && y == other.y;
@@ -261,6 +274,10 @@ class BorderRadius {
   }
 
   @override
+  String toString() =>
+      'BorderRadius($topLeft, $topRight, $bottomLeft, $bottomRight)';
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BorderRadius &&
@@ -291,6 +308,10 @@ class BoxShadow {
       ..color = color
       ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, blurRadius);
   }
+
+  @override
+  String toString() => 'BoxShadow(color: $color, offset: $offset, '
+      'blur: $blurRadius, spread: $spreadRadius)';
 
   @override
   bool operator ==(Object other) =>
@@ -354,6 +375,11 @@ class BoxDecoration {
   });
 
   @override
+  String toString() => 'BoxDecoration(color: $color, border: $border, '
+      'borderRadius: $borderRadius, boxShadow: $boxShadow, '
+      'gradient: $gradient)';
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BoxDecoration &&
@@ -381,6 +407,9 @@ class BorderSide {
   static const none = BorderSide(width: 0.0);
 
   bool get isVisible => width > 0 && color.a > 0;
+
+  @override
+  String toString() => 'BorderSide(color: $color, width: $width)';
 
   @override
   bool operator ==(Object other) =>
@@ -434,6 +463,10 @@ class Border {
       top.width == right.width &&
       top.width == bottom.width &&
       top.width == left.width;
+
+  @override
+  String toString() =>
+      'Border(top: $top, right: $right, bottom: $bottom, left: $left)';
 }
 
 typedef DrawCallback = void Function(
@@ -465,6 +498,10 @@ class Layout {
     this.isLayer = false,
     this.theme,
   });
+
+  @override
+  String toString() => 'Layout(size: $size, offset: $offset, '
+      'children: ${children?.length ?? 0})';
 
   Layout copyWith({
     ui.Size? size,
@@ -554,6 +591,10 @@ class TextStyle {
       letterSpacing: other.letterSpacing,
     );
   }
+
+  @override
+  String toString() => 'TextStyle(color: $color, fontSize: $fontSize, '
+      'fontWeight: $fontWeight, fontFamily: $fontFamily)';
 
   @override
   bool operator ==(Object other) =>
@@ -667,6 +708,10 @@ class ColorScheme {
         error: ui.Color(0xFFFFB4AB),
         onError: ui.Color(0xFF690005),
       );
+
+  @override
+  String toString() => 'ColorScheme(primary: $primary, '
+      'secondary: $secondary, background: $background)';
 
   @override
   bool operator ==(Object other) =>

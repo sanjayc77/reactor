@@ -1,34 +1,70 @@
 import 'package:reactor_core/reactor_core.dart';
-import 'package:reactor_core/src/fiber.dart';
 import 'package:test/test.dart';
 import 'utils.dart';
 
 void main() {
   group('Tree Reconciliation', () {
     test('mounts', () {
-      Fiber? capturedRoot;
-      reconcile(TestComponent((_) {
-        capturedRoot = Reconciler.current?.useFiber();
-        return TestComponent((_) => null);
-      }));
+      final reconciler = reconcile(
+        TestComponent(
+          (_) => null,
+          null,
+          'root',
+        ),
+      );
+      reconciler.reconcile();
 
-      expect(capturedRoot, isNotNull);
-      expect(capturedRoot!.children.length, 1);
+      final rootFiber = findComponentWithKey(reconciler.rootFiber, 'root');
+      expect(rootFiber, isNotNull);
+      expect(rootFiber!.children.isEmpty, isTrue);
+
+      final reconcilerWithChild = reconcile(
+        TestComponent(
+          (_) => TestComponent((_) => null, null, 'child'),
+          null,
+          'root',
+        ),
+      );
+      reconcilerWithChild.reconcile();
+
+      final newRootFiber =
+          findComponentWithKey(reconcilerWithChild.rootFiber, 'root');
+      expect(newRootFiber, isNotNull);
+      expect(newRootFiber!.children.length, 1);
+
+      final childFiber =
+          findComponentWithKey(reconcilerWithChild.rootFiber, 'child');
+      expect(childFiber, isNotNull);
+      expect(childFiber!.parent, equals(newRootFiber));
     });
 
     test('mounts multiple', () {
-      Fiber? capturedRoot;
-      reconcile(TestComponent((_) {
-        capturedRoot = Reconciler.current?.useFiber();
-        return [
-          TestComponent((_) => null, null, '1'),
-          TestComponent((_) => null, null, '2'),
-        ];
-      }));
+      final reconciler = reconcile(
+        TestComponent(
+          (_) => [
+            TestComponent((_) => null, null, '1'),
+            TestComponent((_) => null, null, '2'),
+          ],
+          null,
+          'root',
+        ),
+      );
+      reconciler.reconcile();
 
-      expect(capturedRoot!.children.length, 2);
-      expect(capturedRoot!.children[0].component.key, '1');
-      expect(capturedRoot!.children[1].component.key, '2');
+      final rootFiber = findComponentWithKey(reconciler.rootFiber, 'root');
+      expect(rootFiber, isNotNull);
+      expect(rootFiber!.children.length, 2);
+
+      final firstChild = findComponentWithKey(reconciler.rootFiber, '1');
+      final secondChild = findComponentWithKey(reconciler.rootFiber, '2');
+      expect(firstChild, isNotNull);
+      expect(secondChild, isNotNull);
+
+      // Verify findFiberWithId works as well
+      expect(findFiberWithId(reconciler.rootFiber, firstChild!.id),
+          equals(firstChild));
+      expect(findFiberWithId(reconciler.rootFiber, secondChild!.id),
+          equals(secondChild));
     });
 
     test('renders implicit keys with nulls', () {

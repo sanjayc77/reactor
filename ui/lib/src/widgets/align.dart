@@ -20,6 +20,14 @@ class Align extends StatelessWidget {
   get props => (alignment, child, widthFactor, heightFactor);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'alignment': alignment.toString(),
+        'widthFactor': widthFactor,
+        'heightFactor': heightFactor,
+      };
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 

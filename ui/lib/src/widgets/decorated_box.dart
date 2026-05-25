@@ -12,6 +12,12 @@ class DecoratedBox extends StatelessWidget {
   get props => (decoration, child);
 
   @override
+  Map<String, dynamic> toDebugJSON() => {
+        ...super.toDebugJSON(),
+        'decoration': decoration.toString(),
+      };
+
+  @override
   Component? build() {
     final constraints = useContext(constraintsContext);
 
