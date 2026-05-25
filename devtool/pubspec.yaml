@@ -1,0 +1,15 @@
+name: devtool
+description: DevTools extension UI for Reactor
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  devtools_extensions: ^0.4.0
+
+flutter:
+  uses-material-design: true

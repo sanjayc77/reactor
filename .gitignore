@@ -21,3 +21,4 @@ doc/api/
 # IDE files
 .idea/
 *.iml
+.flutter-plugins-dependencies

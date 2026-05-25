@@ -2,6 +2,7 @@ import 'component.dart';
 import 'builtins.dart';
 import 'fiber.dart';
 import 'utils.dart';
+import 'developer.dart';
 
 /// Callback that tells the host to run reconcile once more.
 typedef ReconcilerUpdateCallback = void Function(Reconciler);
@@ -32,12 +33,14 @@ Reconciler reconcile(
   Component rootComponent, [
   ReconcilerUpdateCallback? onNeedUpdate,
   bool debug = true,
+  String? debugName,
 ]) {
   void defaultUpdateCallback(Reconciler reconciler) => reconciler.reconcile();
   return Reconciler(
     rootComponent,
     onNeedUpdate ?? defaultUpdateCallback,
     debug: debug,
+    debugName: debugName,
   );
 }
 
@@ -50,6 +53,9 @@ class Reconciler {
 
   /// Whether debugging features are active for this reconciler instance.
   final bool debug;
+
+  /// A debug name to identify this reconciler (e.g. for multi-view setup).
+  final String? debugName;
 
   /// The currently active reconciler (processing a component render).
   /// Hooks use this to find the correct instance.
@@ -66,10 +72,21 @@ class Reconciler {
   /// Hooks scheduled for execution.
   final List<HookState> _effectQueue = [];
 
-  Reconciler(Component rootComponent, this.onNeedUpdate, {this.debug = true})
-      : _rootFiber = Fiber(id: 0, component: rootComponent) {
+  Reconciler(
+    Component rootComponent,
+    this.onNeedUpdate, {
+    this.debug = true,
+    this.debugName,
+  }) : _rootFiber = Fiber(id: 0, component: rootComponent) {
     // Mark the root as dirty immediately so the first reconcile() mounts it.
     _scheduleUpdate(_rootFiber);
+
+    assert(() {
+      if (debug) {
+        ReactorDeveloperService.register(this);
+      }
+      return true;
+    }());
   }
 
   /// Optional: Allow updating the root's props from the outside.
@@ -143,6 +160,13 @@ class Reconciler {
     _rootFiber.dispose();
     _dirtyQueue.clear();
     _effectQueue.clear();
+
+    assert(() {
+      if (debug) {
+        ReactorDeveloperService.unregister(this);
+      }
+      return true;
+    }());
   }
 
   void _reconcileFiber(Fiber fiber) {

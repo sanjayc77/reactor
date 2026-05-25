@@ -64,7 +64,17 @@ Fiber? findComponentWithKey(Fiber root, Key key) {
 /// Generates a complete serialized JSON-compatible tree structure of the
 /// fibers starting from [root].
 Map<String, dynamic> snapshotFiberTree(Fiber root) {
-  return root.toDebugJSON();
+  Map<String, dynamic> serialize(Fiber fiber) {
+    final map = fiber.toDebugJSON();
+    map['children'] = fiber.children.map(serialize).toList();
+    if (fiber.next != null) {
+      map['next'] = serialize(fiber.next!);
+    } else {
+      map['next'] = null;
+    }
+    return map;
+  }
+  return serialize(root);
 }
 
 /// Formats and returns the hierarchy as a clean ASCII tree structure.

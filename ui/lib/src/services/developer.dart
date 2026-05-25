@@ -67,73 +67,25 @@ ui.Image? captureComponentAsImage(Fiber fiber) {
   return image;
 }
 
+bool _uiExtensionsRegistered = false;
+
 void registerReactorServiceExtensions(Reconciler reconciler) {
-  developer.registerExtension('ext.reactor.inspectTree',
-      (method, parameters) async {
-    final root = reconciler.rootFiber;
-    final jsonMap = snapshotFiberTree(root);
-    return developer.ServiceExtensionResponse.result(jsonEncode(jsonMap));
-  });
-
-  developer.registerExtension('ext.reactor.printTree',
-      (method, parameters) async {
-    final root = reconciler.rootFiber;
-    final treeText = formatFiberTree(root);
-    return developer.ServiceExtensionResponse.result(
-        jsonEncode({'text': treeText}));
-  });
-
-  developer.registerExtension('ext.reactor.inspectFiber',
-      (method, parameters) async {
-    final idStr = parameters['id'];
-    if (idStr == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Missing required parameter "id".',
-      );
-    }
-    final id = int.tryParse(idStr);
-    if (id == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Parameter "id" must be an integer.',
-      );
-    }
-    final root = reconciler.rootFiber;
-    final fiber = findFiberWithId(root, id);
-    if (fiber == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Fiber with ID $id not found.',
-      );
-    }
-    return developer.ServiceExtensionResponse.result(
-        jsonEncode(fiber.toDebugJSON()));
-  });
-
-  developer.registerExtension('ext.reactor.inspectComponent',
-      (method, parameters) async {
-    final keyStr = parameters['key'];
-    if (keyStr == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Missing required parameter "key".',
-      );
-    }
-    final root = reconciler.rootFiber;
-    final fiber = findComponentWithKey(root, keyStr);
-    if (fiber == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Component with key "$keyStr" not found.',
-      );
-    }
-    return developer.ServiceExtensionResponse.result(
-        jsonEncode(fiber.toDebugJSON()));
-  });
+  if (_uiExtensionsRegistered) return;
+  _uiExtensionsRegistered = true;
 
   developer.registerExtension('ext.reactor.captureComponent',
       (method, parameters) async {
+    final reconcilerId = parameters['reconcilerId'];
+    final targetReconciler =
+        ReactorDeveloperService.getReconciler(reconcilerId);
+
+    if (targetReconciler == null) {
+      return developer.ServiceExtensionResponse.error(
+        developer.ServiceExtensionResponse.extensionError,
+        'No active Reconciler found.',
+      );
+    }
+
     final idStr = parameters['id'];
     if (idStr == null) {
       return developer.ServiceExtensionResponse.error(
@@ -148,8 +100,7 @@ void registerReactorServiceExtensions(Reconciler reconciler) {
         'Parameter "id" must be an integer.',
       );
     }
-    final root = reconciler.rootFiber;
-    final fiber = findFiberWithId(root, id);
+    final fiber = ReactorDeveloperService.findFiberById(targetReconciler, id);
     if (fiber == null) {
       return developer.ServiceExtensionResponse.error(
         developer.ServiceExtensionResponse.invalidParams,

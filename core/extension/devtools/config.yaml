@@ -1,0 +1,5 @@
+name: Reactor
+issueTracker: https://github.com/my_org/my_repo/issues
+version: 1.0.0
+materialIconCodePoint: 0xf070 # Icons.storm (represents a reactor/power engine)
+requiresConnection: true

@@ -78,6 +78,7 @@ class Renderer {
       ),
       (_) => _onNeedUpdate?.call(),
       debug: debug,
+      debugName: 'View ${view.viewId}',
     );
 
     // Register service extensions in debug builds using assert
