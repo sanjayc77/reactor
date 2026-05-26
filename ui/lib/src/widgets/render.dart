@@ -20,9 +20,6 @@ class Render extends Component {
   /// If null, defaults to a passthrough that returns the first child's layout.
   final LayoutCallback measure;
 
-  /// Defines how to paint this fragment.
-  final DrawCallback? draw;
-
   /// Whether this render node should force a compositor layer (saveLayer).
   final bool isLayer;
 
@@ -31,7 +28,6 @@ class Render extends Component {
     this.child,
     this.constraints,
     LayoutCallback? measure,
-    this.draw,
     this.isLayer = false,
   }) : measure = measure ?? passthrough;
 
@@ -86,7 +82,6 @@ class Render extends Component {
     final effectiveOpacity = (layout.opacity ?? 1.0) * inheritedOpacity;
 
     return layout.copyWith(
-      draw: draw,
       theme: theme,
       opacity: effectiveOpacity,
       isLayer: isLayer,

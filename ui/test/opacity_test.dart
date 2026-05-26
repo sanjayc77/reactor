@@ -121,10 +121,12 @@ void main() {
           Opacity(
             opacity: 0.0,
             child: Render(
-              measure: (children) => const Layout(size: Size(10, 10)),
-              draw: (canvas, offset, layout, theme) {
-                drawCalled = true;
-              },
+              measure: (children) => TestOpacityLayout(
+                size: const Size(10, 10),
+                onDraw: () {
+                  drawCalled = true;
+                },
+              ),
             ),
           ),
         ],
@@ -179,4 +181,17 @@ void main() {
     expect(result!.isLayer, isTrue);
     expect(result!.opacity, equals(1.0));
   });
+}
+
+class TestOpacityLayout extends Layout {
+  final void Function() onDraw;
+
+  const TestOpacityLayout({required super.size, required this.onDraw});
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
+    onDraw();
+  }
 }

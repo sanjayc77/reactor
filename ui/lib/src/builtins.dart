@@ -81,6 +81,14 @@ class FlexLayoutData extends LayoutData {
 
   @override
   String toString() => 'FlexLayoutData(flex: $flex, fit: $fit)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FlexLayoutData && flex == other.flex && fit == other.fit;
+
+  @override
+  int get hashCode => Object.hash(flex, fit);
 }
 
 /// Constraints for box layout.
@@ -474,6 +482,16 @@ typedef DrawCallback = void Function(
 
 typedef LayoutCallback = Layout Function(List<Layout> children);
 
+bool _listEquals<T>(List<T>? a, List<T>? b) {
+  if (identical(a, b)) return true;
+  if (a == null || b == null) return false;
+  if (a.length != b.length) return false;
+  for (int i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 /// The result of a layout pass.
 class Layout {
   final ui.Size size;
@@ -498,6 +516,35 @@ class Layout {
     this.isLayer = false,
     this.theme,
   });
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! Layout) return false;
+    if (other.runtimeType != runtimeType) return false;
+    return size == other.size &&
+        offset == other.offset &&
+        _listEquals(children, other.children) &&
+        data == other.data &&
+        (runtimeType == Layout ? draw == other.draw : true) &&
+        transform == other.transform &&
+        opacity == other.opacity &&
+        isLayer == other.isLayer &&
+        theme == other.theme;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        size,
+        offset,
+        Object.hashAll(children ?? const []),
+        data,
+        runtimeType == Layout ? draw : null,
+        transform,
+        opacity,
+        isLayer,
+        theme,
+      );
 
   @override
   String toString() => 'Layout(size: $size, offset: $offset, '

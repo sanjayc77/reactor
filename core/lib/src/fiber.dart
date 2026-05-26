@@ -465,7 +465,10 @@ class YeetState<T, R> {
       final yeets = fiber.yeets;
       if (yeets == null) return;
 
-      if (identical(yeets.value, mappedValue)) return;
+      if (identical(yeets.value, mappedValue) ||
+          yeets.value == mappedValue) {
+        return;
+      }
 
       yeets.value = mappedValue;
       yeets.reduced = null;

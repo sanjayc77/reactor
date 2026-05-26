@@ -28,6 +28,7 @@ class LayoutSystem extends Component {
   @override
   Iterable<Component>? render() {
     final (constraints, setConstraints) = useState(view.constraints);
+    final lastLayoutRef = useRef<Layout?>(null);
 
     useResource((dispose) {
       void listener() => setConstraints(view.constraints);
@@ -44,12 +45,13 @@ class LayoutSystem extends Component {
             child: child,
           ),
         ],
-        then: (results) => _paint(results, Theme.of()),
+        then: (results) => _paint(results, Theme.of(), lastLayoutRef),
       )
     ];
   }
 
-  Iterable<Component>? _paint(List<Layout> results, ThemeData theme) {
+  Iterable<Component>? _paint(
+      List<Layout> results, ThemeData theme, Ref<Layout?> lastLayoutRef) {
     assert(
       results.length == 1,
       'LayoutSystem expected 1 result, got ${results.length}',
@@ -58,6 +60,16 @@ class LayoutSystem extends Component {
     // views might be empty during the very first reconciliation pass.
     if (results.isNotEmpty) {
       final layout = results.first;
+
+      final lastLayout = lastLayoutRef.value;
+      if (lastLayout != null &&
+          (identical(layout, lastLayout) || layout == lastLayout)) {
+        // Layout did not change, bypass painting completely!
+        return null;
+      }
+
+      lastLayoutRef.value = layout;
+
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
 

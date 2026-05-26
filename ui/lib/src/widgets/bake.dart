@@ -1,5 +1,4 @@
 import 'dart:ui' as ui;
-
 import 'package:reactor_ui/reactor_ui.dart';
 import '../system/layout_system.dart';
 
@@ -47,22 +46,15 @@ class Bake extends StatelessWidget {
 
         final childLayout = results.first;
 
-        // If the child's Layout is identical to the last one we measured,
+        // If the child's Layout is value-equal to the last one we measured,
         // and we have a cached picture, reuse it.
         if (pictureRef.value != null &&
             lastLayoutRef.value != null &&
-            identical(childLayout, lastLayoutRef.value)) {
-          return Layout(
+            (identical(childLayout, lastLayoutRef.value) ||
+                childLayout == lastLayoutRef.value)) {
+          return BakeLayout(
             size: childLayout.size,
-            draw: (canvas, offset, layout, theme) {
-              final picture = pictureRef.value;
-              if (picture != null) {
-                canvas.save();
-                canvas.translate(offset.dx, offset.dy);
-                canvas.drawPicture(picture);
-                canvas.restore();
-              }
-            },
+            picture: pictureRef.value,
             children: null, // Bypasses paint tree recursion!
           );
         }
@@ -85,17 +77,73 @@ class Bake extends StatelessWidget {
         pictureRef.value = newPicture;
         lastLayoutRef.value = childLayout;
 
-        return Layout(
+        return BakeLayout(
           size: childLayout.size,
-          draw: (canvas, offset, layout, theme) {
-            canvas.save();
-            canvas.translate(offset.dx, offset.dy);
-            canvas.drawPicture(newPicture);
-            canvas.restore();
-          },
+          picture: newPicture,
           children: null, // Bypasses paint tree recursion!
         );
       },
     );
   }
+}
+
+class BakeLayout extends Layout {
+  final ui.Picture? picture;
+
+  const BakeLayout({
+    required super.size,
+    required this.picture,
+    super.offset,
+    super.children,
+    super.data,
+    super.transform,
+    super.opacity,
+    super.isLayer = false,
+    super.theme,
+  });
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    if (picture != null) {
+      canvas.save();
+      canvas.translate(offset.dx, offset.dy);
+      canvas.drawPicture(picture!);
+      canvas.restore();
+    }
+  }
+
+  @override
+  BakeLayout copyWith({
+    ui.Size? size,
+    ui.Offset? offset,
+    List<Layout>? children,
+    LayoutData? data,
+    DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
+    bool? isLayer,
+    ThemeData? theme,
+  }) {
+    return BakeLayout(
+      size: size ?? this.size,
+      offset: offset ?? this.offset,
+      picture: picture,
+      children: children ?? this.children,
+      data: data ?? this.data,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other && other is BakeLayout && picture == other.picture;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, picture);
 }

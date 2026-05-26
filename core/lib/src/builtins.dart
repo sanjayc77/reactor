@@ -16,6 +16,9 @@ abstract class Provider<T> extends Component {
   });
 
   @override
+  get props => (context, child, value);
+
+  @override
   Map<String, dynamic> toDebugJSON() => {
         ...super.toDebugJSON(),
         'context': context.debugName ?? context.runtimeType.toString(),
@@ -93,6 +96,9 @@ final class Gather<T> extends Component {
     required this.then,
     this.reducer = defaultAccumulater,
   });
+
+  @override
+  get props => (children, then, reducer);
 
   @override
   Map<String, dynamic> toDebugJSON() => {

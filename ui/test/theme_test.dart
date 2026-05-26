@@ -137,8 +137,7 @@ void main() {
       child: Gather<Layout>(
         children: [
           Render(
-            measure: (_) => const Layout(size: ui.Size(100, 100)),
-            draw: (canvas, offset, layout, theme) {},
+            measure: (_) => const TestThemeLayout(size: ui.Size(100, 100)),
           ),
         ],
         then: (results) {
@@ -152,6 +151,16 @@ void main() {
 
     expect(capturedLayout.theme, equals(customTheme));
   });
+}
+
+class TestThemeLayout extends Layout {
+  const TestThemeLayout({required super.size});
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {}
 }
 
 /// A helper component to use hooks in a test

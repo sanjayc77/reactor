@@ -94,10 +94,10 @@ class RichText extends StatelessWidget {
           (prev, res) => math.max(prev, res.offset.dy + res.size.height),
         );
 
-        final layout = Layout(
+        final layout = RichTextLayout(
           size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
           children: positionedChildren,
-          data: _RichTextLayoutData(paragraphs),
+          paragraphs: paragraphs,
         );
 
         // Update cache
@@ -113,18 +113,6 @@ class RichText extends StatelessWidget {
         );
 
         return layout;
-      },
-      draw: (canvas, offset, layout, theme) {
-        final data = layout.data;
-        final _RichTextLayoutData rtData;
-        if (data is _RichTextLayoutData) {
-          rtData = data;
-        } else {
-          rtData = cache.layout!.data as _RichTextLayoutData;
-        }
-        for (final (p, lineOffset) in rtData.paragraphs) {
-          canvas.drawParagraph(p, offset + lineOffset);
-        }
       },
     );
   }
@@ -274,9 +262,64 @@ class RichText extends StatelessWidget {
   }
 }
 
-class _RichTextLayoutData extends LayoutData {
+class RichTextLayout extends Layout {
   final List<(ui.Paragraph, ui.Offset)> paragraphs;
-  const _RichTextLayoutData(this.paragraphs);
+
+  const RichTextLayout({
+    required super.size,
+    required super.children,
+    required this.paragraphs,
+    super.offset,
+    super.data,
+    super.transform,
+    super.opacity,
+    super.isLayer = false,
+    super.theme,
+  });
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    for (final (p, lineOffset) in paragraphs) {
+      canvas.drawParagraph(p, offset + lineOffset);
+    }
+  }
+
+  @override
+  RichTextLayout copyWith({
+    ui.Size? size,
+    ui.Offset? offset,
+    List<Layout>? children,
+    LayoutData? data,
+    DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
+    bool? isLayer,
+    ThemeData? theme,
+  }) {
+    return RichTextLayout(
+      size: size ?? this.size,
+      children: children ?? this.children,
+      paragraphs: paragraphs,
+      offset: offset ?? this.offset,
+      data: data ?? this.data,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is RichTextLayout &&
+      Object.hashAll(paragraphs) == Object.hashAll(other.paragraphs);
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, Object.hashAll(paragraphs));
 }
 
 class _RichTextCache {

@@ -146,4 +146,73 @@ void main() {
     expect(result!.size.width, 100);
     expect(result!.size.height, 100);
   });
+
+  test('Bake hits cache when child layout is new but value-equal', () {
+    Layout? result;
+
+    final reconciler = reconcile(
+      Gather<Layout>(
+        children: const [
+          TestAppNonMemoized(),
+        ],
+        then: (results) {
+          if (results.isNotEmpty) {
+            result = results.last;
+          }
+          return null;
+        },
+      ),
+    );
+
+    // 1. Initial build and paint
+    reconciler.reconcile();
+    expect(paintCount, 1);
+    expect(result, isNotNull);
+
+    // 2. Trigger parent rebuild (forces NonMemoizedBox to rebuild
+    //    and recreate layout)
+    triggerRebuild();
+    reconciler.reconcile();
+
+    // Paint count should still be 1 because the new layout is value-equal
+    expect(paintCount, 1);
+  });
+}
+
+late void Function() triggerRebuild;
+
+class NonMemoizedBox extends Component {
+  final ui.Size size;
+  const NonMemoizedBox(this.size);
+
+  @override
+  Iterable<Component>? render() {
+    return [
+      Render(
+        constraints: BoxConstraints.tight(size),
+        measure: (children) => Layout(
+          size: size,
+          draw: (canvas, offset, layout, theme) {
+            paintCount++;
+          },
+        ),
+      )
+    ];
+  }
+}
+
+class TestAppNonMemoized extends Component {
+  const TestAppNonMemoized({super.key});
+
+  @override
+  Iterable<Component>? render() {
+    final (count, setCount) = useState<int>(0);
+    triggerRebuild = () => setCount(count + 1);
+
+    return const [
+      Bake(
+        child: NonMemoizedBox(ui.Size(100, 100)),
+      )
+    ];
+  }
 }

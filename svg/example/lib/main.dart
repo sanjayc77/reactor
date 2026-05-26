@@ -224,20 +224,79 @@ class SvgContourViewer extends Component {
 
     return Render(
       constraints: BoxConstraints.tight(ui.Size(size, size)),
-      measure: (_) => Layout(size: ui.Size(size, size)),
-      draw: (canvas, offset, layout, theme) {
-        canvas.save();
-        canvas.translate(offset.dx, offset.dy);
-
-        // Draw the outline of the extracted path.
-        final paint = ui.Paint()
-          ..color = const ui.Color(0xFFFFB4AB)
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 3.0;
-
-        canvas.drawPath(path, paint);
-        canvas.restore();
-      },
+      measure: (_) => ContourLayout(
+        size: ui.Size(size, size),
+        path: path,
+      ),
     );
   }
+}
+
+class ContourLayout extends Layout {
+  final ui.Path path;
+
+  const ContourLayout({
+    required super.size,
+    required this.path,
+    super.offset,
+    super.children,
+    super.data,
+    super.transform,
+    super.opacity,
+    super.isLayer = false,
+    super.theme,
+  });
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
+    canvas.save();
+    canvas.translate(offset.dx, offset.dy);
+
+    final paint = ui.Paint()
+      ..color = const ui.Color(0xFFFFB4AB)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+
+    canvas.drawPath(path, paint);
+    canvas.restore();
+  }
+
+  @override
+  ContourLayout copyWith({
+    ui.Size? size,
+    ui.Offset? offset,
+    List<Layout>? children,
+    LayoutData? data,
+    DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
+    bool? isLayer,
+    ThemeData? theme,
+  }) {
+    return ContourLayout(
+      size: size ?? this.size,
+      path: path,
+      offset: offset ?? this.offset,
+      children: children ?? this.children,
+      data: data ?? this.data,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other && other is ContourLayout && path == other.path;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, path);
 }

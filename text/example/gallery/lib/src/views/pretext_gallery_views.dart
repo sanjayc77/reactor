@@ -19,36 +19,96 @@ class CircularImage extends StatelessWidget {
 
     return Render(
       measure: (children) {
-        return Layout(
+        return CircularImageLayout(
           size: ui.Size(size, size),
-          draw: (canvas, offset, layout, theme) {
-            if (image == null) return;
-
-            canvas.save();
-            // Circular clipping path
-            final clipPath = ui.Path()..addOval(offset & layout.size);
-            canvas.clipPath(clipPath);
-
-            final src = ui.Rect.fromLTWH(
-              0,
-              0,
-              image.width.toDouble(),
-              image.height.toDouble(),
-            );
-            final dst = offset & layout.size;
-
-            canvas.drawImageRect(
-              image,
-              src,
-              dst,
-              ui.Paint()..filterQuality = ui.FilterQuality.medium,
-            );
-            canvas.restore();
-          },
+          image: image,
         );
       },
     );
   }
+}
+
+class CircularImageLayout extends Layout {
+  final ui.Image? image;
+
+  const CircularImageLayout({
+    required super.size,
+    required this.image,
+    super.offset,
+    super.children,
+    super.data,
+    super.transform,
+    super.opacity,
+    super.isLayer = false,
+    super.theme,
+  });
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
+    if (image == null) return;
+
+    canvas.save();
+    // Circular clipping path
+    final clipPath = ui.Path()..addOval(offset & layout.size);
+    canvas.clipPath(clipPath);
+
+    final src = ui.Rect.fromLTWH(
+      0,
+      0,
+      image!.width.toDouble(),
+      image!.height.toDouble(),
+    );
+    final dst = offset & layout.size;
+
+    canvas.drawImageRect(
+      image!,
+      src,
+      dst,
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+    canvas.restore();
+  }
+
+  @override
+  CircularImageLayout copyWith({
+    ui.Size? size,
+    ui.Offset? offset,
+    List<Layout>? children,
+    LayoutData? data,
+    DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
+    bool? isLayer,
+    ThemeData? theme,
+  }) {
+    return CircularImageLayout(
+      size: size ?? this.size,
+      image: image,
+      offset: offset ?? this.offset,
+      children: children ?? this.children,
+      data: data ?? this.data,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is CircularImageLayout &&
+      image == other.image;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, image);
 }
 
 class PretextDropCapView extends StatelessWidget {
@@ -220,20 +280,88 @@ class PretextDragonFlowView extends StatelessWidget {
             width: bounds.width,
             height: bounds.height,
             child: Render(
-              draw: (canvas, offset, layout, theme) {
-                canvas.drawPath(
-                  path.shift(offset - bounds.topLeft),
-                  ui.Paint()
-                    ..color =
-                        theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
-                );
-              },
+              measure: (children) => DragonLayout(
+                size: bounds.size,
+                path: path,
+                bounds: bounds,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class DragonLayout extends Layout {
+  final ui.Path path;
+  final ui.Rect bounds;
+
+  const DragonLayout({
+    required super.size,
+    required this.path,
+    required this.bounds,
+    super.offset,
+    super.children,
+    super.data,
+    super.transform,
+    super.opacity,
+    super.isLayer = false,
+    super.theme,
+  });
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
+    canvas.drawPath(
+      path.shift(offset - bounds.topLeft),
+      ui.Paint()
+        ..color =
+            theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
+    );
+  }
+
+  @override
+  DragonLayout copyWith({
+    ui.Size? size,
+    ui.Offset? offset,
+    List<Layout>? children,
+    LayoutData? data,
+    DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
+    bool? isLayer,
+    ThemeData? theme,
+  }) {
+    return DragonLayout(
+      size: size ?? this.size,
+      path: path,
+      bounds: bounds,
+      offset: offset ?? this.offset,
+      children: children ?? this.children,
+      data: data ?? this.data,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is DragonLayout &&
+      path == other.path &&
+      bounds == other.bounds;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, path, bounds);
 }
 
 class PretextRichNoteView extends StatelessWidget {

@@ -56,30 +56,83 @@ class Image extends StatelessWidget {
 
         final size = constraints.constrain(ui.Size(w ?? 0, h ?? 0));
 
-        return Layout(
+        return ImageLayout(
           size: size,
-          draw: (canvas, offset, layout, theme) {
-            if (image == null) return;
-
-            final src = ui.Rect.fromLTWH(
-              0,
-              0,
-              image.width.toDouble(),
-              image.height.toDouble(),
-            );
-
-            // Simple fill for now, could expand to full BoxFit logic
-            final dst = offset & layout.size;
-
-            canvas.drawImageRect(
-              image,
-              src,
-              dst,
-              ui.Paint()..filterQuality = ui.FilterQuality.medium,
-            );
-          },
+          image: image,
         );
       },
     );
   }
+}
+
+class ImageLayout extends Layout {
+  final ui.Image? image;
+
+  const ImageLayout({
+    required super.size,
+    required this.image,
+    super.offset,
+    super.children,
+    super.data,
+    super.transform,
+    super.opacity,
+    super.isLayer = false,
+    super.theme,
+  });
+
+  @override
+  DrawCallback? get draw => _draw;
+
+  void _draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    if (image == null) return;
+
+    final src = ui.Rect.fromLTWH(
+      0,
+      0,
+      image!.width.toDouble(),
+      image!.height.toDouble(),
+    );
+
+    final dst = offset & layout.size;
+
+    canvas.drawImageRect(
+      image!,
+      src,
+      dst,
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+  }
+
+  @override
+  ImageLayout copyWith({
+    ui.Size? size,
+    ui.Offset? offset,
+    List<Layout>? children,
+    LayoutData? data,
+    DrawCallback? draw,
+    Matrix4? transform,
+    double? opacity,
+    bool? isLayer,
+    ThemeData? theme,
+  }) {
+    return ImageLayout(
+      size: size ?? this.size,
+      offset: offset ?? this.offset,
+      image: image,
+      children: children ?? this.children,
+      data: data ?? this.data,
+      transform: transform ?? this.transform,
+      opacity: opacity ?? this.opacity,
+      isLayer: isLayer ?? this.isLayer,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other && other is ImageLayout && image == other.image;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, image);
 }

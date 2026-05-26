@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'component.dart';
 import 'builtins.dart';
 import 'fiber.dart';
@@ -305,19 +306,53 @@ class Reconciler {
       }
 
       // 3. Process the Match
-      if (matchedFiber?.component.runtimeType == newComponent.runtimeType) {
+      if (matchedFiber != null &&
+          matchedFiber.component.runtimeType == newComponent.runtimeType) {
+        final fiber = matchedFiber;
         // Found a matching fiber! Update it.
-        if (matchedFiber!.component != newComponent) {
-          matchedFiber.component = newComponent;
-          _scheduleUpdate(matchedFiber);
+        if (fiber.component != newComponent) {
+          assert(() {
+            if (fiber.component.runtimeType == newComponent.runtimeType &&
+                !identical(fiber.component, newComponent) &&
+                newComponent.props == null) {
+              final name = newComponent.runtimeType.toString();
+              // Ignore internal framework primitives:
+              // - Gather, Capture, MapReducer: Spatial reduction boundaries
+              //   that wrap closures.
+              // - Resume: Continuation placeholder component managed by
+              //   the engine.
+              // - Yeet: Spatial emission leaf node.
+              // - ContextProvider: Framework provider which safely propagates
+              //   context value changes.
+              // - Render: Internal rendering/layout bridge widget that
+              //   wraps the measure closure.
+              if (name != 'Gather' &&
+                  name != 'Capture' &&
+                  name != 'MapReducer' &&
+                  name != 'Resume' &&
+                  name != 'Yeet' &&
+                  name != 'ContextProvider' &&
+                  name != 'Render') {
+                developer.log(
+                  'Performance Warning: $name is not const and does not '
+                  'override props. It will always re-render when its '
+                  'parent changes.',
+                  name: 'reactor.performance',
+                );
+              }
+            }
+            return true;
+          }());
+          fiber.component = newComponent;
+          _scheduleUpdate(fiber);
 
           // Also schedule update for the continuation fiber. We do this so that
           // if the closure of the Gather changes, it gets updated.
-          matchedFiber.next?.markAsDirty();
+          fiber.next?.markAsDirty();
         }
 
-        matchedFiber.index = i;
-        newChildren.add(matchedFiber);
+        fiber.index = i;
+        newChildren.add(fiber);
       } else {
         // 4. No match found: Dispose old fiber and mount a new one.
         matchedFiber?.dispose();

@@ -39,10 +39,8 @@ void main() {
     final richTextLayout = view.lastRenderedLayout;
     expect(richTextLayout, isNotNull);
 
-    // The data contains the paragraphs (internal class, but we can inspect it
-    // via dynamic)
-    dynamic data = richTextLayout!.data;
-    final List<(ui.Paragraph, ui.Offset)> paragraphs = data.paragraphs;
+    // The layout contains the paragraphs directly
+    final paragraphs = (richTextLayout as RichTextLayout).paragraphs;
 
     expect(paragraphs.length, greaterThan(1));
 
