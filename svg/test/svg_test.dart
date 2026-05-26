@@ -106,4 +106,198 @@ void main() {
       picture.dispose();
     });
   });
+
+  group('SvgPicture and VectorGraphic Reconciler Bailouts', () {
+    test('SvgPicture bails out of reconciliation when props are equal', () {
+      LoggingSvgPicture.renderCount = 0;
+      late void Function() triggerUpdate;
+      
+      const svg = '<svg width="100" height="100"></svg>';
+      
+      final parent = ParentTestWidget(
+        registerTrigger: (trigger) => triggerUpdate = trigger,
+        childBuilder: () => const LoggingSvgPicture(
+          svg,
+          width: 100,
+          height: 100,
+        ),
+      );
+
+      final reconciler = Reconciler(parent, (_) {});
+      reconciler.reconcile();
+      
+      // Initially renders once
+      expect(LoggingSvgPicture.renderCount, equals(1));
+
+      // Trigger update on parent, which builds an identical SvgPicture
+      triggerUpdate();
+      reconciler.reconcile();
+
+      // SvgPicture has props and is const/identical, so it should NOT render again
+      expect(LoggingSvgPicture.renderCount, equals(1));
+    });
+
+    test('SvgPicture re-renders when props change', () {
+      LoggingSvgPicture.renderCount = 0;
+      late void Function() triggerUpdate;
+      
+      const svg1 = '<svg width="100" height="100"></svg>';
+      const svg2 = '<svg width="200" height="200"></svg>';
+      
+      var currentSvg = svg1;
+      
+      final parent = ParentTestWidget(
+        registerTrigger: (trigger) => triggerUpdate = trigger,
+        childBuilder: () => LoggingSvgPicture(
+          currentSvg,
+          width: 100,
+          height: 100,
+        ),
+      );
+
+      final reconciler = Reconciler(parent, (_) {});
+      reconciler.reconcile();
+      
+      expect(LoggingSvgPicture.renderCount, equals(1));
+
+      // Change props and trigger parent update
+      currentSvg = svg2;
+      triggerUpdate();
+      reconciler.reconcile();
+
+      // Should render again since props changed
+      expect(LoggingSvgPicture.renderCount, equals(2));
+    });
+
+    test('VectorGraphic bails out of reconciliation when props are equal (stable bytes)', () {
+      LoggingVectorGraphic.renderCount = 0;
+      late void Function() triggerUpdate;
+      
+      final bytes = encodeSvg(
+        xml: '<svg width="100" height="100"></svg>',
+        debugName: 'test_bail',
+        enableMaskingOptimizer: false,
+        enableClippingOptimizer: false,
+        enableOverdrawOptimizer: false,
+      );
+      
+      final parent = ParentTestWidget(
+        registerTrigger: (trigger) => triggerUpdate = trigger,
+        childBuilder: () => LoggingVectorGraphic(
+          bytes: bytes,
+          width: 100,
+          height: 100,
+        ),
+      );
+
+      final reconciler = Reconciler(parent, (_) {});
+      reconciler.reconcile();
+      
+      expect(LoggingVectorGraphic.renderCount, equals(1));
+
+      // Trigger parent update with same bytes reference and other identical props
+      triggerUpdate();
+      reconciler.reconcile();
+
+      // Should bail out and NOT render again
+      expect(LoggingVectorGraphic.renderCount, equals(1));
+    });
+
+    test('VectorGraphic re-renders when other props change', () {
+      LoggingVectorGraphic.renderCount = 0;
+      late void Function() triggerUpdate;
+      
+      final bytes = encodeSvg(
+        xml: '<svg width="100" height="100"></svg>',
+        debugName: 'test_rerender',
+        enableMaskingOptimizer: false,
+        enableClippingOptimizer: false,
+        enableOverdrawOptimizer: false,
+      );
+      var width = 100.0;
+      
+      final parent = ParentTestWidget(
+        registerTrigger: (trigger) => triggerUpdate = trigger,
+        childBuilder: () => LoggingVectorGraphic(
+          bytes: bytes,
+          width: width,
+          height: 100,
+        ),
+      );
+
+      final reconciler = Reconciler(parent, (_) {});
+      reconciler.reconcile();
+      
+      expect(LoggingVectorGraphic.renderCount, equals(1));
+
+      // Change width property and trigger update
+      width = 200.0;
+      triggerUpdate();
+      reconciler.reconcile();
+
+      // Should render again since width changed
+      expect(LoggingVectorGraphic.renderCount, equals(2));
+    });
+  });
+}
+
+typedef TriggerCallback = void Function(void Function());
+
+class ParentTestWidget extends Component {
+  final TriggerCallback registerTrigger;
+  final Component Function() childBuilder;
+
+  const ParentTestWidget({
+    required this.registerTrigger,
+    required this.childBuilder,
+  });
+
+  @override
+  Iterable<Component>? render() {
+    final (count, setCount) = useState(0);
+    registerTrigger(() => setCount(count + 1));
+    return [childBuilder()];
+  }
+}
+
+class LoggingSvgPicture extends SvgPicture {
+  static int renderCount = 0;
+
+  const LoggingSvgPicture(
+    super.source, {
+    super.key,
+    super.width,
+    super.height,
+    super.fit,
+    super.alignment,
+    super.color,
+    super.colorBlendMode,
+  });
+
+  @override
+  Iterable<Component>? render() {
+    renderCount++;
+    return super.render();
+  }
+}
+
+class LoggingVectorGraphic extends VectorGraphic {
+  static int renderCount = 0;
+
+  const LoggingVectorGraphic({
+    super.key,
+    required super.bytes,
+    super.width,
+    super.height,
+    super.fit,
+    super.alignment,
+    super.color,
+    super.colorBlendMode,
+  });
+
+  @override
+  Iterable<Component>? render() {
+    renderCount++;
+    return super.render();
+  }
 }

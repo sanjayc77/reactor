@@ -208,6 +208,9 @@ class SvgContourViewer extends Component {
   });
 
   @override
+  get props => (svgString, size);
+
+  @override
   Iterable<Component>? render() {
     final path = useMemo(() {
       // 1. Compile SVG to bytes.

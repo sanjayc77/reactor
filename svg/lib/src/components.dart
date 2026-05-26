@@ -34,6 +34,9 @@ class VectorGraphic extends Component {
   });
 
   @override
+  get props => (bytes, width, height, fit, alignment, color, colorBlendMode);
+
+  @override
   Iterable<Component>? render() {
     final pictureInfo = useMemo(() {
       if (bytes.isEmpty) return null;
@@ -98,6 +101,9 @@ class SvgPicture extends Component {
   });
 
   @override
+  get props => (source, width, height, fit, alignment, color, colorBlendMode);
+
+  @override
   Iterable<Component>? render() {
     final isRawSvg = source.trim().startsWith('<svg');
 
@@ -153,6 +159,9 @@ class _SvgAssetPicture extends Component {
     this.color,
     required this.colorBlendMode,
   });
+
+  @override
+  get props => (source, width, height, fit, alignment, color, colorBlendMode);
 
   @override
   Iterable<Component>? render() {
