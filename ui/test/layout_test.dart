@@ -51,7 +51,6 @@ void main() {
     expect(result, isNotNull);
     expect(result!.size.width, 70);
     expect(result!.size.height, 70);
-    expect(result!.draw, isNull);
     expect(result!.children, isNotNull);
     expect(result!.children!.length, 1);
   });
@@ -82,7 +81,6 @@ void main() {
     expect(result, isNotNull);
     expect(result!.size.width, 100);
     expect(result!.size.height, 100);
-    expect(result!.draw, isNotNull);
 
     final childResult = result!.children!.first;
     expect(childResult, isNotNull);
@@ -119,7 +117,6 @@ void main() {
     expect(result, isNotNull);
     expect(result!.size.width, 200);
     expect(result!.size.height, 50);
-    expect(result!.draw, isNull);
 
     final children = result!.children!;
     expect(children.length, 2);

@@ -19,34 +19,22 @@ class CircularImage extends StatelessWidget {
 
     return Render(
       measure: (children) {
-        return CircularImageLayout(
+        return Layout(
           size: ui.Size(size, size),
-          image: image,
+          painter: CircularImagePainter(image),
         );
       },
     );
   }
 }
 
-class CircularImageLayout extends Layout {
+class CircularImagePainter extends Painter {
   final ui.Image? image;
 
-  const CircularImageLayout({
-    required super.size,
-    required this.image,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const CircularImagePainter(this.image);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
     ui.Canvas canvas,
     ui.Offset offset,
     Layout layout,
@@ -65,6 +53,7 @@ class CircularImageLayout extends Layout {
       image!.width.toDouble(),
       image!.height.toDouble(),
     );
+
     final dst = offset & layout.size;
 
     canvas.drawImageRect(
@@ -77,38 +66,12 @@ class CircularImageLayout extends Layout {
   }
 
   @override
-  CircularImageLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return CircularImageLayout(
-      size: size ?? this.size,
-      image: image,
-      offset: offset ?? this.offset,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other &&
-      other is CircularImageLayout &&
-      image == other.image;
+      identical(this, other) ||
+      (other is CircularImagePainter && image == other.image);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, image);
+  int get hashCode => image.hashCode;
 }
 
 class PretextDropCapView extends StatelessWidget {
@@ -280,10 +243,9 @@ class PretextDragonFlowView extends StatelessWidget {
             width: bounds.width,
             height: bounds.height,
             child: Render(
-              measure: (children) => DragonLayout(
+              measure: (children) => Layout(
                 size: bounds.size,
-                path: path,
-                bounds: bounds,
+                painter: DragonPainter(path, bounds),
               ),
             ),
           ),
@@ -293,27 +255,14 @@ class PretextDragonFlowView extends StatelessWidget {
   }
 }
 
-class DragonLayout extends Layout {
+class DragonPainter extends Painter {
   final ui.Path path;
   final ui.Rect bounds;
 
-  const DragonLayout({
-    required super.size,
-    required this.path,
-    required this.bounds,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const DragonPainter(this.path, this.bounds);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
     ui.Canvas canvas,
     ui.Offset offset,
     Layout layout,
@@ -328,40 +277,12 @@ class DragonLayout extends Layout {
   }
 
   @override
-  DragonLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return DragonLayout(
-      size: size ?? this.size,
-      path: path,
-      bounds: bounds,
-      offset: offset ?? this.offset,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other &&
-      other is DragonLayout &&
-      path == other.path &&
-      bounds == other.bounds;
+      identical(this, other) ||
+      (other is DragonPainter && path == other.path && bounds == other.bounds);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, path, bounds);
+  int get hashCode => Object.hash(path, bounds);
 }
 
 class PretextRichNoteView extends StatelessWidget {

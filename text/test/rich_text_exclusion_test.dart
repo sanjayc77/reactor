@@ -40,7 +40,7 @@ void main() {
     expect(richTextLayout, isNotNull);
 
     // The layout contains the paragraphs directly
-    final paragraphs = (richTextLayout as RichTextLayout).paragraphs;
+    final paragraphs = (richTextLayout!.painter as RichTextPainter).paragraphs;
 
     expect(paragraphs.length, greaterThan(1));
 

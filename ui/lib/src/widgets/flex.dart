@@ -59,8 +59,13 @@ class Flex extends StatelessWidget {
   });
 
   @override
-  get props =>
-      (direction, children, mainAxisAlignment, crossAxisAlignment, gap);
+  get props => (
+        direction,
+        Fragment(children),
+        mainAxisAlignment,
+        crossAxisAlignment,
+        gap,
+      );
 
   @override
   Map<String, dynamic> toDebugJSON() => {

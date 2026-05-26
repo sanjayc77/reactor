@@ -118,7 +118,7 @@ class LayoutSystem extends Component {
     // Use the theme captured by the layout node (from its original component's
     // context), or fall back to the theme propagated from the parent.
     final effectiveTheme = layout.theme ?? theme;
-    layout.draw?.call(canvas, currentOffset, layout, effectiveTheme);
+    layout.draw(canvas, currentOffset, layout, effectiveTheme);
 
     // 2. Draw children recursively
     if (layout.children != null) {

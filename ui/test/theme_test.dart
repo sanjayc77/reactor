@@ -137,7 +137,10 @@ void main() {
       child: Gather<Layout>(
         children: [
           Render(
-            measure: (_) => const TestThemeLayout(size: ui.Size(100, 100)),
+            measure: (_) => const Layout(
+              size: ui.Size(100, 100),
+              painter: TestThemePainter(),
+            ),
           ),
         ],
         then: (results) {
@@ -153,14 +156,18 @@ void main() {
   });
 }
 
-class TestThemeLayout extends Layout {
-  const TestThemeLayout({required super.size});
+class TestThemePainter extends Painter {
+  const TestThemePainter();
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {}
+
+  @override
+  bool operator ==(Object other) => other is TestThemePainter;
+
+  @override
+  int get hashCode => Object.hash(TestThemePainter, null);
 }
 
 /// A helper component to use hooks in a test

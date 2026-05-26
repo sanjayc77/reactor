@@ -94,10 +94,10 @@ class RichText extends StatelessWidget {
           (prev, res) => math.max(prev, res.offset.dy + res.size.height),
         );
 
-        final layout = RichTextLayout(
+        final layout = Layout(
           size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
           children: positionedChildren,
-          paragraphs: paragraphs,
+          painter: RichTextPainter(paragraphs),
         );
 
         // Update cache
@@ -262,25 +262,13 @@ class RichText extends StatelessWidget {
   }
 }
 
-class RichTextLayout extends Layout {
+class RichTextPainter extends Painter {
   final List<(ui.Paragraph, ui.Offset)> paragraphs;
 
-  const RichTextLayout({
-    required super.size,
-    required super.children,
-    required this.paragraphs,
-    super.offset,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const RichTextPainter(this.paragraphs);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     for (final (p, lineOffset) in paragraphs) {
       canvas.drawParagraph(p, offset + lineOffset);
@@ -288,38 +276,13 @@ class RichTextLayout extends Layout {
   }
 
   @override
-  RichTextLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return RichTextLayout(
-      size: size ?? this.size,
-      children: children ?? this.children,
-      paragraphs: paragraphs,
-      offset: offset ?? this.offset,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other &&
-      other is RichTextLayout &&
-      Object.hashAll(paragraphs) == Object.hashAll(other.paragraphs);
+      identical(this, other) ||
+      (other is RichTextPainter &&
+       Object.hashAll(paragraphs) == Object.hashAll(other.paragraphs));
 
   @override
-  int get hashCode => Object.hash(super.hashCode, Object.hashAll(paragraphs));
+  int get hashCode => Object.hashAll(paragraphs);
 }
 
 class _RichTextCache {

@@ -6,6 +6,28 @@ int paintCount = 0;
 late void Function(ui.Size) updateSize;
 late void Function(bool) toggleBake;
 
+class PaintLoggerPainter extends Painter {
+  final ui.VoidCallback onDraw;
+
+  const PaintLoggerPainter({
+    required this.onDraw,
+  });
+
+  @override
+  void draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    onDraw();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaintLoggerPainter && onDraw == other.onDraw);
+
+  @override
+  int get hashCode => onDraw.hashCode;
+}
+
 class PaintLoggerBox extends StatelessWidget {
   final ui.Size size;
   const PaintLoggerBox(this.size, {super.key});
@@ -22,9 +44,11 @@ class PaintLoggerBox extends StatelessWidget {
       constraints: BoxConstraints.tight(finalSize),
       measure: (children) => Layout(
         size: finalSize,
-        draw: (canvas, offset, layout, theme) {
-          paintCount++;
-        },
+        painter: PaintLoggerPainter(
+          onDraw: () {
+            paintCount++;
+          },
+        ),
       ),
     );
   }
@@ -192,9 +216,11 @@ class NonMemoizedBox extends Component {
         constraints: BoxConstraints.tight(size),
         measure: (children) => Layout(
           size: size,
-          draw: (canvas, offset, layout, theme) {
-            paintCount++;
-          },
+          painter: PaintLoggerPainter(
+            onDraw: () {
+              paintCount++;
+            },
+          ),
         ),
       )
     ];

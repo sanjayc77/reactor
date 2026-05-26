@@ -56,34 +56,22 @@ class Image extends StatelessWidget {
 
         final size = constraints.constrain(ui.Size(w ?? 0, h ?? 0));
 
-        return ImageLayout(
+        return Layout(
           size: size,
-          image: image,
+          painter: ImagePainter(image),
         );
       },
     );
   }
 }
 
-class ImageLayout extends Layout {
+class ImagePainter extends Painter {
   final ui.Image? image;
 
-  const ImageLayout({
-    required super.size,
-    required this.image,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const ImagePainter(this.image);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     if (image == null) return;
 
@@ -105,34 +93,9 @@ class ImageLayout extends Layout {
   }
 
   @override
-  ImageLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return ImageLayout(
-      size: size ?? this.size,
-      offset: offset ?? this.offset,
-      image: image,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other && other is ImageLayout && image == other.image;
+      identical(this, other) || (other is ImagePainter && image == other.image);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, image);
+  int get hashCode => image.hashCode;
 }

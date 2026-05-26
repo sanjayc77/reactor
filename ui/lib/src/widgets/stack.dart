@@ -68,7 +68,7 @@ class Stack extends StatelessWidget {
   });
 
   @override
-  get props => (children, alignment);
+  get props => (Fragment(children), alignment);
 
   @override
   Map<String, dynamic> toDebugJSON() => {

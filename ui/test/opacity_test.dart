@@ -121,11 +121,13 @@ void main() {
           Opacity(
             opacity: 0.0,
             child: Render(
-              measure: (children) => TestOpacityLayout(
+              measure: (children) => Layout(
                 size: const Size(10, 10),
-                onDraw: () {
-                  drawCalled = true;
-                },
+                painter: TestOpacityPainter(
+                  onDraw: () {
+                    drawCalled = true;
+                  },
+                ),
               ),
             ),
           ),
@@ -183,15 +185,21 @@ void main() {
   });
 }
 
-class TestOpacityLayout extends Layout {
+class TestOpacityPainter extends Painter {
   final void Function() onDraw;
 
-  const TestOpacityLayout({required super.size, required this.onDraw});
+  const TestOpacityPainter({required this.onDraw});
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
+  void draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
     onDraw();
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TestOpacityPainter && onDraw == other.onDraw);
+
+  @override
+  int get hashCode => onDraw.hashCode;
 }

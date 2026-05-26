@@ -52,9 +52,9 @@ class Bake extends StatelessWidget {
             lastLayoutRef.value != null &&
             (identical(childLayout, lastLayoutRef.value) ||
                 childLayout == lastLayoutRef.value)) {
-          return BakeLayout(
+          return Layout(
             size: childLayout.size,
-            picture: pictureRef.value,
+            painter: BakePainter(pictureRef.value),
             children: null, // Bypasses paint tree recursion!
           );
         }
@@ -77,9 +77,9 @@ class Bake extends StatelessWidget {
         pictureRef.value = newPicture;
         lastLayoutRef.value = childLayout;
 
-        return BakeLayout(
+        return Layout(
           size: childLayout.size,
-          picture: newPicture,
+          painter: BakePainter(newPicture),
           children: null, // Bypasses paint tree recursion!
         );
       },
@@ -87,25 +87,13 @@ class Bake extends StatelessWidget {
   }
 }
 
-class BakeLayout extends Layout {
+class BakePainter extends Painter {
   final ui.Picture? picture;
 
-  const BakeLayout({
-    required super.size,
-    required this.picture,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const BakePainter(this.picture);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     if (picture != null) {
       canvas.save();
@@ -116,34 +104,10 @@ class BakeLayout extends Layout {
   }
 
   @override
-  BakeLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return BakeLayout(
-      size: size ?? this.size,
-      offset: offset ?? this.offset,
-      picture: picture,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other && other is BakeLayout && picture == other.picture;
+      identical(this, other) ||
+      (other is BakePainter && picture == other.picture);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, picture);
+  int get hashCode => picture.hashCode;
 }

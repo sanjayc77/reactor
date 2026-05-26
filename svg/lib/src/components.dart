@@ -60,13 +60,15 @@ class VectorGraphic extends Component {
       measure: (children) {
         final double w = width ?? pictureInfo.size.width;
         final double h = height ?? pictureInfo.size.height;
-        return VectorGraphicLayout(
+        return Layout(
           size: ui.Size(w, h),
-          info: pictureInfo,
-          fit: fit,
-          alignment: alignment,
-          color: color,
-          blendMode: colorBlendMode,
+          painter: VectorGraphicPainter(
+            info: pictureInfo,
+            fit: fit,
+            alignment: alignment,
+            color: color,
+            blendMode: colorBlendMode,
+          ),
         );
       },
     );
@@ -268,33 +270,23 @@ void _paintGraphic(
   canvas.restore();
 }
 
-class VectorGraphicLayout extends Layout {
+class VectorGraphicPainter extends Painter {
   final _PictureInfo info;
   final BoxFit fit;
   final Alignment alignment;
   final ui.Color? color;
   final ui.BlendMode blendMode;
 
-  const VectorGraphicLayout({
-    required super.size,
+  const VectorGraphicPainter({
     required this.info,
     required this.fit,
     required this.alignment,
     required this.color,
     required this.blendMode,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
   });
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     _paintGraphic(
       canvas,
@@ -309,47 +301,17 @@ class VectorGraphicLayout extends Layout {
   }
 
   @override
-  VectorGraphicLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return VectorGraphicLayout(
-      size: size ?? this.size,
-      info: info,
-      fit: fit,
-      alignment: alignment,
-      color: color,
-      blendMode: blendMode,
-      offset: offset ?? this.offset,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other &&
-      other is VectorGraphicLayout &&
-      info == other.info &&
-      fit == other.fit &&
-      alignment == other.alignment &&
-      color == other.color &&
-      blendMode == other.blendMode;
+      identical(this, other) ||
+      (other is VectorGraphicPainter &&
+          info == other.info &&
+          fit == other.fit &&
+          alignment == other.alignment &&
+          color == other.color &&
+          blendMode == other.blendMode);
 
   @override
   int get hashCode => Object.hash(
-        super.hashCode,
         info,
         fit,
         alignment,

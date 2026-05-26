@@ -45,66 +45,30 @@ class Text extends StatelessWidget {
     }, [text, style, defaultStyle, theme, constraints.maxWidth]);
 
     return Render(
-      measure: (children) => TextLayout(
+      measure: (children) => Layout(
         size: ui.Size(paragraph.longestLine, paragraph.height),
-        paragraph: paragraph,
+        painter: TextPainter(paragraph),
       ),
     );
   }
 }
 
-class TextLayout extends Layout {
+class TextPainter extends Painter {
   final ui.Paragraph paragraph;
 
-  const TextLayout({
-    required super.size,
-    required this.paragraph,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const TextPainter(this.paragraph);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     canvas.drawParagraph(paragraph, offset);
   }
 
   @override
-  TextLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return TextLayout(
-      size: size ?? this.size,
-      offset: offset ?? this.offset,
-      paragraph: paragraph,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other && other is TextLayout && paragraph == other.paragraph;
+      identical(this, other) ||
+      (other is TextPainter && paragraph == other.paragraph);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, paragraph);
+  int get hashCode => paragraph.hashCode;
 }

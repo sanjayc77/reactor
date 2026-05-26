@@ -224,33 +224,21 @@ class SvgContourViewer extends Component {
 
     return Render(
       constraints: BoxConstraints.tight(ui.Size(size, size)),
-      measure: (_) => ContourLayout(
+      measure: (_) => Layout(
         size: ui.Size(size, size),
-        path: path,
+        painter: ContourPainter(path),
       ),
     );
   }
 }
 
-class ContourLayout extends Layout {
+class ContourPainter extends Painter {
   final ui.Path path;
 
-  const ContourLayout({
-    required super.size,
-    required this.path,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const ContourPainter(this.path);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
     ui.Canvas canvas,
     ui.Offset offset,
     Layout layout,
@@ -269,34 +257,9 @@ class ContourLayout extends Layout {
   }
 
   @override
-  ContourLayout copyWith({
-    ui.Size? size,
-    ui.Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return ContourLayout(
-      size: size ?? this.size,
-      path: path,
-      offset: offset ?? this.offset,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other && other is ContourLayout && path == other.path;
+      identical(this, other) || (other is ContourPainter && path == other.path);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, path);
+  int get hashCode => path.hashCode;
 }

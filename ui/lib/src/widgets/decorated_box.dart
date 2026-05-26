@@ -26,9 +26,9 @@ class DecoratedBox extends StatelessWidget {
         final size = constraints.constrain(
           children.isNotEmpty ? children.first.size : Size.zero,
         );
-        return DecoratedLayout(
+        return Layout(
           size: size,
-          decoration: decoration,
+          painter: DecoratedPainter(decoration),
           children: children.isNotEmpty
               ? [children.first.copyWith(offset: Offset.zero)]
               : null,
@@ -38,25 +38,13 @@ class DecoratedBox extends StatelessWidget {
   }
 }
 
-class DecoratedLayout extends Layout {
+class DecoratedPainter extends Painter {
   final BoxDecoration decoration;
 
-  const DecoratedLayout({
-    required super.size,
-    required this.decoration,
-    super.offset,
-    super.children,
-    super.data,
-    super.transform,
-    super.opacity,
-    super.isLayer = false,
-    super.theme,
-  });
+  const DecoratedPainter(this.decoration);
 
   @override
-  DrawCallback? get draw => _draw;
-
-  void _draw(
+  void draw(
       Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
     final rect = offset & layout.size;
     if (!rect.isFinite) return;
@@ -136,36 +124,10 @@ class DecoratedLayout extends Layout {
   }
 
   @override
-  DecoratedLayout copyWith({
-    Size? size,
-    Offset? offset,
-    List<Layout>? children,
-    LayoutData? data,
-    DrawCallback? draw,
-    Matrix4? transform,
-    double? opacity,
-    bool? isLayer,
-    ThemeData? theme,
-  }) {
-    return DecoratedLayout(
-      size: size ?? this.size,
-      offset: offset ?? this.offset,
-      decoration: decoration,
-      children: children ?? this.children,
-      data: data ?? this.data,
-      transform: transform ?? this.transform,
-      opacity: opacity ?? this.opacity,
-      isLayer: isLayer ?? this.isLayer,
-      theme: theme ?? this.theme,
-    );
-  }
-
-  @override
   bool operator ==(Object other) =>
-      super == other &&
-      other is DecoratedLayout &&
-      decoration == other.decoration;
+      identical(this, other) ||
+      (other is DecoratedPainter && decoration == other.decoration);
 
   @override
-  int get hashCode => Object.hash(super.hashCode, decoration);
+  int get hashCode => decoration.hashCode;
 }

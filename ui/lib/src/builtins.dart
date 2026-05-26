@@ -482,7 +482,7 @@ typedef DrawCallback = void Function(
 
 typedef LayoutCallback = Layout Function(List<Layout> children);
 
-bool _listEquals<T>(List<T>? a, List<T>? b) {
+bool listEquals<T>(List<T>? a, List<T>? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null) return false;
   if (a.length != b.length) return false;
@@ -492,45 +492,54 @@ bool _listEquals<T>(List<T>? a, List<T>? b) {
   return true;
 }
 
+abstract class Painter {
+  const Painter();
+  void draw(ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme);
+}
+
 /// The result of a layout pass.
 class Layout {
   final ui.Size size;
   final ui.Offset offset;
   final List<Layout>? children;
   final LayoutData? data;
-  final DrawCallback? draw;
 
   final Matrix4? transform;
   final double? opacity;
   final bool isLayer;
   final ThemeData? theme;
+  final Painter? painter;
 
   const Layout({
     required this.size,
     this.offset = const ui.Offset(0, 0),
     this.children,
     this.data,
-    this.draw,
     this.transform,
     this.opacity,
     this.isLayer = false,
     this.theme,
+    this.painter,
   });
+
+  void draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    painter?.draw(canvas, offset, layout, theme);
+  }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! Layout) return false;
-    if (other.runtimeType != runtimeType) return false;
     return size == other.size &&
         offset == other.offset &&
-        _listEquals(children, other.children) &&
+        listEquals(children, other.children) &&
         data == other.data &&
-        (runtimeType == Layout ? draw == other.draw : true) &&
         transform == other.transform &&
         opacity == other.opacity &&
         isLayer == other.isLayer &&
-        theme == other.theme;
+        theme == other.theme &&
+        painter == other.painter;
   }
 
   @override
@@ -539,11 +548,11 @@ class Layout {
         offset,
         Object.hashAll(children ?? const []),
         data,
-        runtimeType == Layout ? draw : null,
         transform,
         opacity,
         isLayer,
         theme,
+        painter,
       );
 
   @override
@@ -555,7 +564,6 @@ class Layout {
     ui.Offset? offset,
     List<Layout>? children,
     LayoutData? data,
-    DrawCallback? draw,
     Matrix4? transform,
     double? opacity,
     bool? isLayer,
@@ -566,11 +574,11 @@ class Layout {
       offset: offset ?? this.offset,
       children: children ?? this.children,
       data: data ?? this.data,
-      draw: draw ?? this.draw,
       transform: transform ?? this.transform,
       opacity: opacity ?? this.opacity,
       isLayer: isLayer ?? this.isLayer,
       theme: theme ?? this.theme,
+      painter: painter,
     );
   }
 }
