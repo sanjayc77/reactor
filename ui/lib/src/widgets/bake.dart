@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import '../system/layout_system.dart';
+import '../services/view.dart';
 
 /// A component that caches the pre-recorded drawing operations of its child
 /// subtree into a stable [ui.Picture].
@@ -69,7 +69,7 @@ class Bake extends StatelessWidget {
         final canvas = ui.Canvas(recorder);
 
         // Record the child's drawing commands
-        LayoutSystem.paintNode(canvas, ui.Offset.zero, childLayout, theme);
+        View.paintNode(canvas, ui.Offset.zero, childLayout, theme);
 
         final newPicture = recorder.endRecording();
 

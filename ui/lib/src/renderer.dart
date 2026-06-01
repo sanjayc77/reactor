@@ -1,8 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'system/layout_system.dart';
-import 'system/host_system.dart';
 import 'services/view.dart';
 import 'services/host.dart';
 import 'services/developer.dart';
@@ -24,31 +22,14 @@ Renderer render(Component app, [ui.FlutterView? view, bool debug = true]) {
     throw StateError('No view available to render into.');
   }
 
-  return renderComponent(app, targetView, host, debug: debug);
-}
-
-/// Renders a [Component] tree into the specified [view] on the given [host].
-///
-/// Internal entry point for custom view and host injection (especially in
-/// tests).
-@internal
-Renderer renderComponent(Component app, View view, Host host,
-    {bool debug = true}) {
-  final renderer = Renderer(
-    app,
-    view: view,
-    host: host,
-    onNeedUpdate: () => host.requestUpdate(),
-    onDispose: () => host.unregister(view.viewId),
-    debug: debug,
-  );
-
-  host.register(renderer);
-  return renderer;
+  targetView.mount(app, debug: debug, host: host);
+  return targetView.renderer;
 }
 
 class Renderer {
   final View view;
+  final Component app;
+  final Host host;
   final ui.VoidCallback? _onNeedUpdate;
   final ui.VoidCallback? _onDispose;
 
@@ -57,9 +38,9 @@ class Renderer {
 
   @internal
   Renderer(
-    Component app, {
+    this.app, {
     required this.view,
-    required Host host,
+    required this.host,
     ui.VoidCallback? onNeedUpdate,
     ui.VoidCallback? onDispose,
     bool debug = true,
@@ -69,13 +50,7 @@ class Renderer {
     // 1. HostSystem provides host interface (MockHost or PlatformHost).
     // 2. LayoutSystem provides constraint reductions and painting context.
     _reconciler = Reconciler(
-      HostSystem(
-        host: host,
-        child: LayoutSystem(
-          view: view,
-          child: app,
-        ),
-      ),
+      view.createRoot(app, host),
       (_) => _onNeedUpdate?.call(),
       debug: debug,
       debugName: 'View ${view.viewId}',

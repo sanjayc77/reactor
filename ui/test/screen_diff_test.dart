@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:image/image.dart' as img;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/services/asset_loader.dart';
-import 'package:reactor_ui/src/renderer.dart';
 
 import 'package:gallery/gallery.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,7 +142,8 @@ Future<Uint8List> _renderScenario(Component scenario) async {
   mockHost.assetLoader = loader;
   mockHost.imageCache = imageCache;
 
-  final renderer = renderComponent(scenario, view, mockHost);
+  view.mount(scenario, host: mockHost);
+  final renderer = view.renderer;
   renderer.reconcile();
 
   // Wait for all image loads and decodes to complete.

@@ -28,3 +28,7 @@ export 'src/services/font_manager.dart';
 export 'src/renderer.dart' show Renderer, render;
 export 'src/services/asset_loader.dart' show useAsset;
 export 'package:vector_math/vector_math_64.dart' show Matrix4;
+export 'src/gestures/pointer_events.dart';
+export 'src/widgets/gesture_detector.dart';
+export 'src/gestures/gesture_hooks.dart';
+

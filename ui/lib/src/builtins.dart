@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:reactor_core/reactor_core.dart';
-import 'package:vector_math/vector_math_64.dart' show Matrix4;
+import 'package:vector_math/vector_math_64.dart' show Matrix4, Vector3;
 
 enum Axis { horizontal, vertical }
 
@@ -497,6 +497,12 @@ abstract class Painter {
   void draw(ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme);
 }
 
+class HitEntry {
+  final Layout layout;
+  final ui.Offset localPosition;
+  const HitEntry(this.layout, this.localPosition);
+}
+
 /// The result of a layout pass.
 class Layout {
   final ui.Size size;
@@ -509,6 +515,7 @@ class Layout {
   final bool isLayer;
   final ThemeData? theme;
   final Painter? painter;
+  final IFiber? fiber;
 
   const Layout({
     required this.size,
@@ -520,11 +527,52 @@ class Layout {
     this.isLayer = false,
     this.theme,
     this.painter,
+    this.fiber,
   });
 
   void draw(
       ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     painter?.draw(canvas, offset, layout, theme);
+  }
+
+  bool hitTest(ui.Offset point, List<HitEntry> path) {
+    if (opacity != null && opacity! <= 0.0) return false;
+
+    // 1. Apply transform if present
+    ui.Offset localPoint = point;
+    if (transform != null) {
+      final Matrix4 inverse = Matrix4.identity();
+      final double det = inverse.copyInverse(transform!);
+      if (det != 0.0) {
+        final Vector3 local3 =
+            inverse.transform3(Vector3(point.dx, point.dy, 0.0));
+        localPoint = ui.Offset(local3.x, local3.y);
+      } else {
+        return false;
+      }
+    }
+
+    // 2. Translate by offset
+    localPoint = localPoint - offset;
+
+    // 3. Check bounds
+    final ui.Rect bounds = ui.Offset.zero & size;
+    if (!bounds.contains(localPoint)) {
+      return false;
+    }
+
+    // 4. Hit-test children in reverse paint order (last painted child on top)
+    if (children != null) {
+      for (final child in children!.reversed) {
+        if (child.hitTest(localPoint, path)) {
+          break;
+        }
+      }
+    }
+
+    // 5. Add current node to path
+    path.add(HitEntry(this, localPoint));
+    return true;
   }
 
   @override
@@ -539,7 +587,8 @@ class Layout {
         opacity == other.opacity &&
         isLayer == other.isLayer &&
         theme == other.theme &&
-        painter == other.painter;
+        painter == other.painter &&
+        fiber == other.fiber;
   }
 
   @override
@@ -553,6 +602,7 @@ class Layout {
         isLayer,
         theme,
         painter,
+        fiber,
       );
 
   @override
@@ -568,6 +618,7 @@ class Layout {
     double? opacity,
     bool? isLayer,
     ThemeData? theme,
+    IFiber? fiber,
   }) {
     return Layout(
       size: size ?? this.size,
@@ -579,6 +630,7 @@ class Layout {
       isLayer: isLayer ?? this.isLayer,
       theme: theme ?? this.theme,
       painter: painter,
+      fiber: fiber ?? this.fiber,
     );
   }
 }

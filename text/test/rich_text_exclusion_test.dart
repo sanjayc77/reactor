@@ -2,7 +2,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/renderer.dart';
 import 'package:reactor_text/reactor_text.dart';
 
 void main() {
@@ -33,7 +32,8 @@ void main() {
       ],
     );
 
-    final renderer = renderComponent(app, view, mockHost);
+    view.mount(app, host: mockHost);
+    final renderer = view.renderer;
     renderer.reconcile();
 
     final richTextLayout = view.lastRenderedLayout;

@@ -3,7 +3,6 @@ import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/services/host.dart';
 import 'package:reactor_ui/src/system/host_system.dart';
-import 'package:reactor_ui/src/renderer.dart';
 
 void main() {
   group('Host tests', () {
@@ -65,7 +64,9 @@ void main() {
         resolvedHost = host;
       });
 
-      final renderer = renderComponent(app, mockHost.implicitView!, mockHost);
+      final view = mockHost.implicitView!;
+      view.mount(app, host: mockHost);
+      final renderer = view.renderer;
       renderer.reconcile();
 
       expect(resolvedHost, same(mockHost));

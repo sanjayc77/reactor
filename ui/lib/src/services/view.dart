@@ -1,5 +1,9 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
+import 'host.dart';
+import '../system/host_system.dart';
+import '../system/layout_system.dart';
+import '../system/event_system.dart';
 
 /// A wrapper around [ui.FlutterView] that provides testability and manages
 /// layout metrics.
@@ -9,6 +13,18 @@ class View {
   ui.Size _physicalSize;
   double _devicePixelRatio;
   final Set<void Function()> _listeners = {};
+
+  /// The callback that dispatches pointer data to the [EventSystem].
+  void Function(ui.PointerData)? pointerDispatcher;
+
+  Renderer? _renderer;
+  Renderer get renderer {
+    final r = _renderer;
+    if (r == null) {
+      throw StateError('View is not mounted.');
+    }
+    return r;
+  }
 
   View({
     required this.viewId,
@@ -45,12 +61,123 @@ class View {
     }
   }
 
-  void render(ui.Picture picture, Layout layout) {
+  void mount(Component app, {bool debug = true, required Host host}) {
+    if (_renderer != null) {
+      throw StateError('View is already mounted.');
+    }
+    final renderer = Renderer(
+      app,
+      view: this,
+      host: host,
+      onNeedUpdate: () => host.requestUpdate(),
+      onDispose: () => host.unregister(viewId),
+      debug: debug,
+    );
+    host.register(renderer);
+    _renderer = renderer;
+  }
+
+  void unmount() {
+    _renderer?.dispose();
+    _renderer = null;
+  }
+
+  Component createRoot(Component app, Host host) {
+    return HostSystem(
+      host: host,
+      child: EventSystem(
+        view: this,
+        child: LayoutSystem(
+          view: this,
+          child: app,
+        ),
+      ),
+    );
+  }
+
+  void dispatchPointerData(ui.PointerData data) {
+    pointerDispatcher?.call(data);
+  }
+
+
+  Layout? _layout;
+  Layout? get layout => _layout;
+
+  void updateLayout(Layout layout, ThemeData theme) {
+    if (_layout != null && (identical(layout, _layout) || layout == _layout)) {
+      // Bypasses painting completely when layouts are identical or equal.
+      return;
+    }
+
+    _layout = layout;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+
+    // Scale logical pixels to physical pixels
+    final ratio = devicePixelRatio;
+    canvas.scale(ratio, ratio);
+
+    /// Recursively paint the layout tree.
+    paintNode(canvas, ui.Offset.zero, layout, theme);
+
+    final picture = recorder.endRecording();
+    renderPicture(picture);
+  }
+
+  void renderPicture(ui.Picture picture) {
     if (_flutterView != null) {
       final sceneBuilder = ui.SceneBuilder()
         ..addPicture(ui.Offset.zero, picture);
       final scene = sceneBuilder.build();
       _flutterView!.render(scene);
+    }
+  }
+
+  static void paintNode(ui.Canvas canvas, ui.Offset accumulatedOffset,
+      Layout layout, ThemeData theme) {
+    final currentOffset = accumulatedOffset + layout.offset;
+
+    final opacity = layout.opacity;
+    if (opacity != null && opacity <= 0.0) return;
+
+    final hasTransform = layout.transform != null;
+    final useLayer = layout.isLayer;
+
+    if (hasTransform) {
+      canvas.save();
+      // Apply transform around the top-left of the layout's position
+      canvas.translate(currentOffset.dx, currentOffset.dy);
+      canvas.transform(layout.transform!.storage);
+      canvas.translate(-currentOffset.dx, -currentOffset.dy);
+    }
+
+    if (useLayer) {
+      // Create a paint with the accumulated opacity, or a default paint if 1.0.
+      final paint = ui.Paint();
+      if (opacity != null && opacity < 1.0) {
+        paint.color = ui.Color.fromRGBO(0, 0, 0, opacity);
+      }
+      canvas.saveLayer(currentOffset & layout.size, paint);
+    }
+
+    // 1. Draw current node
+    final effectiveTheme = layout.theme ?? theme;
+    layout.draw(canvas, currentOffset, layout, effectiveTheme);
+
+    // 2. Draw children recursively
+    if (layout.children != null) {
+      for (final child in layout.children!) {
+        paintNode(canvas, currentOffset, child, effectiveTheme);
+      }
+    }
+
+    if (useLayer) {
+      canvas.restore();
+    }
+
+    if (hasTransform) {
+      canvas.restore();
     }
   }
 }

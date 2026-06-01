@@ -23,6 +23,23 @@ bool walkFiber(Fiber root, bool Function(Fiber) visitor) {
   return true;
 }
 
+/// Walks up the fiber tree from a starting fiber, executing the visitor.
+/// Returns false if the visitor halts the walk early.
+bool bubbleFiber(IFiber start, bool Function(IFiber) visitor) {
+  IFiber? current = start;
+  while (current != null) {
+    if (!visitor(current)) {
+      return false;
+    }
+    if (current is Fiber) {
+      current = current.parent;
+    } else {
+      break;
+    }
+  }
+  return true;
+}
+
 /// A debug-only wrapper around walkFiber that executes only in debug mode.
 bool walkFiberDebug(Fiber root, bool Function(Fiber) visitor) {
   bool debugMode = false;

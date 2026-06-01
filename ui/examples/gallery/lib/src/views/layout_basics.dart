@@ -40,18 +40,18 @@ class LayoutBasicsView extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                _Box(color: ui.Color(0xFFFF5555), size: 100),
+                const _HoverBox(),
                 Stack(
                   children: [
-                    _Box(color: ui.Color(0xFF5555FF), size: 120),
-                    Positioned(
+                    const _Box(color: ui.Color(0xFF5555FF), size: 120),
+                    const Positioned(
                       top: 20,
                       left: 20,
-                      child: _Box(color: ui.Color(0xFFFFFFFF), size: 40),
+                      child: _PressBox(),
                     ),
                   ],
                 ),
-                _Box(color: ui.Color(0xFF55FF55), size: 80),
+                const _CycleBox(),
               ],
             ),
 
@@ -122,5 +122,65 @@ class _Box extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _HoverBox extends Component {
+  const _HoverBox();
+
+  @override
+  Iterable<Component>? render() {
+    final hover = useHover();
+    return [
+      GestureDetector(
+        child: _Box(
+          color: hover ? const ui.Color(0xFFFF8888) : const ui.Color(0xFFFF5555),
+          size: 100,
+        ),
+      )
+    ];
+  }
+}
+
+class _PressBox extends Component {
+  const _PressBox();
+
+  @override
+  Iterable<Component>? render() {
+    final pressed = usePressed();
+    return [
+      GestureDetector(
+        child: _Box(
+          color: pressed ? const ui.Color(0xFFFFCC00) : const ui.Color(0xFFFFFFFF),
+          size: 40,
+        ),
+      )
+    ];
+  }
+}
+
+class _CycleBox extends Component {
+  const _CycleBox();
+
+  @override
+  Iterable<Component>? render() {
+    final (index, setIndex) = useState(0);
+    final colors = const [
+      ui.Color(0xFF55FF55),
+      ui.Color(0xFF00FFFF),
+      ui.Color(0xFFFF00FF),
+    ];
+
+    return [
+      GestureDetector(
+        onTap: () {
+          setIndex((index + 1) % colors.length);
+        },
+        child: _Box(
+          color: colors[index],
+          size: 80,
+        ),
+      )
+    ];
   }
 }

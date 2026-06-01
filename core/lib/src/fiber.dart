@@ -3,6 +3,8 @@ import 'builtins.dart';
 import 'reconciler.dart';
 
 abstract class IFiber {
+  int get id;
+  Component get component;
   void provide(Context ctx, dynamic value);
   void yeet(dynamic value);
   dynamic gather({bool self = true});
@@ -11,9 +13,11 @@ abstract class IFiber {
 /// Represents a unit of work in the fiber tree.
 class Fiber implements IFiber, Comparable<Fiber> {
   /// The unique identifier for this fiber.
+  @override
   final int id;
 
   /// The component instance associated with this fiber.
+  @override
   Component component;
 
   // Creates a new fiber for the given component.
@@ -465,8 +469,7 @@ class YeetState<T, R> {
       final yeets = fiber.yeets;
       if (yeets == null) return;
 
-      if (identical(yeets.value, mappedValue) ||
-          yeets.value == mappedValue) {
+      if (identical(yeets.value, mappedValue) || yeets.value == mappedValue) {
         return;
       }
 

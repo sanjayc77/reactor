@@ -15,9 +15,9 @@ class MockView extends View {
         );
 
   @override
-  void render(ui.Picture picture, Layout layout) {
+  void renderPicture(ui.Picture picture) {
     renderCount++;
-    super.render(picture, layout);
+    super.renderPicture(picture);
   }
 }
 

@@ -40,6 +40,7 @@ class Render extends Component {
 
   @override
   Iterable<Component>? render() {
+    final fiber = useFiber();
     final theme = useContext(themeContext);
     final inheritedOpacity = useContext(opacityContext);
 
@@ -47,7 +48,9 @@ class Render extends Component {
     // They only need to measure and draw themselves.
     if (child == null) {
       final layout = measure(const []);
-      return Yeet(value: _finalizeLayout(layout, theme, inheritedOpacity));
+      return Yeet(
+        value: _finalizeLayout(layout, fiber, theme, inheritedOpacity),
+      );
     }
 
     // Constraints received from parent.
@@ -70,14 +73,16 @@ class Render extends Component {
       ],
       then: (results) {
         final layout = measure(results);
-        return Yeet(value: _finalizeLayout(layout, theme, inheritedOpacity));
+        return Yeet(
+          value: _finalizeLayout(layout, fiber, theme, inheritedOpacity),
+        );
       },
     );
   }
 
   /// Finalizes the layout by applying inherited theme and opacity.
   Layout _finalizeLayout(
-      Layout layout, ThemeData theme, double inheritedOpacity) {
+      Layout layout, IFiber fiber, ThemeData theme, double inheritedOpacity) {
     // Multiply the opacity by the inherited opacity.
     final effectiveOpacity = (layout.opacity ?? 1.0) * inheritedOpacity;
 
@@ -85,6 +90,7 @@ class Render extends Component {
       theme: theme,
       opacity: effectiveOpacity,
       isLayer: isLayer,
+      fiber: fiber,
     );
   }
 

@@ -349,6 +349,11 @@ class Reconciler {
           // Also schedule update for the continuation fiber. We do this so that
           // if the closure of the Gather changes, it gets updated.
           fiber.next?.markAsDirty();
+        } else {
+          // Stale closure prevention: Update the component reference on the
+          // fiber during a bailout to ensure the latest closures are
+          // accessible.
+          fiber.component = newComponent;
         }
 
         fiber.index = i;

@@ -92,7 +92,7 @@ abstract class Host {
     for (final data in packet.data) {
       final renderer = _renderers[data.viewId];
       if (renderer != null) {
-        // Future: Dispatch to renderer's specific hit-tester.
+        renderer.view.dispatchPointerData(data);
       }
     }
   }

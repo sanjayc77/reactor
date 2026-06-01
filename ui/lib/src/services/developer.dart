@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import '../system/layout_system.dart';
+import 'view.dart';
 
 /// Captures the visual output of any [Fiber] in the tree as a [ui.Image].
 ///
@@ -56,7 +56,7 @@ ui.Image? captureComponentAsImage(Fiber fiber) {
   // 4. Paint to offscreen recorder
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
-  LayoutSystem.paintNode(canvas, ui.Offset.zero, layout, theme);
+  View.paintNode(canvas, ui.Offset.zero, layout, theme);
   final picture = recorder.endRecording();
 
   // 5. Convert to ui.Image
