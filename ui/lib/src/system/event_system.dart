@@ -22,7 +22,8 @@ class EventSystem extends Component {
   @override
   Iterable<Component>? render() {
     final hoveredFiberIdsByPointer = useRef<Map<int, Set<int>>>({});
-    final activeTapTargetFiberIds = useRef<Map<int, int>>({});
+    final arenaManager = useRef(GestureArenaManager());
+    final activeRecognizers = useRef<Map<int, List<dynamic>>>({});
 
     final (globalHoveredFibers, setGlobalHoveredFibers) =
         useState<Set<int>>(const {});
@@ -39,7 +40,8 @@ class EventSystem extends Component {
         _handlePointerData(
           data,
           hoveredFiberIdsByPointer: hoveredFiberIdsByPointer,
-          activeTapTargetFiberIds: activeTapTargetFiberIds,
+          arenaManager: arenaManager,
+          activeRecognizers: activeRecognizers,
           hoveredRef: hoveredRef,
           pressedRef: pressedRef,
           setGlobalHoveredFibers: setGlobalHoveredFibers,
@@ -68,7 +70,8 @@ class EventSystem extends Component {
   void _handlePointerData(
     ui.PointerData data, {
     required Ref<Map<int, Set<int>>> hoveredFiberIdsByPointer,
-    required Ref<Map<int, int>> activeTapTargetFiberIds,
+    required Ref<GestureArenaManager> arenaManager,
+    required Ref<Map<int, List<dynamic>>> activeRecognizers,
     required Ref<Set<int>> hoveredRef,
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalHoveredFibers,
@@ -116,9 +119,10 @@ class EventSystem extends Component {
       case ui.PointerChange.down:
         _handlePointerDown(
           context,
-          activeTapTargetFiberIds: activeTapTargetFiberIds,
           pressedRef: pressedRef,
           setGlobalPressedFibers: setGlobalPressedFibers,
+          arenaManager: arenaManager,
+          activeRecognizers: activeRecognizers,
         );
         break;
       case ui.PointerChange.move:
@@ -128,22 +132,25 @@ class EventSystem extends Component {
           hoveredFiberIdsByPointer: hoveredFiberIdsByPointer,
           hoveredRef: hoveredRef,
           setGlobalHoveredFibers: setGlobalHoveredFibers,
+          activeRecognizers: activeRecognizers,
         );
         break;
       case ui.PointerChange.up:
         _handlePointerUp(
           context,
-          activeTapTargetFiberIds: activeTapTargetFiberIds,
           pressedRef: pressedRef,
           setGlobalPressedFibers: setGlobalPressedFibers,
+          arenaManager: arenaManager,
+          activeRecognizers: activeRecognizers,
         );
         break;
       case ui.PointerChange.cancel:
         _handlePointerCancel(
           context,
-          activeTapTargetFiberIds: activeTapTargetFiberIds,
           pressedRef: pressedRef,
           setGlobalPressedFibers: setGlobalPressedFibers,
+          arenaManager: arenaManager,
+          activeRecognizers: activeRecognizers,
         );
         break;
       default:
@@ -153,44 +160,84 @@ class EventSystem extends Component {
 
   void _handlePointerDown(
     _PointerEventContext ctx, {
-    required Ref<Map<int, int>> activeTapTargetFiberIds,
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalPressedFibers,
+    required Ref<GestureArenaManager> arenaManager,
+    required Ref<Map<int, List<dynamic>>> activeRecognizers,
   }) {
     ctx.bubblePointerEvent<PointerDownEvent>(
       PointerDownEvent.new,
       (detector, event) => detector.onPointerDown?.call(event),
     );
 
-    // Tap initiator setup
-    GestureDetector? tapDetector;
-    int? tapTargetId;
+    final pointer = ctx.pointer;
+    final List<dynamic> recognizers = [];
+
+    // For every detector on the hit path, set up appropriate recognizers
     for (final f in ctx.hitFibers) {
       final comp = f.component;
-      if (comp is GestureDetector &&
-          (comp.onTap != null || comp.onTapDown != null)) {
-        tapDetector = comp;
-        tapTargetId = f.id;
-        break;
+      if (comp is GestureDetector) {
+        final hasTap = comp.onTap != null ||
+            comp.onTapDown != null ||
+            comp.onTapUp != null ||
+            comp.onTapCancel != null;
+        if (hasTap) {
+          final tapEvent = PointerDownEvent(
+            position: ctx.logicalOffset,
+            localPosition: ctx.getLocalPositionForFiber(f),
+            pointer: ctx.pointer,
+            timeStamp: ctx.timeStamp,
+            change: ctx.change,
+            kind: ctx.kind,
+          );
+          final recognizer = TapGestureRecognizer(
+            pointer: pointer,
+            fiber: f,
+            onTap: comp.onTap,
+            onTapDown: comp.onTapDown,
+            onTapUp: comp.onTapUp,
+            onTapCancel: comp.onTapCancel,
+            arena: arenaManager.value,
+          );
+          recognizers.add(recognizer);
+          recognizer.handlePointerDown(tapEvent);
+        }
+
+        final hasPan = comp.onPanStart != null ||
+            comp.onPanUpdate != null ||
+            comp.onPanEnd != null ||
+            comp.onPanCancel != null;
+        if (hasPan) {
+          final panEvent = PointerDownEvent(
+            position: ctx.logicalOffset,
+            localPosition: ctx.getLocalPositionForFiber(f),
+            pointer: ctx.pointer,
+            timeStamp: ctx.timeStamp,
+            change: ctx.change,
+            kind: ctx.kind,
+          );
+          final recognizer = PanGestureRecognizer(
+            pointer: pointer,
+            fiber: f,
+            onPanStart: comp.onPanStart,
+            onPanUpdate: comp.onPanUpdate,
+            onPanEnd: comp.onPanEnd,
+            onPanCancel: comp.onPanCancel,
+            arena: arenaManager.value,
+          );
+          recognizers.add(recognizer);
+          recognizer.handlePointerDown(panEvent);
+        }
       }
     }
 
-    if (tapDetector != null && tapTargetId != null) {
-      activeTapTargetFiberIds.value[ctx.pointer] = tapTargetId;
-      final targetFiber = findFiberWithId(
-          view.renderer.reconciler.rootFiber, tapTargetId);
-      if (targetFiber != null) {
-        final event = PointerDownEvent(
-          position: ctx.logicalOffset,
-          localPosition: ctx.getLocalPositionForFiber(targetFiber),
-          pointer: ctx.pointer,
-          timeStamp: ctx.timeStamp,
-          change: ctx.change,
-          kind: ctx.kind,
-        );
-        tapDetector.onTapDown?.call(event);
-      }
+    if (recognizers.isNotEmpty) {
+      activeRecognizers.value[pointer] = recognizers;
     }
+
+    // Close the arena for this pointer sequence to allow
+    // single-candidate resolution.
+    arenaManager.value.close(pointer);
 
     final newPressed = pressedRef.value.union({
       for (final f in ctx.hitFibers) f.id
@@ -203,6 +250,7 @@ class EventSystem extends Component {
     required Ref<Map<int, Set<int>>> hoveredFiberIdsByPointer,
     required Ref<Set<int>> hoveredRef,
     required void Function(Set<int>) setGlobalHoveredFibers,
+    required Ref<Map<int, List<dynamic>>> activeRecognizers,
   }) {
     final oldHovered =
         hoveredFiberIdsByPointer.value[ctx.pointer] ?? const <int>{};
@@ -257,6 +305,24 @@ class EventSystem extends Component {
       setGlobalHoveredFibers(allHovered);
     }
 
+    // Forward move events to active recognizers
+    final pointer = ctx.pointer;
+    final recognizers = activeRecognizers.value[pointer];
+    if (recognizers != null && ctx.change == ui.PointerChange.move) {
+      for (final recognizer in recognizers) {
+        final localPosition = ctx.getLocalPositionForFiber(recognizer.fiber);
+        final moveEvent = PointerMoveEvent(
+          position: ctx.logicalOffset,
+          localPosition: localPosition,
+          pointer: ctx.pointer,
+          timeStamp: ctx.timeStamp,
+          change: ctx.change,
+          kind: ctx.kind,
+        );
+        recognizer.handlePointerMove(moveEvent);
+      }
+    }
+
     if (ctx.data.signalKind == ui.PointerSignalKind.scroll) {
       final scrollDelta =
           ui.Offset(ctx.data.scrollDeltaX, ctx.data.scrollDeltaY) / ctx.ratio;
@@ -295,38 +361,40 @@ class EventSystem extends Component {
 
   void _handlePointerUp(
     _PointerEventContext ctx, {
-    required Ref<Map<int, int>> activeTapTargetFiberIds,
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalPressedFibers,
+    required Ref<GestureArenaManager> arenaManager,
+    required Ref<Map<int, List<dynamic>>> activeRecognizers,
   }) {
     ctx.bubblePointerEvent<PointerUpEvent>(
       PointerUpEvent.new,
       (detector, event) => detector.onPointerUp?.call(event),
     );
 
-    final tapTargetId = activeTapTargetFiberIds.value.remove(ctx.pointer);
-    if (tapTargetId != null) {
-      final targetFiber = findFiberWithId(
-          view.renderer.reconciler.rootFiber, tapTargetId);
-      if (targetFiber != null &&
-          targetFiber.component is GestureDetector) {
-        final detector = targetFiber.component as GestureDetector;
-        final event = PointerUpEvent(
+    final pointer = ctx.pointer;
+    final recognizers = activeRecognizers.value[pointer];
+    if (recognizers != null) {
+      for (final recognizer in recognizers) {
+        final isHit = ctx.hitFiberIds.contains(recognizer.fiber.id);
+        if (!isHit) {
+          recognizer.rejectGesture(pointer);
+        }
+        final localPosition = ctx.getLocalPositionForFiber(recognizer.fiber);
+        final upEvent = PointerUpEvent(
           position: ctx.logicalOffset,
-          localPosition: ctx.getLocalPositionForFiber(targetFiber),
+          localPosition: localPosition,
           pointer: ctx.pointer,
           timeStamp: ctx.timeStamp,
           change: ctx.change,
           kind: ctx.kind,
         );
-        if (ctx.hitFiberIds.contains(tapTargetId)) {
-          detector.onTapUp?.call(event);
-          detector.onTap?.call();
-        } else {
-          detector.onTapCancel?.call();
-        }
+        recognizer.handlePointerUp(upEvent);
       }
     }
+
+    // Sweep remaining unresolved gestures
+    arenaManager.value.sweep(pointer);
+    activeRecognizers.value.remove(pointer);
 
     final newPressed = pressedRef.value.difference(ctx.hitFiberIds);
     setGlobalPressedFibers(newPressed);
@@ -334,20 +402,20 @@ class EventSystem extends Component {
 
   void _handlePointerCancel(
     _PointerEventContext ctx, {
-    required Ref<Map<int, int>> activeTapTargetFiberIds,
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalPressedFibers,
+    required Ref<GestureArenaManager> arenaManager,
+    required Ref<Map<int, List<dynamic>>> activeRecognizers,
   }) {
-    final tapTargetId = activeTapTargetFiberIds.value.remove(ctx.pointer);
-    if (tapTargetId != null) {
-      final targetFiber = findFiberWithId(
-          view.renderer.reconciler.rootFiber, tapTargetId);
-      if (targetFiber != null &&
-          targetFiber.component is GestureDetector) {
-        final detector = targetFiber.component as GestureDetector;
-        detector.onTapCancel?.call();
+    final pointer = ctx.pointer;
+    final recognizers = activeRecognizers.value[pointer];
+    if (recognizers != null) {
+      for (final recognizer in recognizers) {
+        arenaManager.value.reject(pointer, recognizer);
       }
     }
+    arenaManager.value.sweep(pointer);
+    activeRecognizers.value.remove(pointer);
 
     final newPressed = pressedRef.value.difference(ctx.hitFiberIds);
     setGlobalPressedFibers(newPressed);

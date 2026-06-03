@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 
 class GestureDetector extends Component {
@@ -13,6 +14,10 @@ class GestureDetector extends Component {
   final void Function(PointerDownEvent)? onTapDown;
   final void Function(PointerUpEvent)? onTapUp;
   final void Function()? onTapCancel;
+  final void Function(PointerDownEvent)? onPanStart;
+  final void Function(ui.Offset)? onPanUpdate;
+  final void Function()? onPanEnd;
+  final void Function()? onPanCancel;
 
   const GestureDetector({
     super.key,
@@ -28,6 +33,10 @@ class GestureDetector extends Component {
     this.onTapDown,
     this.onTapUp,
     this.onTapCancel,
+    this.onPanStart,
+    this.onPanUpdate,
+    this.onPanEnd,
+    this.onPanCancel,
   });
 
   @override
