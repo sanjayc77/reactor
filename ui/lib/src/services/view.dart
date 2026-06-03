@@ -4,6 +4,7 @@ import 'host.dart';
 import '../system/host_system.dart';
 import '../system/layout_system.dart';
 import '../system/event_system.dart';
+import '../system/overlay_system.dart';
 
 /// A wrapper around [ui.FlutterView] that provides testability and manages
 /// layout metrics.
@@ -89,7 +90,9 @@ class View {
         view: this,
         child: LayoutSystem(
           view: this,
-          child: app,
+          child: OverlaySystem(
+            child: app,
+          ),
         ),
       ),
     );

@@ -1,7 +1,7 @@
 # Reactor Knowledge Index (KI) - Single Source of Truth
 
 **Project:** Reactor (Reactive Engine for Dart)  
-**Last Updated:** May 2026  
+**Last Updated:** June 2026  
 
 ## 1. Project Overview & Philosophy
 Reactor is a platform-agnostic, reactive UI framework and engine for Dart, heavily inspired by the "Live" architecture of `use.gpu`. It is designed to handle high-performance 3D scene graphs and 60fps reactive UIs by prioritizing $O(1)$ propagation and $O(N)$ single-pass, in-place topological reconciliation. 
@@ -60,6 +60,14 @@ A robust declarative animation system inspired by AnimeJS, built to integrate wi
 ### 3.4 Multi-View & Multi-Window
 *   **`Dispatcher` Architecture:** Extends standard rendering to support multiple views concurrently. Refactored the internal rendering to be view-aware and completely decoupled via the Dispatcher and robust Tree lifecycle disposal.
 
+### 3.5 Event Dispatch & Gestures System
+Reactor features a custom, lightweight event routing and gesture recognition engine decoupled from Flutter's widget architecture.
+*   **Logical Hit Testing:** Physical pointer coordinates from `ui.PointerData` are scaled by the view's `devicePixelRatio` to locate hit targets. The event system executes a single-pass hit test (`rootLayout.hitTest`) returning a `HitEntry` path, then bubbles the events upwards starting from the leaf fiber's component.
+*   **Active Fiber Delegation:** To prevent the "stale closure" trap in memoized components, the dispatcher dynamically resolves handlers from the fresh component instance on the active fiber instead of caching callbacks in the layout tree.
+*   **Gesture Disambiguation Arena (`GestureArenaManager`):** A custom gesture arbitration system resolves conflicting input sequences (e.g., Tap vs. Pan) for each pointer. Recognizers (such as `TapGestureRecognizer` and `PanGestureRecognizer`) compete to win control based on `touchSlop` thresholds (default `18.0`).
+*   **Multi-Touch Isolation:** Recognizers and arenas are indexed by device pointer IDs, allowing independent gesture resolution streams for concurrent touch inputs.
+*   **Declarative Interaction States:** An `EventSystem` propagates active hover and press states down via context (`hoverContext`, `pressedContext`), allowing sub-components to reactively subscribe via `useHover()` and `usePressed()` hooks in $O(1)$ time.
+
 ---
 
 ## 4. Update History & Design Decisions
@@ -69,6 +77,7 @@ Summary of pivotal conversations and architectural shifts:
 *   **May 2026 - Animation System:** Established the AnimeJS-style declarative animation design document. Formalized the handshake between `Timeline` and `Motion` using the core `Gather`/`Yeet` reconciler logic.
 *   **May 2026 - Reconciler Iterative Overhaul & Batching:** Overhauled `Reconciler.reconcile()` to be completely iterative, removing tail recursion for stack safety. Implemented a zero-overhead, flagless `wasEmpty && Reconciler.current == null` update throttling check to achieve perfect transactional batching. All 53 core and 31 UI tests passed.
 *   **May 2026 - Multi-View & Window metrics:** Overhauled the Layout System to react optimally to window resizing via subscriptions instead of tree reassembly. Finalized the Multi-View `Dispatcher` orchestrator.
+*   **June 2026 - Event Dispatch & Gesture Arena:** Implemented a lightweight Event Dispatch system and Gesture Disambiguation Arena. Created custom `TapGestureRecognizer` and `PanGestureRecognizer` resolving gestures via configurable `touchSlop`. Integrated multi-touch tracking using pointer IDs, and exposed public hooks (`useHover`, `usePressed`) alongside a declarative `GestureDetector` component. All gesture arbitration logic verified under comprehensive unit testing.
 
 ---
 
@@ -78,3 +87,16 @@ Summary of pivotal conversations and architectural shifts:
 2.  **Animation Integration:** Solidify the `MotionRegistry` for full-scale Shared Element Transitions and spring-physics solver enhancements.
 3.  **Framework Stability:** Complete Golden test updates and full regression coverage on the refactored view-aware `Dispatcher` layer.
 4.  **Async & Data Fetching:** Implemented `useFuture` and `useAsync` hooks for state-driven declarative data fetching. Future iterations will explore building a true `<Suspense>` boundary system by having the core Reconciler catch thrown `Future` objects during the fiber build phase, mimicking modern React 18 semantics.
+5.  **Advanced Gestures & Viewport Dragging:** Implement velocity tracking to support swipe/flick gestures, integrate drag-based scroll viewport offsets, and add multi-touch pinch-to-scale and rotate gesture recognition.
+6.  **Overlay & Layer System:** Implement support for overlays and floating layers in `reactor_ui` to manage transient popup-like entities:
+    *   **Phase 1: Spatial Overlay Capture & Stacking (No Anchoring):** Define `OverlayEntry` data structure, the `overlayContext`, and the `OverlayRoot` component. Render overlays as simple fullscreen absolute stacks at `Offset.zero` on top of the app using a sibling coordinate layout group.
+    *   **Phase 2: Layout Registry & $O(D)$ Coordinate Traversal:**
+        *   **Registry Construction:** During layout measurement/reduction, perform a single $O(N)$ traversal over the finalized layout tree to populate a temporary, frame-local map (`Map<IFiber, Layout>`). This maps each fiber to its measured layout node.
+        *   **Coordinate Traversal:** To compute the global offset of any `anchorFiber` in $O(D)$ time (where $D$ is the fiber depth):
+            1. Retrieve the anchor's own layout node from the map to get its initial relative offset.
+            2. Walk up the parent chain (`fiber = fiber.parent`) towards the root.
+            3. For each ancestor fiber, lookup its corresponding `Layout` node in the temporary map and accumulate its relative `layout.offset`.
+            4. This avoids linear parent-child down-walks of large lists (like a ListBox with thousands of children) by doing $O(1)$ map lookups per ancestor.
+    *   **Phase 3: Anchored Positioning & Collision Fitting:** Compute final positioning relative to anchor coordinates and implement collision-fitting checks (e.g. shifting/flipping dropdowns or tooltips when they hit screen boundaries).
+    *   **Phase 4: Paint Isolation & Interactive Caching:** Add `skipPaintChildren` to `Layout` and implement a `RepaintBoundary` component that caches paint commands in a `ui.Picture` but preserves children for hit-testing.
+    *   **Phase 5: Event Isolation & Barriers:** Support `ModalBarrier` components to swallow pointer events, and outside-click detection for non-modal overlays.

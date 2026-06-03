@@ -148,14 +148,65 @@ class _PressBox extends Component {
   @override
   Iterable<Component>? render() {
     final pressed = usePressed();
+    final (showOverlay, setShowOverlay) = useState(false);
+
+    if (showOverlay) {
+      useOverlay(
+        GestureDetector(
+          onTap: () => setShowOverlay(false),
+          child: const _OverlayCard(),
+        ),
+      );
+    }
+
     return [
       GestureDetector(
+        onTap: () {
+          setShowOverlay(!showOverlay);
+        },
         child: _Box(
           color: pressed ? const ui.Color(0xFFFFCC00) : const ui.Color(0xFFFFFFFF),
           size: 40,
         ),
       )
     ];
+  }
+}
+
+class _OverlayCard extends StatelessWidget {
+  const _OverlayCard();
+
+  @override
+  Component? build() {
+    return Center(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: ui.Color(0xEE111111),
+          borderRadius: BorderRadius.all(12.0),
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x88000000),
+              offset: ui.Offset(0, 8),
+              blurRadius: 16,
+            ),
+          ],
+        ),
+        child: SizedBox(
+          width: 180,
+          height: 100,
+          child: Center(
+            child: Text(
+              'OVERLAY ACTIVE\n(Tap to dismiss)',
+              style: TextStyle(
+                color: const ui.Color(0xFFFFFFFF),
+                fontSize: 14.0,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

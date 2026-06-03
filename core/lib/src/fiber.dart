@@ -86,6 +86,14 @@ class Fiber implements IFiber, Comparable<Fiber> {
   /// This guarantees all descendant hooks abandon GPU resources,
   /// subscriptions, and active closures securely.
   void dispose() {
+    // 0. Clear spatial reduction value and invalidate ancestry if this fiber
+    // had yielded a value.
+    final y = yeets;
+    if (y != null && y.value != null) {
+      y.value = null;
+      y.invalidate();
+    }
+
     // 1. Teardown all active hooks definitively
     for (final hook in hooks) {
       hook.dispose();
@@ -411,6 +419,33 @@ class YeetState<T, R> {
     );
   }
 
+  /// Invalidates this state's cached reduction and bubbles the invalidation
+  /// up the parent scopes chain. If the continuation root is still active
+  /// (meaning the parent Gather is not currently being disposed), it marks
+  /// the continuation root dirty so the next reconciliation pass re-gathers
+  /// and updates the layout.
+  void invalidate() {
+    reduced = null;
+    var p = parent;
+    while (p != null) {
+      p.reduced = null;
+      p = p.parent;
+    }
+
+    // When the parent Gather component is being disposed, it sets its `next`
+    // pointer (the continuation root) to null, and then recursively disposes
+    // its children. If a child is being unmounted as part of this recursive
+    // disposal of the entire Gather subtree, the continuation (root) is
+    // already unmounted and we must NOT schedule it for re-render, as that
+    // would trigger a zombie execution on a disposed component.
+    //
+    // Checking parent?.next == root guarantees that we only schedule the
+    // continuation root if the parent Gather is still active and mounted.
+    if (root.parent?.next == root) {
+      root.markAsDirty();
+    }
+  }
+
   /// A helper to perform a standard recursive tree-walking reduction.
   static R fromReducer<T, R>(
     Fiber fiber,
@@ -474,17 +509,7 @@ class YeetState<T, R> {
       }
 
       yeets.value = mappedValue;
-      yeets.reduced = null;
-
-      // Invalidate reductions up the ancestry chain.
-      var p = yeets.parent;
-      while (p != null) {
-        p.reduced = null;
-        p = p.parent;
-      }
-
-      // Mark the continuation for re-render.
-      yeets.root.markAsDirty();
+      yeets.invalidate();
     };
   }
 

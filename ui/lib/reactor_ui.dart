@@ -13,6 +13,7 @@ export 'src/renderer.dart' show Renderer, render;
 export 'src/services/asset_loader.dart' show useAsset;
 export 'src/services/font_manager.dart';
 export 'src/services/image_cache.dart';
+export 'src/system/overlay_system.dart' show useOverlay;
 export 'src/testing/mock_host.dart';
 export 'src/testing/test_view.dart';
 export 'src/widgets/align.dart';
