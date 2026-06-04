@@ -81,6 +81,7 @@ class View {
   void unmount() {
     _renderer?.dispose();
     _renderer = null;
+    _layout = null;
   }
 
   Component createRoot(Component app, Host host) {
@@ -101,7 +102,6 @@ class View {
   void dispatchPointerData(ui.PointerData data) {
     pointerDispatcher?.call(data);
   }
-
 
   Layout? _layout;
   Layout? get layout => _layout;

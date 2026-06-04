@@ -109,6 +109,37 @@ class OverlayRegistry {
   }
 }
 
+/// Computes the global offset of the [anchorFiber] within [rootLayout]
+/// using a single top-down layout tree walk with upward fiber propagation.
+ui.Offset getAnchorOffset(Layout rootLayout, IFiber anchorFiber) {
+  final anchorOffsets = <IFiber, ui.Offset>{};
+
+  void walk(Layout node, ui.Offset accumulatedOffset) {
+    final globalOffset = accumulatedOffset + node.offset;
+    final fiber = node.fiber;
+
+    if (fiber != null) {
+      bubbleFiber(fiber, (current) {
+        if (anchorOffsets.containsKey(current)) {
+          return false; // Stop bubbling when we hit an already-mapped ancestor
+        }
+        anchorOffsets[current] = globalOffset;
+        return true;
+      });
+    }
+
+    final children = node.children;
+    if (children != null) {
+      for (final child in children) {
+        walk(child, globalOffset);
+      }
+    }
+  }
+
+  walk(rootLayout, ui.Offset.zero);
+  return anchorOffsets[anchorFiber] ?? ui.Offset.zero;
+}
+
 /// Coordinates layout positioning for the application and all active overlays.
 class _OverlayCoordinator extends Component {
   final Component app;
@@ -136,10 +167,42 @@ class _OverlayCoordinator extends Component {
           final appLayout = results.first;
           final overlayLayouts = results.skip(1).toList();
 
-          // Phase 1: Stacks overlays directly at Offset.zero fullscreen
-          final positionedOverlays = overlayLayouts.map((layout) {
-            return layout.copyWith(offset: ui.Offset.zero);
-          }).toList();
+          final positionedOverlays = <Layout>[];
+          if (overlayLayouts.isNotEmpty) {
+            final anchorOffsets = <IFiber, ui.Offset>{};
+            void walk(Layout node, ui.Offset accumulatedOffset) {
+              final globalOffset = accumulatedOffset + node.offset;
+              final fiber = node.fiber;
+              if (fiber != null) {
+                bubbleFiber(fiber, (current) {
+                  if (anchorOffsets.containsKey(current)) {
+                    return false;
+                  }
+                  anchorOffsets[current] = globalOffset;
+                  return true;
+                });
+              }
+              final children = node.children;
+              if (children != null) {
+                for (final child in children) {
+                  walk(child, globalOffset);
+                }
+              }
+            }
+
+            walk(appLayout, ui.Offset.zero);
+
+            for (int i = 0; i < overlayLayouts.length; i++) {
+              final entry = entries[i];
+              final layout = overlayLayouts[i];
+              final globalOffset =
+                  anchorOffsets[entry.anchorFiber] ?? ui.Offset.zero;
+              // Phase 2: Compute globalOffset but still stack at Offset.zero.
+              // Phase 3 will implement anchored positioning.
+              assert(globalOffset != ui.Offset.infinite);
+              positionedOverlays.add(layout.copyWith(offset: ui.Offset.zero));
+            }
+          }
 
           return Layout(
             size: appLayout.size,

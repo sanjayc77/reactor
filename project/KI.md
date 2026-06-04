@@ -78,6 +78,7 @@ Summary of pivotal conversations and architectural shifts:
 *   **May 2026 - Reconciler Iterative Overhaul & Batching:** Overhauled `Reconciler.reconcile()` to be completely iterative, removing tail recursion for stack safety. Implemented a zero-overhead, flagless `wasEmpty && Reconciler.current == null` update throttling check to achieve perfect transactional batching. All 53 core and 31 UI tests passed.
 *   **May 2026 - Multi-View & Window metrics:** Overhauled the Layout System to react optimally to window resizing via subscriptions instead of tree reassembly. Finalized the Multi-View `Dispatcher` orchestrator.
 *   **June 2026 - Event Dispatch & Gesture Arena:** Implemented a lightweight Event Dispatch system and Gesture Disambiguation Arena. Created custom `TapGestureRecognizer` and `PanGestureRecognizer` resolving gestures via configurable `touchSlop`. Integrated multi-touch tracking using pointer IDs, and exposed public hooks (`useHover`, `usePressed`) alongside a declarative `GestureDetector` component. All gesture arbitration logic verified under comprehensive unit testing.
+*   **June 2026 - Overlay & Layer System (Phase 2):** Implemented stateless Coordinate Traversal for anchored positioning. Implemented a single top-down layout tree walk that propagates global offsets up the fiber chain using `bubbleFiber` for logical components. Removed stateful layout tracking and context-provider wrapper (`ContextProvider<View?>`) from `View` and `LayoutSystem`, localizing all coordinate calculations to `_OverlayCoordinator.measure` in $O(L+N)$ time.
 
 ---
 
@@ -90,13 +91,12 @@ Summary of pivotal conversations and architectural shifts:
 5.  **Advanced Gestures & Viewport Dragging:** Implement velocity tracking to support swipe/flick gestures, integrate drag-based scroll viewport offsets, and add multi-touch pinch-to-scale and rotate gesture recognition.
 6.  **Overlay & Layer System:** Implement support for overlays and floating layers in `reactor_ui` to manage transient popup-like entities:
     *   **Phase 1: Spatial Overlay Capture & Stacking (No Anchoring):** Define `OverlayEntry` data structure, the `overlayContext`, and the `OverlayRoot` component. Render overlays as simple fullscreen absolute stacks at `Offset.zero` on top of the app using a sibling coordinate layout group.
-    *   **Phase 2: Layout Registry & $O(D)$ Coordinate Traversal:**
-        *   **Registry Construction:** During layout measurement/reduction, perform a single $O(N)$ traversal over the finalized layout tree to populate a temporary, frame-local map (`Map<IFiber, Layout>`). This maps each fiber to its measured layout node.
-        *   **Coordinate Traversal:** To compute the global offset of any `anchorFiber` in $O(D)$ time (where $D$ is the fiber depth):
-            1. Retrieve the anchor's own layout node from the map to get its initial relative offset.
-            2. Walk up the parent chain (`fiber = fiber.parent`) towards the root.
-            3. For each ancestor fiber, lookup its corresponding `Layout` node in the temporary map and accumulate its relative `layout.offset`.
-            4. This avoids linear parent-child down-walks of large lists (like a ListBox with thousands of children) by doing $O(1)$ map lookups per ancestor.
-    *   **Phase 3: Anchored Positioning & Collision Fitting:** Compute final positioning relative to anchor coordinates and implement collision-fitting checks (e.g. shifting/flipping dropdowns or tooltips when they hit screen boundaries).
+    *   **Phase 2: Stateless Top-Down Layout Walk & Upward Fiber Propagation (Completed June 2026):**
+        *   **Top-Down Walk:** In `_OverlayCoordinator.measure`, perform a single $O(L)$ top-down traversal of the completed application `Layout` tree to compute global offsets by accumulating relative child offsets.
+        *   **Upward Fiber Propagation:** For each layout node visited, walk up the fiber parent chain using `bubbleFiber` to associate the accumulated global offset with both the layout-producing fiber and all logical parent fibers (which do not produce layout nodes themselves), caching them in a local `Map<IFiber, ui.Offset>`.
+        *   **Stack Constraint**: Overlays are kept stacked at `Offset.zero` (as in Phase 1) to prevent viewport-constrained overlays (like the gallery's `_OverlayCard` using `Center`) from shifting off-screen before Phase 3's positioning logic is enabled.
+    *   **Phase 3: Anchored Positioning & Collision Fitting:**
+        *   **Anchoring vs. Stacking**: Distinguish between viewport-centered modals (which should remain at `Offset.zero` or occupy viewport coordinates) and anchored popups/dropdowns.
+        *   **Collision Fitting**: Position anchored popups relative to the computed `globalOffset` and implement bounds checking (shifting or flipping overlays when they intersect screen borders).
     *   **Phase 4: Paint Isolation & Interactive Caching:** Add `skipPaintChildren` to `Layout` and implement a `RepaintBoundary` component that caches paint commands in a `ui.Picture` but preserves children for hit-testing.
     *   **Phase 5: Event Isolation & Barriers:** Support `ModalBarrier` components to swallow pointer events, and outside-click detection for non-modal overlays.

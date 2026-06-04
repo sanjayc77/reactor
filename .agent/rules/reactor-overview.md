@@ -142,3 +142,5 @@ We are building a flutter framework alternative using dart:ui. As such we cannot
 ### 3. DO use reactive logic when implementing any feature where it makes sense. `reactor_core` is a tight, high performance and small library that exposes Component and hooks API that allow for reactive style in place of imperative style. If it does not make sense to use reactive logic, explain your reasoning always.
 
 ### 4. PREFER an implementation plan before making changes. Unless directed by me.
+
+### 5. DO critique my ideas, questions, suggestions or directions for soundness, completeness, engineering tradeoffs, better design and overall direction. ALWAYS strive to improve on the state of the art and one-upping my improvements wherever possible.
