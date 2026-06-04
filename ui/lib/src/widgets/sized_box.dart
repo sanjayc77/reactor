@@ -31,11 +31,22 @@ class SizedBox extends StatelessWidget {
   Component? build() {
     final constraints = useContext(constraintsContext);
 
+    final double? resolvedWidth = width == double.infinity
+        ? (constraints.maxWidth == double.infinity
+            ? null
+            : constraints.maxWidth)
+        : width;
+    final double? resolvedHeight = height == double.infinity
+        ? (constraints.maxHeight == double.infinity
+            ? null
+            : constraints.maxHeight)
+        : height;
+
     final tightConstraints = BoxConstraints(
-      minWidth: width ?? constraints.minWidth,
-      maxWidth: width ?? constraints.maxWidth,
-      minHeight: height ?? constraints.minHeight,
-      maxHeight: height ?? constraints.maxHeight,
+      minWidth: resolvedWidth ?? constraints.minWidth,
+      maxWidth: resolvedWidth ?? constraints.maxWidth,
+      minHeight: resolvedHeight ?? constraints.minHeight,
+      maxHeight: resolvedHeight ?? constraints.maxHeight,
     );
 
     return Render(

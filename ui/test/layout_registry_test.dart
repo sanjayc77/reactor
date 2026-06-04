@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/system/overlay_system.dart';
+
 
 class OffsetTrigger extends Component {
   final Component overlayChild;
@@ -23,10 +23,6 @@ class OffsetTrigger extends Component {
     final (show, setShow) = useState(false);
     onSetShowExposed(setShow);
 
-    if (show) {
-      useOverlay(overlayChild);
-    }
-
     onFiberExposed?.call(useFiber());
 
     return [
@@ -39,6 +35,7 @@ class OffsetTrigger extends Component {
         ),
         child: null,
       ),
+      if (show) Overlay(child: overlayChild),
     ];
   }
 }
@@ -143,5 +140,50 @@ void main() {
     expect(exposedFiber, isNotNull);
     final offset = getAnchorOffset(view.layout!, exposedFiber!);
     expect(offset, const ui.Offset(25, 25));
+  });
+  testWidgets(
+      'Layout Registry - Offset computation is cached/memoized on identical Layout',
+      (tester) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(200, 200),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    IFiber? exposedFiber;
+    final app = Padding(
+      padding: const EdgeInsets.all(25.0),
+      child: Render(
+        measure: (results) {
+          exposedFiber = useFiber();
+          return const Layout(size: ui.Size(50, 50));
+        },
+      ),
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    expect(exposedFiber, isNotNull);
+    final layout = view.layout!;
+
+    // Initially, cache should be empty for this layout
+    expect(layoutOffsetsCache[layout], isNull);
+
+    // First call computes and caches offsets
+    final offset1 = getAnchorOffset(layout, exposedFiber!);
+    expect(offset1, const ui.Offset(25, 25));
+
+    // Cache should now contain the computed offset map
+    final cachedMap = layoutOffsetsCache[layout]!;
+    final fiber = exposedFiber!;
+    expect(cachedMap[fiber]?.globalOffset, const ui.Offset(25, 25));
+    expect(cachedMap[fiber]?.size, const ui.Size(50, 50));
+
+    // Second call on the identical layout should retrieve the identical map
+    final offset2 = getAnchorOffset(layout, exposedFiber!);
+    expect(offset2, const ui.Offset(25, 25));
+    expect(layoutOffsetsCache[layout], same(cachedMap));
   });
 }

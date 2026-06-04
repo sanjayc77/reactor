@@ -208,31 +208,24 @@ class Alignment {
 
   const Alignment(this.x, this.y);
 
-  static const Alignment topLeft = Alignment(-1.0, -1.0);
-  static const Alignment topCenter = Alignment(0.0, -1.0);
-  static const Alignment topRight = Alignment(1.0, -1.0);
-  static const Alignment centerLeft = Alignment(-1.0, 0.0);
-  static const Alignment center = Alignment(0.0, 0.0);
-  static const Alignment centerRight = Alignment(1.0, 0.0);
-  static const Alignment bottomLeft = Alignment(-1.0, 1.0);
-  static const Alignment bottomCenter = Alignment(0.0, 1.0);
+  static const Alignment topLeft = Alignment(0.0, 0.0);
+  static const Alignment topCenter = Alignment(0.5, 0.0);
+  static const Alignment topRight = Alignment(1.0, 0.0);
+  static const Alignment centerLeft = Alignment(0.0, 0.5);
+  static const Alignment center = Alignment(0.5, 0.5);
+  static const Alignment centerRight = Alignment(1.0, 0.5);
+  static const Alignment bottomLeft = Alignment(0.0, 1.0);
+  static const Alignment bottomCenter = Alignment(0.5, 1.0);
   static const Alignment bottomRight = Alignment(1.0, 1.0);
 
   ui.Offset resolve(ui.Size size) {
-    final double centerX = size.width / 2.0;
-    final double centerY = size.height / 2.0;
-    return ui.Offset(
-      centerX + x * centerX,
-      centerY + y * centerY,
-    );
+    return ui.Offset(x * size.width, y * size.height);
   }
 
   ui.Offset withinRect(ui.Rect rect) {
-    final double halfWidth = rect.width / 2.0;
-    final double halfHeight = rect.height / 2.0;
     return ui.Offset(
-      rect.left + halfWidth + x * halfWidth,
-      rect.top + halfHeight + y * halfHeight,
+      rect.left + x * rect.width,
+      rect.top + y * rect.height,
     );
   }
 

@@ -131,14 +131,68 @@ class _HoverBox extends Component {
   @override
   Iterable<Component>? render() {
     final hover = useHover();
+    final (hoverOffset, setHoverOffset) = useState<ui.Offset?>(null);
+
     return [
       GestureDetector(
+        onPointerHover: (event) {
+          setHoverOffset(event.localPosition);
+        },
+        onPointerExit: (event) {
+          setHoverOffset(null);
+        },
         child: _Box(
-          color: hover ? const ui.Color(0xFFFF8888) : const ui.Color(0xFFFF5555),
+          color: hover
+              ? const ui.Color(0xFFFF8888)
+              : const ui.Color(0xFFFF5555),
           size: 100,
         ),
-      )
+      ),
+      if (hover && hoverOffset != null)
+        Overlay(
+          position: RelativeOffsetPosition(
+            localOffset: hoverOffset,
+            overlayAlignment: Alignment.topLeft,
+            offset: const ui.Offset(12, 12),
+          ),
+          child: const _TooltipCard(),
+        ),
     ];
+  }
+}
+
+class _TooltipCard extends StatelessWidget {
+  const _TooltipCard();
+
+  @override
+  Component? build() {
+    return const Align(
+      widthFactor: 1.0,
+      heightFactor: 1.0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ui.Color(0xFFFFFDE7),
+          borderRadius: BorderRadius.all(6.0),
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x33000000),
+              offset: ui.Offset(0, 2),
+              blurRadius: 4,
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+          child: Text(
+            'tooltip',
+            style: TextStyle(
+              color: ui.Color(0xFF000000),
+              fontSize: 12.0,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -150,25 +204,25 @@ class _PressBox extends Component {
     final pressed = usePressed();
     final (showOverlay, setShowOverlay) = useState(false);
 
-    if (showOverlay) {
-      useOverlay(
-        GestureDetector(
-          onTap: () => setShowOverlay(false),
-          child: const _OverlayCard(),
-        ),
-      );
-    }
-
     return [
       GestureDetector(
         onTap: () {
           setShowOverlay(!showOverlay);
         },
         child: _Box(
-          color: pressed ? const ui.Color(0xFFFFCC00) : const ui.Color(0xFFFFFFFF),
+          color: pressed
+              ? const ui.Color(0xFFFFCC00)
+              : const ui.Color(0xFFFFFFFF),
           size: 40,
         ),
-      )
+      ),
+      if (showOverlay)
+        Overlay(
+          child: GestureDetector(
+            onTap: () => setShowOverlay(false),
+            child: const _OverlayCard(),
+          ),
+        ),
     ];
   }
 }
@@ -216,6 +270,7 @@ class _CycleBox extends Component {
   @override
   Iterable<Component>? render() {
     final (index, setIndex) = useState(0);
+    final (showDropdown, setShowDropdown) = useState(false);
     final colors = const [
       ui.Color(0xFF55FF55),
       ui.Color(0xFF00FFFF),
@@ -226,12 +281,71 @@ class _CycleBox extends Component {
       GestureDetector(
         onTap: () {
           setIndex((index + 1) % colors.length);
+          setShowDropdown(!showDropdown);
         },
         child: _Box(
           color: colors[index],
           size: 80,
         ),
-      )
+      ),
+      if (showDropdown) ...[
+        Overlay(
+          child: GestureDetector(
+            onTap: () => setShowDropdown(false),
+            child: const SizedBox.expand(),
+          ),
+        ),
+        Overlay(
+          position: const AnchoredPosition(
+            anchorAlignment: Alignment.center,
+            overlayAlignment: Alignment.topLeft,
+            collisionBehavior: CollisionBehavior.flipFit,
+          ),
+          child: GestureDetector(
+            onTap: () => setShowDropdown(false),
+            child: const _DropdownCard(),
+          ),
+        ),
+      ],
     ];
+  }
+}
+
+class _DropdownCard extends StatelessWidget {
+  const _DropdownCard();
+
+  @override
+  Component? build() {
+    return const Align(
+      widthFactor: 1.0,
+      heightFactor: 1.0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ui.Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.all(8.0),
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x44000000),
+              offset: ui.Offset(0, 4),
+              blurRadius: 8,
+            ),
+          ],
+        ),
+        child: SizedBox(
+          width: 130,
+          height: 60,
+          child: Center(
+            child: Text(
+              'Dropdown Content\n(Tap to dismiss)',
+              style: TextStyle(
+                color: ui.Color(0xFF000000),
+                fontSize: 12.0,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

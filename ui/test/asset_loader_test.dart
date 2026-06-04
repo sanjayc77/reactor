@@ -77,16 +77,6 @@ void main() {
   });
 
   group('useAsset hook', () {
-    late Host originalHost;
-
-    setUp(() {
-      originalHost = PlatformHost.instance;
-    });
-
-    tearDown(() {
-      PlatformHost.instance = originalHost;
-    });
-
     test('loads String asset via useAsset<String>', () async {
       final mockHost = MockHost();
       mockHost.registerAssetBytes(

@@ -144,3 +144,5 @@ We are building a flutter framework alternative using dart:ui. As such we cannot
 ### 4. PREFER an implementation plan before making changes. Unless directed by me.
 
 ### 5. DO critique my ideas, questions, suggestions or directions for soundness, completeness, engineering tradeoffs, better design and overall direction. ALWAYS strive to improve on the state of the art and one-upping my improvements wherever possible.
+
+### 6. DO use Dart sealed class and pattern matching wherever it makes sense.

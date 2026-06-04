@@ -95,8 +95,16 @@ Summary of pivotal conversations and architectural shifts:
         *   **Top-Down Walk:** In `_OverlayCoordinator.measure`, perform a single $O(L)$ top-down traversal of the completed application `Layout` tree to compute global offsets by accumulating relative child offsets.
         *   **Upward Fiber Propagation:** For each layout node visited, walk up the fiber parent chain using `bubbleFiber` to associate the accumulated global offset with both the layout-producing fiber and all logical parent fibers (which do not produce layout nodes themselves), caching them in a local `Map<IFiber, ui.Offset>`.
         *   **Stack Constraint**: Overlays are kept stacked at `Offset.zero` (as in Phase 1) to prevent viewport-constrained overlays (like the gallery's `_OverlayCard` using `Center`) from shifting off-screen before Phase 3's positioning logic is enabled.
-    *   **Phase 3: Anchored Positioning & Collision Fitting:**
-        *   **Anchoring vs. Stacking**: Distinguish between viewport-centered modals (which should remain at `Offset.zero` or occupy viewport coordinates) and anchored popups/dropdowns.
-        *   **Collision Fitting**: Position anchored popups relative to the computed `globalOffset` and implement bounds checking (shifting or flipping overlays when they intersect screen borders).
+    *   **Phase 3: Anchored Positioning & Collision Fitting (Completed June 2026):**
+        *   **Anchoring vs. Stacking**: Distinguish between viewport-centered modals (which remain at `Offset.zero`) and anchored popups/dropdowns.
+        *   **Collision Fitting**: Position anchored popups relative to the computed `globalOffset` and implement bounds checking (shifting or flipping overlays when they intersect screen borders via `CollisionBehavior.flipFit`).
     *   **Phase 4: Paint Isolation & Interactive Caching:** Add `skipPaintChildren` to `Layout` and implement a `RepaintBoundary` component that caches paint commands in a `ui.Picture` but preserves children for hit-testing.
-    *   **Phase 5: Event Isolation & Barriers:** Support `ModalBarrier` components to swallow pointer events, and outside-click detection for non-modal overlays.
+    *   **Phase 5: Event Isolation & Barriers (Completed June 2026):** Support `ModalBarrier` components to swallow pointer events, and outside-click detection for non-modal overlays (using transparent viewport-sized barriers).
+
+---
+
+## 6. Gotchas & Engineering Lessons
+
+### 6.1 Mutable Keys in Hash Maps (Fiber Hashing)
+*   **The Trap**: Standard Dart map literals (`{}`) compile to standard `LinkedHashMap` instances using key-value `==` and `hashCode` comparison. Since `Fiber` (which implements `IFiber`) overrides equality and `hashCode` based on its mutable properties (`component`), reconciling a fiber causes its `hashCode` to change. If a `Fiber` is used as a key in a standard map, subsequent lookups or removals will target the wrong hash bucket and fail silently, leading to memory leaks and un-dismissible overlays.
+*   **The Fix**: Always use identity-based maps when storing objects with mutable hash codes (like fibers). Use `Map<IFiber, ...>.identity()`, `LinkedHashMap<IFiber, ...>.identity()`, or `Expando` which bypass custom overrides and use stable object reference checks (`identical` and `identityHashCode`).

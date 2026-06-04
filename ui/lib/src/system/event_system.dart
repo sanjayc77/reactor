@@ -457,8 +457,17 @@ class _PointerEventContext {
   /// corresponds to a fiber
   ui.Offset getLocalPositionForFiber(IFiber fiber) {
     for (final entry in hitPath) {
-      if (entry.layout.fiber == fiber) {
-        return entry.localPosition;
+      final layoutFiber = entry.layout.fiber;
+      if (layoutFiber != null) {
+        bool matches = false;
+        bubbleFiber(layoutFiber, (current) {
+          if (current == fiber) {
+            matches = true;
+            return false;
+          }
+          return true;
+        });
+        if (matches) return entry.localPosition;
       }
     }
     return logicalOffset; // fallback
