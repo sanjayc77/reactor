@@ -124,17 +124,24 @@ List<Layout> stackLayout(
     double width = res.size.width;
     double height = res.size.height;
 
-    if (data is StackLayoutData) {
-      x = data.left;
-      y = data.top;
-      if (data.width != null) width = data.width!;
-      if (data.height != null) height = data.height!;
+    if (data case StackLayoutData(
+      :final left,
+      :final top,
+      :final right,
+      :final bottom,
+      width: final w,
+      height: final h,
+    )) {
+      x = left;
+      y = top;
+      if (w != null) width = w;
+      if (h != null) height = h;
 
-      if (x == null && data.right != null) {
-        x = size.width - width - data.right!;
+      if (x == null && right != null) {
+        x = size.width - width - right;
       }
-      if (y == null && data.bottom != null) {
-        y = size.height - height - data.bottom!;
+      if (y == null && bottom != null) {
+        y = size.height - height - bottom;
       }
 
       // Alignment fallback

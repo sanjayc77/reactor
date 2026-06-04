@@ -73,7 +73,7 @@ class DefaultAssetLoader implements AssetLoader {
 /// - [ui.ByteData]: Returns raw bytes.
 /// - [String]: Returns UTF-8 decoded string.
 /// - [ui.Image]: Returns cached decoded image.
-(T? data, Object? error, bool isLoading) useAsset<T>(String source,
+AsyncValue<T> useAsset<T>(String source,
     [String? debugLabel]) {
   final loader = useContext(assetLoaderContext);
 
@@ -94,36 +94,40 @@ class DefaultAssetLoader implements AssetLoader {
         debugLabel != null ? '$debugLabel:effect' : 'useAsset:effect');
 
     final image = cache.get(source);
-    final status = cache.getStatus(source);
     final error = cache.getError(source);
-    final isLoading =
-        status == ImageStatus.loading || status == ImageStatus.idle;
 
-    return (image as T?, error, isLoading);
+    if (error != null) {
+      return AsyncError<T>(error);
+    }
+    if (image != null) {
+      return AsyncData<T>(image as T);
+    }
+    return AsyncLoading<T>();
   }
 
-  final (bytes, error, isLoading) = useAsync(
+  final bytesVal = useAsync(
       () => loader.load(source),
       [loader, source],
       debugLabel != null ? '$debugLabel:async' : 'useAsset:async');
 
-  if (isLoading || error != null || bytes == null) {
-    return (null, error, isLoading);
+  switch (bytesVal) {
+    case AsyncLoading():
+      return AsyncLoading<T>();
+    case AsyncError(:final error):
+      return AsyncError<T>(error);
+    case AsyncData(:final data):
+      if (T == ByteData || T == dynamic) {
+        return AsyncData<T>(data as T);
+      }
+      if (T == String) {
+        try {
+          final decoded = utf8.decode(data.buffer.asUint8List());
+          return AsyncData<T>(decoded as T);
+        } catch (e) {
+          return AsyncError<T>(e);
+        }
+      }
+      throw UnsupportedError('useAsset does not support type $T. '
+          'Supported types: ui.Image, ByteData, String.');
   }
-
-  if (T == ByteData || T == dynamic) {
-    return (bytes as T?, null, false);
-  }
-
-  if (T == String) {
-    try {
-      final decoded = utf8.decode(bytes.buffer.asUint8List());
-      return (decoded as T?, null, false);
-    } catch (e) {
-      return (null, e, false);
-    }
-  }
-
-  throw UnsupportedError('useAsset does not support type $T. '
-      'Supported types: ui.Image, ByteData, String.');
 }

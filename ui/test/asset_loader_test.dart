@@ -10,7 +10,7 @@ import 'package:reactor_ui/src/services/asset_loader.dart';
 import 'package:test/test.dart';
 
 class AssetTestComponent extends Component {
-  final (dynamic, Object?, bool) Function() hookCall;
+  final AsyncValue<dynamic> Function() hookCall;
 
   const AssetTestComponent(this.hookCall);
 
@@ -95,16 +95,12 @@ void main() {
       );
       PlatformHost.instance = mockHost;
 
-      dynamic lastData;
-      Object? lastError;
-      bool? lastIsLoading;
+      AsyncValue<String>? lastAssetVal;
 
       final component = AssetTestComponent(() {
-        final (data, error, isLoading) = useAsset<String>('greeting.txt');
-        lastData = data;
-        lastError = error;
-        lastIsLoading = isLoading;
-        return (data, error, isLoading);
+        final val = useAsset<String>('greeting.txt');
+        lastAssetVal = val;
+        return val;
       });
 
       int updateCount = 0;
@@ -119,8 +115,7 @@ void main() {
       reconciler.reconcile();
 
       // First render: loading
-      expect(lastIsLoading, isTrue);
-      expect(lastData, isNull);
+      expect(lastAssetVal, const AsyncLoading<String>());
 
       // Reset count to verify future completion triggers update
       updateCount = 0;
@@ -132,9 +127,7 @@ void main() {
       reconciler.reconcile();
 
       // Second render: loaded
-      expect(lastIsLoading, isFalse);
-      expect(lastData, equals('Hello World!'));
-      expect(lastError, isNull);
+      expect(lastAssetVal, const AsyncData<String>('Hello World!'));
     });
   });
 }

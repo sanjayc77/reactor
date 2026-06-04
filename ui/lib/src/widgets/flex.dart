@@ -117,8 +117,8 @@ class Flex extends StatelessWidget {
           final data = res.data;
           final size =
               direction == Axis.horizontal ? res.size.width : res.size.height;
-          if (data is FlexLayoutData && data.flex > 0) {
-            totalFlex += data.flex;
+          if (data case FlexLayoutData(:final flex) when flex > 0) {
+            totalFlex += flex;
           } else {
             usedMainSpace += size;
           }
@@ -171,8 +171,8 @@ class Flex extends StatelessWidget {
           double crossSize =
               direction == Axis.horizontal ? res.size.height : res.size.width;
 
-          if (data is FlexLayoutData && data.flex > 0) {
-            mainSize = flexShare * data.flex;
+          if (data case FlexLayoutData(:final flex) when flex > 0) {
+            mainSize = flexShare * flex;
           }
 
           // Cross-axis alignment

@@ -165,43 +165,40 @@ class _SvgAssetPicture extends Component {
 
   @override
   Iterable<Component>? render() {
-    final (bytesData, error, isLoading) = useAsset<ByteData>(source);
+    final bytesAsset = useAsset<ByteData>(source);
 
-    if (isLoading) {
-      return SizedBox(width: width ?? 0, height: height ?? 0);
+    if (bytesAsset case AsyncData(data: final bytesData)) {
+      final rawBytes = bytesData.buffer.asUint8List();
+
+      final isCompiled = useMemo(() {
+        final isSvgExtension = source.toLowerCase().endsWith('.svg');
+        final isXmlStart = rawBytes.isNotEmpty && rawBytes[0] == 60; // 60 is '<'
+
+        if (isSvgExtension || isXmlStart) {
+          final svgString = utf8.decode(rawBytes);
+          return encodeSvg(
+            xml: svgString,
+            debugName: source,
+            enableMaskingOptimizer: false,
+            enableClippingOptimizer: false,
+            enableOverdrawOptimizer: false,
+          );
+        }
+        return rawBytes;
+      }, [rawBytes, source]);
+
+      return VectorGraphic(
+        bytes: isCompiled,
+        width: width,
+        height: height,
+        fit: fit,
+        alignment: alignment,
+        color: color,
+        colorBlendMode: colorBlendMode,
+      );
     }
-    if (error != null || bytesData == null) {
-      return SizedBox(width: width ?? 0, height: height ?? 0);
-    }
 
-    final rawBytes = bytesData.buffer.asUint8List();
-
-    final isCompiled = useMemo(() {
-      final isSvgExtension = source.toLowerCase().endsWith('.svg');
-      final isXmlStart = rawBytes.isNotEmpty && rawBytes[0] == 60; // 60 is '<'
-
-      if (isSvgExtension || isXmlStart) {
-        final svgString = utf8.decode(rawBytes);
-        return encodeSvg(
-          xml: svgString,
-          debugName: source,
-          enableMaskingOptimizer: false,
-          enableClippingOptimizer: false,
-          enableOverdrawOptimizer: false,
-        );
-      }
-      return rawBytes;
-    }, [rawBytes, source]);
-
-    return VectorGraphic(
-      bytes: isCompiled,
-      width: width,
-      height: height,
-      fit: fit,
-      alignment: alignment,
-      color: color,
-      colorBlendMode: colorBlendMode,
-    );
+    return SizedBox(width: width ?? 0, height: height ?? 0);
   }
 }
 

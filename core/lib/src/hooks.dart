@@ -199,27 +199,27 @@ IFiber? useProvider<T>(Context<T> context) {
 ///
 /// Example:
 /// ```dart
-/// final (data, error, isLoading) = useFuture(myFuture);
+/// final asyncState = useFuture(myFuture);
 /// ```
-(T? data, Object? error, bool isLoading) useFuture<T>(Future<T> future,
+AsyncValue<T> useFuture<T>(Future<T> future,
     [String? debugLabel]) {
-  final state = useState<(T?, Object?, bool)>((null, null, true),
+  final state = useState<AsyncValue<T>>(AsyncLoading<T>(),
       debugLabel != null ? '$debugLabel:state' : 'useFuture:state');
 
   useEffect(() {
     // If the future changed, immediately reset to loading state
-    if (!state.$1.$3) {
-      state.$2((null, null, true));
+    if (state.$1 is! AsyncLoading<T>) {
+      state.$2(AsyncLoading<T>());
     }
     var isCancelled = false;
 
     future.then((data) {
       if (!isCancelled) {
-        state.$2((data, null, false));
+        state.$2(AsyncData<T>(data));
       }
     }).catchError((error) {
       if (!isCancelled) {
-        state.$2((null, error, false));
+        state.$2(AsyncError<T>(error));
       }
     });
 
@@ -240,9 +240,9 @@ IFiber? useProvider<T>(Context<T> context) {
 ///
 /// Example:
 /// ```dart
-/// final (data, err, loading) = useAsync(() => getUserData(userId), [userId]);
+/// final asyncState = useAsync(() => getUserData(userId), [userId]);
 /// ```
-(T? data, Object? error, bool isLoading) useAsync<T>(
+AsyncValue<T> useAsync<T>(
     Future<T> Function() callback,
     [List<Object?> keys = const [],
     String? debugLabel]) {
@@ -252,4 +252,59 @@ IFiber? useProvider<T>(Context<T> context) {
 
   // Track the state of the stable future
   return useFuture(future, debugLabel);
+}
+
+/// Represents the state of an asynchronous operation.
+sealed class AsyncValue<T> {
+  const AsyncValue();
+}
+
+/// Represents an asynchronous operation that has completed successfully with
+/// data.
+final class AsyncData<T> extends AsyncValue<T> {
+  final T data;
+  const AsyncData(this.data);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AsyncData<T> && data == other.data;
+
+  @override
+  int get hashCode => data.hashCode;
+
+  @override
+  String toString() => 'AsyncData($data)';
+}
+
+/// Represents an asynchronous operation that has completed with an error.
+final class AsyncError<T> extends AsyncValue<T> {
+  final Object error;
+  const AsyncError(this.error);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AsyncError<T> && error == other.error;
+
+  @override
+  int get hashCode => error.hashCode;
+
+  @override
+  String toString() => 'AsyncError($error)';
+}
+
+/// Represents an asynchronous operation that is currently loading.
+final class AsyncLoading<T> extends AsyncValue<T> {
+  const AsyncLoading();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is AsyncLoading<T>;
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() => 'AsyncLoading()';
 }

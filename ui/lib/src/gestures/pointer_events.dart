@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 
-class PointerEvent {
+sealed class PointerEvent {
   final ui.Offset position;
   final ui.Offset localPosition;
   final int pointer;
@@ -31,16 +31,7 @@ class PointerEvent {
     Duration? timeStamp,
     ui.PointerChange? change,
     ui.PointerDeviceKind? kind,
-  }) {
-    return PointerEvent(
-      position: position ?? this.position,
-      localPosition: localPosition ?? this.localPosition,
-      pointer: pointer ?? this.pointer,
-      timeStamp: timeStamp ?? this.timeStamp,
-      change: change ?? this.change,
-      kind: kind ?? this.kind,
-    );
-  }
+  });
 }
 
 class PointerDownEvent extends PointerEvent {

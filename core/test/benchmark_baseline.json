@@ -1,27 +1,27 @@
 {
-  "timestamp": "2026-05-25T22:51:12.225432",
+  "timestamp": "2026-06-03T18:41:27.658619",
   "results": [
     {
       "name": "Wide Tree (10k)",
-      "initialMs": 0.42863,
+      "initialMs": 0.42526,
       "updateMs": 0.00003,
       "identicalMs": 0.00002
     },
     {
       "name": "Deep Tree (1k)",
-      "initialMs": 0.12919,
+      "initialMs": 0.13089,
       "updateMs": 0.00002,
       "identicalMs": 0.00002
     },
     {
       "name": "Context (1k)",
-      "initialMs": 0.05012,
+      "initialMs": 0.05181,
       "updateMs": 0.00002,
       "identicalMs": 0.00002
     },
     {
       "name": "Capture (1k)",
-      "initialMs": 0.51717,
+      "initialMs": 0.52048,
       "updateMs": 0.00002,
       "identicalMs": 0.00002
     }

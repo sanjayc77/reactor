@@ -5,8 +5,11 @@ import 'package:reactor_ui/reactor_ui.dart';
 ///
 /// Returns the [ui.Image] if loaded, or null if still loading/error.
 ui.Image? useImage(String source, [String? debugLabel]) {
-  final (image, _, _) = useAsset<ui.Image>(source, debugLabel ?? 'useImage');
-  return image;
+  final asset = useAsset<ui.Image>(source, debugLabel ?? 'useImage');
+  return switch (asset) {
+    AsyncData(:final data) => data,
+    _ => null,
+  };
 }
 
 class Image extends StatelessWidget {

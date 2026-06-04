@@ -9,18 +9,14 @@ void main() {
     test('initializes with loading state and updates when future completes',
         () async {
       int renderCount = 0;
-      bool? lastIsLoading;
-      String? lastData;
-      Object? lastError;
+      AsyncValue<String>? lastAsyncValue;
 
       final completer = Completer<String>();
 
       Null componentFn(data) {
         renderCount++;
-        final (data, error, isLoading) = useFuture(completer.future);
-        lastData = data;
-        lastError = error;
-        lastIsLoading = isLoading;
+        final asyncVal = useFuture(completer.future);
+        lastAsyncValue = asyncVal;
         return null;
       }
 
@@ -31,9 +27,7 @@ void main() {
 
       // Render 1: Loading
       expect(renderCount, 1);
-      expect(lastIsLoading, true);
-      expect(lastData, isNull);
-      expect(lastError, isNull);
+      expect(lastAsyncValue, const AsyncLoading<String>());
       // Reset count to verify future completion triggers update
       needsUpdateCount = 0;
 
@@ -51,22 +45,20 @@ void main() {
 
       // Render 2: Data resolved
       expect(renderCount, 2);
-      expect(lastIsLoading, false);
-      expect(lastData, 'hello');
-      expect(lastError, isNull);
+      expect(lastAsyncValue, const AsyncData<String>('hello'));
     });
 
     test('ignores stale future data if future instance changes', () async {
       int renderCount = 0;
-      String? lastData;
+      AsyncValue<String>? lastAsyncValue;
 
       late Completer<String> completer1;
       late Completer<String> completer2;
 
       Null componentFn(data) {
         renderCount++;
-        final (val, _, _) = useFuture(data as Future<String>);
-        lastData = val;
+        final val = useFuture(data as Future<String>);
+        lastAsyncValue = val;
         return null;
       }
 
@@ -77,6 +69,7 @@ void main() {
       reconciler.reconcile();
 
       expect(renderCount, 1);
+      expect(lastAsyncValue, const AsyncLoading<String>());
 
       // Change to a new future BEFORE the first one completes
       completer2 = Completer<String>();
@@ -84,6 +77,7 @@ void main() {
       reconciler.reconcile();
 
       expect(renderCount, 2);
+      expect(lastAsyncValue, const AsyncLoading<String>());
 
       // Complete the old future
       completer1.complete('stale data');
@@ -92,7 +86,7 @@ void main() {
 
       // Should not have updated state or rendered again
       expect(renderCount, 2);
-      expect(lastData, isNull);
+      expect(lastAsyncValue, const AsyncLoading<String>());
 
       // Complete the new future
       completer2.complete('fresh data');
@@ -100,21 +94,21 @@ void main() {
       reconciler.reconcile();
 
       expect(renderCount, 3);
-      expect(lastData, 'fresh data');
+      expect(lastAsyncValue, const AsyncData<String>('fresh data'));
     });
   });
 
   group('useAsync', () {
     test('only invokes callback once when keys are empty', () async {
       int callbackCount = 0;
-      String? lastData;
+      AsyncValue<String>? lastAsyncValue;
 
       Null componentFn(data) {
-        final (val, _, _) = useAsync(() async {
+        final val = useAsync(() async {
           callbackCount++;
           return 'result';
         }, []);
-        lastData = val;
+        lastAsyncValue = val;
         return null;
       }
 
@@ -122,6 +116,7 @@ void main() {
       reconciler.reconcile();
 
       expect(callbackCount, 1);
+      expect(lastAsyncValue, const AsyncLoading<String>());
 
       // Force a re-render
       reconciler.update(TestComponent(componentFn));
@@ -133,19 +128,19 @@ void main() {
       await Future.delayed(Duration.zero);
       reconciler.reconcile();
 
-      expect(lastData, 'result');
+      expect(lastAsyncValue, const AsyncData<String>('result'));
     });
 
     test('re-invokes callback when keys change', () async {
       int callbackCount = 0;
-      String? lastData;
+      AsyncValue<String>? lastAsyncValue;
 
       Null componentFn(data) {
-        final (val, _, _) = useAsync(() async {
+        final val = useAsync(() async {
           callbackCount++;
           return 'result $data';
         }, [data]);
-        lastData = val;
+        lastAsyncValue = val;
         return null;
       }
 
@@ -153,6 +148,7 @@ void main() {
       reconciler.reconcile();
 
       expect(callbackCount, 1);
+      expect(lastAsyncValue, const AsyncLoading<String>());
 
       // Same key, shouldn't re-invoke
       reconciler.update(TestComponent(componentFn, 1));
@@ -163,10 +159,11 @@ void main() {
       reconciler.update(TestComponent(componentFn, 2));
       reconciler.reconcile();
       expect(callbackCount, 2);
+      expect(lastAsyncValue, const AsyncLoading<String>());
 
       await Future.delayed(Duration.zero);
       reconciler.reconcile();
-      expect(lastData, 'result 2');
+      expect(lastAsyncValue, const AsyncData<String>('result 2'));
     });
   });
 }

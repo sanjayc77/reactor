@@ -35,7 +35,7 @@ enum BoxFit {
   scaleDown,
 }
 
-abstract class LayoutData {
+sealed class LayoutData {
   const LayoutData();
 }
 
@@ -334,7 +334,7 @@ class BoxShadow {
   int get hashCode => Object.hash(color, offset, blurRadius, spreadRadius);
 }
 
-abstract class DecorationGradient {
+sealed class DecorationGradient {
   const DecorationGradient();
   ui.Paint toPaint(ui.Rect rect);
 }
