@@ -105,6 +105,6 @@ Summary of pivotal conversations and architectural shifts:
 
 ## 6. Gotchas & Engineering Lessons
 
-### 6.1 Mutable Keys in Hash Maps (Fiber Hashing)
-*   **The Trap**: Standard Dart map literals (`{}`) compile to standard `LinkedHashMap` instances using key-value `==` and `hashCode` comparison. Since `Fiber` (which implements `IFiber`) overrides equality and `hashCode` based on its mutable properties (`component`), reconciling a fiber causes its `hashCode` to change. If a `Fiber` is used as a key in a standard map, subsequent lookups or removals will target the wrong hash bucket and fail silently, leading to memory leaks and un-dismissible overlays.
-*   **The Fix**: Always use identity-based maps when storing objects with mutable hash codes (like fibers). Use `Map<IFiber, ...>.identity()`, `LinkedHashMap<IFiber, ...>.identity()`, or `Expando` which bypass custom overrides and use stable object reference checks (`identical` and `identityHashCode`).
+### 6.1 Stable Keys in Hash Maps (Fiber Hashing - Resolved)
+*   **The History**: Previously, `Fiber` (which implements `IFiber`) overrode equality and `hashCode` using its mutable properties (specifically `component`). Reconciling a fiber and mutating its component changed its `hashCode` dynamically, corrupting standard maps/sets.
+*   **The Resolution**: The custom `==` and `hashCode` overrides have been removed from `Fiber` entirely. It now defaults to VM-optimized reference identity (`identical` / `identityHashCode`), ensuring stable hashing. Standard maps (`{}`) and sets are fully safe for storing fibers/IFibers without requiring identity maps (`Map.identity()`).

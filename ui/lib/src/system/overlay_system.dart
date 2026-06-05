@@ -1,4 +1,3 @@
-import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
@@ -176,8 +175,7 @@ class OverlayEntry {
 
 /// The registry manager that holds the state of active overlays.
 class OverlayRegistry {
-  final Map<IFiber, OverlayEntry> _map =
-      LinkedHashMap<IFiber, OverlayEntry>.identity();
+  final Map<IFiber, OverlayEntry> _map = {};
   final void Function(List<OverlayEntry>) _onChanged;
 
   OverlayRegistry(this._onChanged);
@@ -219,7 +217,7 @@ Map<IFiber, AnchorGeometry> _getOrComputeOffsets(Layout rootLayout) {
     return cached;
   }
 
-  final anchorOffsets = LinkedHashMap<IFiber, AnchorGeometry>.identity();
+  final anchorOffsets = <IFiber, AnchorGeometry>{};
   void walk(Layout node, ui.Offset accumulatedOffset) {
     final globalOffset = accumulatedOffset + node.offset;
     final fiber = node.fiber;

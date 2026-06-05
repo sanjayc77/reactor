@@ -134,15 +134,22 @@ class BenchmarkResult {
 
 typedef JSONVariant = dynamic;
 
-double measure(void Function() fn, {int iterations = 5}) {
-  // Warm up
-  fn();
-
-  final sw = Stopwatch()..start();
-  for (int i = 0; i < iterations; i++) {
+double measure(void Function() fn, {int iterations = 100}) {
+  // Warm up: run at least 10 times to let the JIT compile and optimize
+  for (int i = 0; i < 10; i++) {
     fn();
   }
-  return sw.elapsedMicroseconds / (iterations * 1000.0);
+
+  final sw = Stopwatch()..start();
+  int count = 0;
+  // Run for at least 15ms or the requested iterations count, whichever
+  // is larger, to eliminate clock resolution noise for extremely fast runs.
+  while (sw.elapsedMilliseconds < 15 || count < iterations) {
+    fn();
+    count++;
+  }
+  sw.stop();
+  return sw.elapsedMicroseconds / (count * 1000.0);
 }
 
 BenchmarkResult runBenchmark(String name, Component initial, Component update,
@@ -238,9 +245,17 @@ void main(List<String> args) {
     if (baseline != null) {
       final b = baseline[result.name];
       if (b != null) {
-        // Average delta across metrics
-        final dInitial = (result.initialMs - b.initialMs) / b.initialMs;
-        final dUpdate = (result.updateMs - b.updateMs) / b.updateMs;
+        // Apply a noise floor of 0.005 ms (5 microseconds) to avoid flagging
+        // negligible microsecond-level/nanosecond-level differences.
+        final diffInitial = result.initialMs - b.initialMs;
+        final diffUpdate = result.updateMs - b.updateMs;
+
+        final dInitial = diffInitial.abs() < 0.005
+            ? 0.0
+            : diffInitial / b.initialMs;
+        final dUpdate = diffUpdate.abs() < 0.005
+            ? 0.0
+            : diffUpdate / b.updateMs;
         final avgDelta = (dInitial + dUpdate) / 2 * 100;
 
         final color = avgDelta > threshold ? "\x1B[31m" : "\x1B[32m";

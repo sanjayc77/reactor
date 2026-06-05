@@ -173,19 +173,7 @@ class Fiber implements IFiber, Comparable<Fiber> {
     return indexA.compareTo(indexB);
   }
 
-  /// Compares this fiber to another fiber based on their component and depth.
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || // Fast check for same memory reference
-      other is Fiber &&
-          runtimeType == other.runtimeType &&
-          id == other.id &&
-          depth == other.depth &&
-          component == other.component;
 
-  /// Override hashCode to match the equality logic.
-  @override
-  int get hashCode => Object.hash(id, depth, component);
 
   void _notifyDependents() {
     for (var dependent in dependents) {
