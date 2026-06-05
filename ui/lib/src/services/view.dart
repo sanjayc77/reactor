@@ -169,7 +169,7 @@ class View {
     layout.draw(canvas, currentOffset, layout, effectiveTheme);
 
     // 2. Draw children recursively
-    if (layout.children != null) {
+    if (layout.children != null && layout.paintChildren) {
       for (final child in layout.children!) {
         paintNode(canvas, currentOffset, child, effectiveTheme);
       }

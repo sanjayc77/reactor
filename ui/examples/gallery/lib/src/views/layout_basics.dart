@@ -166,28 +166,30 @@ class _TooltipCard extends StatelessWidget {
 
   @override
   Component? build() {
-    return const Align(
-      widthFactor: 1.0,
-      heightFactor: 1.0,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: ui.Color(0xFFFFFDE7),
-          borderRadius: BorderRadius.all(6.0),
-          boxShadow: [
-            BoxShadow(
-              color: ui.Color(0x33000000),
-              offset: ui.Offset(0, 2),
-              blurRadius: 4,
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-          child: Text(
-            'tooltip',
-            style: TextStyle(
-              color: ui.Color(0xFF000000),
-              fontSize: 12.0,
+    return const RepaintBoundary(
+      child: Align(
+        widthFactor: 1.0,
+        heightFactor: 1.0,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ui.Color(0xFFFFFDE7),
+            borderRadius: BorderRadius.all(6.0),
+            boxShadow: [
+              BoxShadow(
+                color: ui.Color(0x33000000),
+                offset: ui.Offset(0, 2),
+                blurRadius: 4,
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+            child: Text(
+              'tooltip',
+              style: TextStyle(
+                color: ui.Color(0xFF000000),
+                fontSize: 12.0,
+              ),
             ),
           ),
         ),

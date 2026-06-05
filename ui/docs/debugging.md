@@ -1,6 +1,6 @@
 # Reactor UI Debugging & Tree Inspection
 
-This document outlines the architecture for inspectability and debugging tools in Reactor UI, specifically focusing on how to extract runtime state (such as cached pictures from `Bake` boundaries) without modifying user component code.
+This document outlines the architecture for inspectability and debugging tools in Reactor UI, specifically focusing on how to extract runtime state (such as cached pictures from `RepaintBoundary` boundaries) without modifying user component code.
 
 ## The Fiber Inspection Architecture
 
@@ -18,15 +18,15 @@ void walkFiber(Fiber root, void Function(Fiber) visitor)
 
 ---
 
-## Inspecting cached pictures in `Bake`
+## Inspecting cached pictures in `RepaintBoundary`
 
-The `Bake` component (equivalent to Flutter's `RepaintBoundary`) caches pre-recorded `ui.Picture` drawings to bypass layout/paint walk recursion. For visual debugging tools, it is highly useful to display these cached textures to see what is currently rasterized.
+The `RepaintBoundary` component caches pre-recorded `ui.Picture` drawings to bypass layout/paint walk recursion. For visual debugging tools, it is highly useful to display these cached textures to see what is currently rasterized.
 
 ### Hook Positional Index Stability
 
 In Reactor, positional hooks are stored sequentially in the fiber's `hooks` list. Because hooks cannot be called conditionally, their array indices are guaranteed to be stable and predictable across every render pass.
 
-For `Bake`, the hooks are initialized in this exact order:
+For `RepaintBoundary`, the hooks are initialized in this exact order:
 1. `final pictureRef = useRef<ui.Picture?>(null);` -> **Index 0**
 2. `final lastLayoutRef = useRef<Layout?>(null);` -> **Index 1**
 
@@ -38,13 +38,13 @@ An inspection tool can query and render these cached pictures by matching on the
 import 'dart:ui' as ui;
 import 'package:reactor_core/reactor_core.dart';
 import 'package:reactor_core/src/utils.dart'; // walkFiber
-import 'package:reactor_ui/reactor_ui.dart';   // Bake
+import 'package:reactor_ui/reactor_ui.dart';   // RepaintBoundary
 
 /// Traverses the fiber tree starting from [rootFiber] and finds all cached
-/// paint pictures inside active [Bake] components.
-void inspectBakeCache(Fiber rootFiber) {
+/// paint pictures inside active [RepaintBoundary] components.
+void inspectRepaintBoundaryCache(Fiber rootFiber) {
   walkFiber(rootFiber, (fiber) {
-    if (fiber.component is Bake) {
+    if (fiber.component is RepaintBoundary) {
       // 1. Retrieve the HookState at index 0 (pictureRef)
       final pictureHook = fiber.hooks[0];
       final pictureRef = pictureHook.memoizedState as Ref<ui.Picture?>;
@@ -56,7 +56,7 @@ void inspectBakeCache(Fiber rootFiber) {
       final ui.Picture? cachedPicture = pictureRef.value;
       final Layout? lastLayout = layoutRef.value;
 
-      print("Found Bake Fiber (ID: ${fiber.id})");
+      print("Found RepaintBoundary Fiber (ID: ${fiber.id})");
       print("  - Cached Picture: $cachedPicture");
       print("  - Last Measured Size: ${lastLayout?.size}");
       
@@ -71,26 +71,26 @@ void inspectBakeCache(Fiber rootFiber) {
 
 ---
 
-## Targeting a Specific `Bake` Component Using Keys
+## Targeting a Specific `RepaintBoundary` Component Using Keys
 
-If your application has multiple `Bake` widgets, but you only want to extract the cached picture of a specific one, you can assign a unique `Key` to the `Bake` constructor.
+If your application has multiple `RepaintBoundary` widgets, but you only want to extract the cached picture of a specific one, you can assign a unique `Key` to the `RepaintBoundary` constructor.
 
 Since every `Component` stores its `Key` on `component.key`, you can retrieve it via `fiber.component.key` during tree traversal:
 
 ```dart
 // Assign a key when building
 const myBakeKey = 'main-map-layer';
-Bake(
+RepaintBoundary(
   key: myBakeKey,
   child: MapContent(),
 )
 
 // Extract the picture for that specific key:
-ui.Picture? findBakePictureByKey(Fiber rootFiber, Key targetKey) {
+ui.Picture? findRepaintBoundaryPictureByKey(Fiber rootFiber, Key targetKey) {
   ui.Picture? foundPicture;
   
   walkFiber(rootFiber, (fiber) {
-    if (fiber.component is Bake && fiber.component.key == targetKey) {
+    if (fiber.component is RepaintBoundary && fiber.component.key == targetKey) {
       final pictureRef = fiber.hooks[0].memoizedState as Ref<ui.Picture?>;
       foundPicture = pictureRef.value;
     }

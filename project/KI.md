@@ -98,13 +98,12 @@ Summary of pivotal conversations and architectural shifts:
     *   **Phase 3: Anchored Positioning & Collision Fitting (Completed June 2026):**
         *   **Anchoring vs. Stacking**: Distinguish between viewport-centered modals (which remain at `Offset.zero`) and anchored popups/dropdowns.
         *   **Collision Fitting**: Position anchored popups relative to the computed `globalOffset` and implement bounds checking (shifting or flipping overlays when they intersect screen borders via `CollisionBehavior.flipFit`).
-    *   **Phase 4: Paint Isolation & Interactive Caching:** Add `skipPaintChildren` to `Layout` and implement a `RepaintBoundary` component that caches paint commands in a `ui.Picture` but preserves children for hit-testing.
+    *   **Phase 4: Paint Isolation & Interactive Caching (Completed June 2026):**
+        *   Added `paintChildren` to `Layout` and updated `View.paintNode` recursion to skip child painting when `paintChildren` is `false`.
+        *   Implemented `RepaintBoundary` (renamed from `Bake`) which caches paint commands in a `ui.Picture` but preserves children for hit-testing and coordinate offset lookup.
     *   **Phase 5: Event Isolation & Barriers (Completed June 2026):** Support `ModalBarrier` components to swallow pointer events, and outside-click detection for non-modal overlays (using transparent viewport-sized barriers).
+    *   **Phase 6: Exit Animations & Deferring Unmounts (Pending):** Implement a deferred unmount registry/lifecycle to allow overlays to play fade-out/slide-out animations before being permanently removed from the fiber tree.
+    *   **Phase 7: Z-Index & Layer Stacking (Pending):** Support explicit Z-index or layer tiers (e.g. dropdown, modal, tooltip) in `_OverlayCoordinator` to order active overlays correctly regardless of mount/registration order.
 
----
+7.  **Keyboard Support & Focus Management (Pending):** Implement focus state tracking, keyboard focus trapping within modal overlays, tab key navigation cycling, and global shortcut listeners (e.g. Escape key dismissal).
 
-## 6. Gotchas & Engineering Lessons
-
-### 6.1 Stable Keys in Hash Maps (Fiber Hashing - Resolved)
-*   **The History**: Previously, `Fiber` (which implements `IFiber`) overrode equality and `hashCode` using its mutable properties (specifically `component`). Reconciling a fiber and mutating its component changed its `hashCode` dynamically, corrupting standard maps/sets.
-*   **The Resolution**: The custom `==` and `hashCode` overrides have been removed from `Fiber` entirely. It now defaults to VM-optimized reference identity (`identical` / `identityHashCode`), ensuring stable hashing. Standard maps (`{}`) and sets are fully safe for storing fibers/IFibers without requiring identity maps (`Map.identity()`).

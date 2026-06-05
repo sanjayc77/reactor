@@ -486,4 +486,61 @@ void main() {
     expect(overlayLayout.offset, const ui.Offset(40, 96));
     expect(overlayLayout.size, const ui.Size(60, 40));
   });
+
+  testWidgets('Overlay System - Multi-View Scoping', (tester) async {
+    final view1 = TestView(
+      viewId: 1,
+      physicalSize: const ui.Size(200, 200),
+      devicePixelRatio: 1.0,
+    );
+    final host1 = MockHost(view1);
+
+    final view2 = TestView(
+      viewId: 2,
+      physicalSize: const ui.Size(300, 300),
+      devicePixelRatio: 1.0,
+    );
+    final host2 = MockHost(view2);
+
+    void Function(bool)? setShow1;
+    void Function(bool)? setShow2;
+
+    final app1 = TestApp(
+      overlayChild: const SizedBox(key: 'overlay1', width: 50, height: 50),
+      onSetShowExposed: (setter) => setShow1 = setter,
+    );
+
+    final app2 = TestApp(
+      overlayChild: const SizedBox(key: 'overlay2', width: 60, height: 60),
+      onSetShowExposed: (setter) => setShow2 = setter,
+    );
+
+    view1.mount(app1, host: host1);
+    view1.renderer.reconcile();
+
+    view2.mount(app2, host: host2);
+    view2.renderer.reconcile();
+
+    // Verify initial states
+    expect(view1.layout!.children!.length, 1);
+    expect(view2.layout!.children!.length, 1);
+
+    // Show overlay in view 1
+    setShow1!(true);
+    view1.renderer.reconcile();
+
+    // Verify view 1 has overlay, view 2 does not
+    expect(view1.layout!.children!.length, 2);
+    expect(view1.layout!.children![1].size, const ui.Size(50, 50));
+    expect(view2.layout!.children!.length, 1);
+
+    // Show overlay in view 2
+    setShow2!(true);
+    view2.renderer.reconcile();
+
+    // Verify view 2 has overlay, view 1 remains isolated
+    expect(view2.layout!.children!.length, 2);
+    expect(view2.layout!.children![1].size, const ui.Size(60, 60));
+    expect(view1.layout!.children!.length, 2);
+  });
 }

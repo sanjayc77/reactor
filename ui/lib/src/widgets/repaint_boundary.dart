@@ -5,15 +5,16 @@ import '../services/view.dart';
 /// A component that caches the pre-recorded drawing operations of its child
 /// subtree into a stable [ui.Picture].
 ///
-/// When the child's layout tree is structurally and values-wise unchanged,
-/// `Bake` returns a leaf [Layout] with `children: null` and draws the cached
-/// picture directly. This completely bypasses the CPU paint walk recursion for
-/// the child subtree, allowing the underlying graphics engine (Skia/Impeller)
-/// to hardware-accelerate transformations.
-class Bake extends StatelessWidget {
+/// Unlike standard widgets that recurse on every paint frame, [RepaintBoundary]
+/// bypasses the paint walk for the child subtree if it is structurally and
+/// values-wise unchanged, drawing the cached picture instead.
+///
+/// It preserves the child subtree in the [Layout] tree, allowing hit-testing
+/// and layout coordinate tracking to work seamlessly.
+class RepaintBoundary extends StatelessWidget {
   final Component child;
 
-  const Bake({
+  const RepaintBoundary({
     super.key,
     required this.child,
   });
@@ -54,8 +55,11 @@ class Bake extends StatelessWidget {
                 childLayout == lastLayoutRef.value)) {
           return Layout(
             size: childLayout.size,
-            painter: BakePainter(pictureRef.value),
-            children: null, // Bypasses paint tree recursion!
+            painter: RepaintBoundaryPainter(pictureRef.value),
+            // Preserves children for hit-testing & tracking!
+            children: [childLayout],
+            // Bypasses paint tree recursion!
+            paintChildren: false,
           );
         }
 
@@ -79,18 +83,21 @@ class Bake extends StatelessWidget {
 
         return Layout(
           size: childLayout.size,
-          painter: BakePainter(newPicture),
-          children: null, // Bypasses paint tree recursion!
+          painter: RepaintBoundaryPainter(newPicture),
+          // Preserves children for hit-testing & tracking!
+          children: [childLayout],
+          // Bypasses paint tree recursion!
+          paintChildren: false,
         );
       },
     );
   }
 }
 
-class BakePainter extends Painter {
+class RepaintBoundaryPainter extends Painter {
   final ui.Picture? picture;
 
-  const BakePainter(this.picture);
+  const RepaintBoundaryPainter(this.picture);
 
   @override
   void draw(
@@ -106,7 +113,7 @@ class BakePainter extends Painter {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is BakePainter && picture == other.picture);
+      (other is RepaintBoundaryPainter && picture == other.picture);
 
   @override
   int get hashCode => picture.hashCode;

@@ -509,6 +509,7 @@ class Layout {
   final ThemeData? theme;
   final Painter? painter;
   final IFiber? fiber;
+  final bool paintChildren;
 
   const Layout({
     required this.size,
@@ -521,6 +522,7 @@ class Layout {
     this.theme,
     this.painter,
     this.fiber,
+    this.paintChildren = true,
   });
 
   void draw(
@@ -581,7 +583,8 @@ class Layout {
         isLayer == other.isLayer &&
         theme == other.theme &&
         painter == other.painter &&
-        fiber == other.fiber;
+        fiber == other.fiber &&
+        paintChildren == other.paintChildren;
   }
 
   @override
@@ -596,6 +599,7 @@ class Layout {
         theme,
         painter,
         fiber,
+        paintChildren,
       );
 
   @override
@@ -612,6 +616,7 @@ class Layout {
     bool? isLayer,
     ThemeData? theme,
     IFiber? fiber,
+    bool? paintChildren,
   }) {
     return Layout(
       size: size ?? this.size,
@@ -624,6 +629,7 @@ class Layout {
       theme: theme ?? this.theme,
       painter: painter,
       fiber: fiber ?? this.fiber,
+      paintChildren: paintChildren ?? this.paintChildren,
     );
   }
 }
