@@ -60,7 +60,11 @@ void main() {
         children: [
           const SizedBox(height: 50),
           OffsetTrigger(
-            overlayChild: const SizedBox(key: 'overlay', width: 20, height: 20),
+            overlayChild: const SizedBox(
+              key: .local('overlay'),
+              width: 20,
+              height: 20,
+            ),
             onSetShowExposed: (setter) => setShow = setter,
             onFiberExposed: (fiber) => exposedTriggerFiber = fiber,
           ),

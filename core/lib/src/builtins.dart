@@ -76,7 +76,7 @@ T defaultEmitter<T>(T value) => value;
 
 R defaultAccumulater<T, R>(T? localValue, List<R> childrenResults) {
   return [
-    if (localValue != null) localValue,
+    ?localValue,
     ...childrenResults.expand((list) => list as Iterable),
   ].toList() as R;
 }

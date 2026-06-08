@@ -87,9 +87,13 @@ AsyncValue<T> useAsset<T>(String source,
         useState(0, debugLabel != null ? '$debugLabel:tick' : 'useAsset:tick');
     void rebuild() => setTick(tick + 1);
 
+    final rebuildRef = useRef<void Function()>(rebuild);
+    rebuildRef.value = rebuild;
+
     useEffect(() {
-      cache.acquire(source, rebuild);
-      return () => cache.release(source, rebuild);
+      void stableRebuild() => rebuildRef.value();
+      cache.acquire(source, stableRebuild);
+      return () => cache.release(source, stableRebuild);
     }, [source, cache],
         debugLabel != null ? '$debugLabel:effect' : 'useAsset:effect');
 

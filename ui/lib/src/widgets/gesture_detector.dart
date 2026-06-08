@@ -20,7 +20,7 @@ class GestureDetector extends Component {
   final void Function()? onPanCancel;
 
   const GestureDetector({
-    super.key,
+    Key? key,
     required this.child,
     this.onPointerDown,
     this.onPointerMove,
@@ -37,7 +37,7 @@ class GestureDetector extends Component {
     this.onPanUpdate,
     this.onPanEnd,
     this.onPanCancel,
-  });
+  }) : super(key: key);
 
   @override
   get props => (child,);

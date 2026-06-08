@@ -44,6 +44,24 @@ abstract class Host {
     scheduleFrame();
   }
 
+  final List<void Function(Duration)> _frameCallbacks = [];
+  final List<void Function()> _postFrameCallbacks = [];
+
+  /// Registers a callback to be run during `onBeginFrame`.
+  void addFrameCallback(void Function(Duration) callback) {
+    _frameCallbacks.add(callback);
+  }
+
+  /// Removes a registered frame callback.
+  void removeFrameCallback(void Function(Duration) callback) {
+    _frameCallbacks.remove(callback);
+  }
+
+  /// Registers a one-shot callback to run after the next paint/draw pass.
+  void addPostFrameCallback(void Function() callback) {
+    _postFrameCallbacks.add(callback);
+  }
+
   Duration _lastFrameTime = Duration.zero;
 
   /// The timestamp of the last frame received in [onBeginFrame].
@@ -69,6 +87,10 @@ abstract class Host {
 
   void _handleBeginFrame(Duration duration) {
     _lastFrameTime = duration;
+    final callbacks = List<void Function(Duration)>.from(_frameCallbacks);
+    for (final callback in callbacks) {
+      callback(duration);
+    }
   }
 
   void _handleDrawFrame() {
@@ -76,6 +98,11 @@ abstract class Host {
       if (renderer.reconciler.needsReconcile) {
         renderer.reconcile();
       }
+    }
+    final postCallbacks = List<void Function()>.from(_postFrameCallbacks);
+    _postFrameCallbacks.clear();
+    for (final callback in postCallbacks) {
+      callback();
     }
   }
 

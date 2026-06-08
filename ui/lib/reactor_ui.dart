@@ -1,6 +1,6 @@
 library;
 
-export 'package:reactor_core/reactor_core.dart';
+export 'package:reactor_core/reactor_core.dart' hide Key;
 export 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 export 'src/builtins.dart';
@@ -13,6 +13,11 @@ export 'src/renderer.dart' show Renderer, render;
 export 'src/services/asset_loader.dart' show useAsset;
 export 'src/services/font_manager.dart';
 export 'src/services/image_cache.dart';
+export 'src/system/animation/driver.dart' show MotionDriver, useFrame;
+export 'src/system/animation/easing.dart';
+export 'src/system/animation/registry.dart' show MotionRegistry, MotionSnapshot;
+export 'src/system/animation/spring.dart';
+export 'src/system/animation/system.dart' show AnimationSystem;
 export 'src/system/overlay_system.dart';
 export 'src/testing/mock_host.dart';
 export 'src/testing/test_view.dart';
@@ -24,8 +29,11 @@ export 'src/widgets/default_text_style.dart';
 export 'src/widgets/flex.dart';
 export 'src/widgets/fragment.dart';
 export 'src/widgets/gesture_detector.dart';
+export 'src/widgets/ignore_pointer.dart';
 export 'src/widgets/image.dart';
+export 'src/widgets/key.dart';
 export 'src/widgets/layer.dart';
+export 'src/widgets/motion.dart';
 export 'src/widgets/opacity.dart';
 export 'src/widgets/padding.dart';
 export 'src/widgets/render.dart';
@@ -34,5 +42,6 @@ export 'src/widgets/sized_box.dart';
 export 'src/widgets/stack.dart';
 export 'src/widgets/text.dart';
 export 'src/widgets/theme.dart';
+export 'src/widgets/timeline.dart';
 export 'src/widgets/transform.dart';
 export 'src/widgets/widget.dart';

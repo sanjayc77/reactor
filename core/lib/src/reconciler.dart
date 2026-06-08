@@ -432,7 +432,10 @@ class Reconciler {
     final reconciler = this;
 
     void setState(T newState) {
-      if (newState == currentState) return; // Optimization
+      final latestState = hook.memoizedState as T;
+      if (newState == latestState) {
+        return;
+      }
 
       // Basic state update: set value and re-render root
       hook.memoizedState = newState;

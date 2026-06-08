@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 
@@ -133,29 +134,49 @@ class _HoverBox extends Component {
     final hover = useHover();
     final (hoverOffset, setHoverOffset) = useState<ui.Offset?>(null);
 
+    useEffect(() {
+      if (!hover) {
+        setHoverOffset(null);
+      }
+      return null;
+    }, [hover]);
+
     return [
       GestureDetector(
         onPointerHover: (event) {
           setHoverOffset(event.localPosition);
         },
-        onPointerExit: (event) {
-          setHoverOffset(null);
-        },
-        child: _Box(
-          color: hover
-              ? const ui.Color(0xFFFF8888)
-              : const ui.Color(0xFFFF5555),
-          size: 100,
+        child: Motion(
+          initial: const .rotateZ(0.0),
+          animate: .rotateZ(hover ? 2.0 * math.pi : 0.0),
+          loop: hover,
+          transition: hover
+              ? Transition(
+                  duration: 2.seconds,
+                  easing: .linear,
+                )
+              : Transition(
+                  duration: 500.ms,
+                  easing: .cubicOut,
+                ),
+          child: _Box(
+            color: hover
+                ? const ui.Color(0xFFFF8888)
+                : const ui.Color(0xFFFF5555),
+            size: 100,
+          ),
         ),
       ),
       if (hover && hoverOffset != null)
         Overlay(
-          position: RelativeOffsetPosition(
+          position: .relative(
             localOffset: hoverOffset,
-            overlayAlignment: Alignment.topLeft,
+            overlayAlignment: .topLeft,
             offset: const ui.Offset(12, 12),
           ),
-          child: const _TooltipCard(),
+          child: const IgnorePointer(
+            child: _TooltipCard(),
+          ),
         ),
     ];
   }
@@ -298,9 +319,9 @@ class _CycleBox extends Component {
           ),
         ),
         Overlay(
-          position: const AnchoredPosition(
-            anchorAlignment: Alignment.center,
-            overlayAlignment: Alignment.topLeft,
+          position: const .anchored(
+            anchorAlignment: .center,
+            overlayAlignment: .topLeft,
             collisionBehavior: CollisionBehavior.flipFit,
           ),
           child: GestureDetector(

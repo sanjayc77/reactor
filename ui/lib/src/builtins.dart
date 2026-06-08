@@ -493,7 +493,14 @@ abstract class Painter {
 class HitEntry {
   final Layout layout;
   final ui.Offset localPosition;
-  const HitEntry(this.layout, this.localPosition);
+  final ui.Offset untransformedLocalPosition;
+
+  const HitEntry(
+    this.layout,
+    this.localPosition, {
+    ui.Offset? untransformedLocalPosition,
+  }) : untransformedLocalPosition =
+            untransformedLocalPosition ?? localPosition;
 }
 
 /// The result of a layout pass.
@@ -510,6 +517,7 @@ class Layout {
   final Painter? painter;
   final IFiber? fiber;
   final bool paintChildren;
+  final bool hitTestable;
 
   const Layout({
     required this.size,
@@ -523,6 +531,7 @@ class Layout {
     this.painter,
     this.fiber,
     this.paintChildren = true,
+    this.hitTestable = true,
   });
 
   void draw(
@@ -531,24 +540,26 @@ class Layout {
   }
 
   bool hitTest(ui.Offset point, List<HitEntry> path) {
+    if (hitTestable == false) return false;
     if (opacity != null && opacity! <= 0.0) return false;
 
-    // 1. Apply transform if present
-    ui.Offset localPoint = point;
+    // 1. Translate by offset
+    ui.Offset localPoint = point - offset;
+    final ui.Offset untransformedPoint = localPoint;
+
+    // 2. Apply transform if present
     if (transform != null) {
       final Matrix4 inverse = Matrix4.identity();
       final double det = inverse.copyInverse(transform!);
       if (det != 0.0) {
-        final Vector3 local3 =
-            inverse.transform3(Vector3(point.dx, point.dy, 0.0));
+        final Vector3 local3 = inverse.transform3(
+          Vector3(localPoint.dx, localPoint.dy, 0.0),
+        );
         localPoint = ui.Offset(local3.x, local3.y);
       } else {
         return false;
       }
     }
-
-    // 2. Translate by offset
-    localPoint = localPoint - offset;
 
     // 3. Check bounds
     final ui.Rect bounds = ui.Offset.zero & size;
@@ -566,7 +577,11 @@ class Layout {
     }
 
     // 5. Add current node to path
-    path.add(HitEntry(this, localPoint));
+    path.add(HitEntry(
+      this,
+      localPoint,
+      untransformedLocalPosition: untransformedPoint,
+    ));
     return true;
   }
 
@@ -584,7 +599,8 @@ class Layout {
         theme == other.theme &&
         painter == other.painter &&
         fiber == other.fiber &&
-        paintChildren == other.paintChildren;
+        paintChildren == other.paintChildren &&
+        hitTestable == other.hitTestable;
   }
 
   @override
@@ -600,6 +616,7 @@ class Layout {
         painter,
         fiber,
         paintChildren,
+        hitTestable,
       );
 
   @override
@@ -617,6 +634,7 @@ class Layout {
     ThemeData? theme,
     IFiber? fiber,
     bool? paintChildren,
+    bool? hitTestable,
   }) {
     return Layout(
       size: size ?? this.size,
@@ -630,6 +648,7 @@ class Layout {
       painter: painter,
       fiber: fiber ?? this.fiber,
       paintChildren: paintChildren ?? this.paintChildren,
+      hitTestable: hitTestable ?? this.hitTestable,
     );
   }
 }

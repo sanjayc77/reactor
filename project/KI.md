@@ -107,3 +107,38 @@ Summary of pivotal conversations and architectural shifts:
 
 7.  **Keyboard Support & Focus Management (Pending):** Implement focus state tracking, keyboard focus trapping within modal overlays, tab key navigation cycling, and global shortcut listeners (e.g. Escape key dismissal).
 
+---
+
+## 6. Active Session: Declarative Animation & Coordinate Spaces (Completed)
+
+This session focused on implementing declarative looping/alternating animations, resolving gesture coordinate transformations on the gallery's `_HoverBox`, and introducing API ergonomics improvements (including presets and Dart 3.10.0+ dot-shorthand constructors).
+
+### 6.1 Implemented Features & Architecture
+* **Declarative Looping**: Added `loop` and `alternate` fields to `Motion` and `Timeline` constructors/props. The implicit ticker (`_MotionTickerImpl`) manages resets and target swaps internally, removing custom ticking loops.
+* **Value-Based Stability**: Overrode `operator ==` and `hashCode` on `MotionProps`, `Transition`, and `Spring`. This prevents tickers from restarting when parents re-render with equivalent properties.
+* **Loop-Wrap to Baseline**: Introduced `initial` baseline parameters to `Motion` (stored as `_originalStart` and `_originalTarget`) to reset to clean baseline values upon wrapping/alternating rather than intermediate interrupted values.
+* **Ignore Pointer Support**: Added `IgnorePointer` component and `hitTestable` field on `Layout` to allow events to pass through overlays (resolving hover-exit stutters caused by overlays intercepting events).
+* **API Ergonomics & Dot-Shorthands**:
+  * Added 15 named and factory constructors to `MotionProps` (e.g. `x`, `y`, `xy`, `size`, `rotateZ`, etc.) and redirecting factory constructors (`.viewport`, `.absolute`, `.anchored`, and `.relative`) to `OverlayPosition` to enable Dart 3.10.0+ dot-shorthand initialization.
+  * Refactored `TimelineOffset` constructors to be used via prefix-free dot-shorthands (`.absolute`, `.relative`, `.sequence`) and removed the obsolete global helper functions.
+  * Added static preset instances for `Spring` (`wobbly`, `gentle`, `stiff`, `slow`) and `Transition` (`wobbly`, `gentle`, `stiff`, `slow`, `linearPreset`, `easeInPreset`, etc.).
+  * Added `copyWith`, `empty`, and `identity` helpers to `MotionProps`.
+  * Updated `TimelineSequence` (`add` and `stagger`) to support passing a direct `MotionProps target` parameter with individual property overrides.
+  * Refactored compile-time offset scheduling switches to use Dart 3 switch expressions.
+
+### 6.2 Debugging Travails & Coordinate Space Correctness
+* **Hover Oscillation / Exit Bug**:
+  * *Symptom*: Hovering on the spinning box caused the animation to halt or flicker near the center.
+  * *Investigation*: Hit testing in `Layout.hitTest` applied the inverse transform *before* subtracting layout `offset`, using the parent origin $(0, 0)$ as the pivot. As the cube rotated, its hit-test bounds drifted in a large circle away from the stationary pointer, triggering hover exits.
+  * *Fix*: Corrected the order in `Layout.hitTest` to translate by `offset` *first*, then apply the inverse transform. Hit bounds now rotate in-place.
+* **Tooltip Counter-Rotation Bug**:
+  * *Symptom*: Tooltips tracking `event.localPosition` counter-rotated or orbited the mouse cursor as the box spun.
+  * *Investigation*: `getLocalPositionForFiber` matched `GestureDetector` to the leaf layout node (`DecoratedBox`) first (leaf-to-root). Because `DecoratedBox` is inside the transform but has no transform itself, it returned the coordinate already rotated by `SizedBox`'s transform. Parent detectors were thus receiving transformed (rotated) pointer coordinates.
+  * *Fix*: Added `untransformedLocalPosition` to `HitEntry`. Modified `getLocalPositionForFiber` to traverse `hitPath` in reverse order (root-to-leaf) to match the highest layout node in the detector's subtree first. Parent detectors now receive untransformed coordinates, stabilizing tooltips at the relative `(12, 12)` offset.
+* **Hysteresis Removal**:
+  * With coordinate spaces aligned, the 200ms debouncing hysteresis timer was removed. `hover` is now driven directly by `useHover()` for immediate snappiness on pointer exit.
+
+### 6.3 Current Status
+* **Completed**: All ergonomics features, dot-shorthand syntax support, and presets are fully implemented, integrated, and verified.
+* **Verification**: All 86 tests pass successfully, and `flutter analyze` has zero warnings/issues.
+

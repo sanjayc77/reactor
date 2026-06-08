@@ -456,7 +456,7 @@ class _PointerEventContext {
   /// Helper to calculate localPosition relative to the layout bounds that
   /// corresponds to a fiber
   ui.Offset getLocalPositionForFiber(IFiber fiber) {
-    for (final entry in hitPath) {
+    for (final entry in hitPath.reversed) {
       final layoutFiber = entry.layout.fiber;
       if (layoutFiber != null) {
         bool matches = false;
@@ -467,7 +467,7 @@ class _PointerEventContext {
           }
           return true;
         });
-        if (matches) return entry.localPosition;
+        if (matches) return entry.untransformedLocalPosition;
       }
     }
     return logicalOffset; // fallback

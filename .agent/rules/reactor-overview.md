@@ -139,10 +139,14 @@ Do not git commit or amend until my explicit say so.
 ### 2. DO NOT ADD FLUTTER DEPENDENCIES
 We are building a flutter framework alternative using dart:ui. As such we cannot import any flutter dependencies in reactor_ui or reactor_core. Unless it is needed in testing infrastructure or a `dev_dependency`. Always check with me before proceeding.
 
-### 3. DO use reactive logic when implementing any feature where it makes sense. `reactor_core` is a tight, high performance and small library that exposes Component and hooks API that allow for reactive style in place of imperative style. If it does not make sense to use reactive logic, explain your reasoning always.
+### 3. DO use reactive logic when implementing any feature where it makes sense. `reactor_core` is a tight, high performance and small library that exposes Component and hooks API that allow for reactive style in place of imperative style. It provides an API for efficient spatial routing of data flow across the topology of it's Fiber tree. If it does not make sense to use reactive logic, explain your reasoning always.
 
 ### 4. PREFER an implementation plan before making changes. Unless directed by me.
 
 ### 5. DO critique my ideas, questions, suggestions or directions for soundness, completeness, engineering tradeoffs, better design and overall direction. ALWAYS strive to improve on the state of the art and one-upping my improvements wherever possible.
 
 ### 6. DO use Dart sealed class and pattern matching wherever it makes sense.
+
+### 7. DO interview me on clarity of requirements when designing new Features. But DO NOT limit yourselves to just my input, always offer ways to round off the feature such that they fit the bigger picture of how reactor would be used.
+
+### 8. ALWAYS break the implementation plan in steps that build on previous steps in a dependency order such that each step can be easily implemented in a typical session.

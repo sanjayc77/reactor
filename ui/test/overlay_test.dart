@@ -152,7 +152,11 @@ void main() {
     void Function(bool)? setShow;
 
     final app = TestApp(
-      overlayChild: const SizedBox(key: 'overlay', width: 50, height: 50),
+      overlayChild: const SizedBox(
+        key: .local('overlay'),
+        width: 50,
+        height: 50,
+      ),
       onSetShowExposed: (setter) => setShow = setter,
     );
 
@@ -506,12 +510,20 @@ void main() {
     void Function(bool)? setShow2;
 
     final app1 = TestApp(
-      overlayChild: const SizedBox(key: 'overlay1', width: 50, height: 50),
+      overlayChild: const SizedBox(
+        key: .local('overlay1'),
+        width: 50,
+        height: 50,
+      ),
       onSetShowExposed: (setter) => setShow1 = setter,
     );
 
     final app2 = TestApp(
-      overlayChild: const SizedBox(key: 'overlay2', width: 60, height: 60),
+      overlayChild: const SizedBox(
+        key: .local('overlay2'),
+        width: 60,
+        height: 60,
+      ),
       onSetShowExposed: (setter) => setShow2 = setter,
     );
 

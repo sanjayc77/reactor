@@ -15,6 +15,32 @@ enum CollisionBehavior {
 
 sealed class OverlayPosition {
   const OverlayPosition();
+
+  const factory OverlayPosition.viewport({
+    Alignment alignment,
+    ui.Offset offset,
+    CollisionBehavior collisionBehavior,
+  }) = ViewportPosition;
+
+  const factory OverlayPosition.absolute({
+    required ui.Offset globalPosition,
+    Alignment overlayAlignment,
+    CollisionBehavior collisionBehavior,
+  }) = AbsolutePosition;
+
+  const factory OverlayPosition.anchored({
+    Alignment anchorAlignment,
+    Alignment overlayAlignment,
+    ui.Offset offset,
+    CollisionBehavior collisionBehavior,
+  }) = AnchoredPosition;
+
+  const factory OverlayPosition.relative({
+    required ui.Offset localOffset,
+    Alignment overlayAlignment,
+    ui.Offset offset,
+    CollisionBehavior collisionBehavior,
+  }) = RelativeOffsetPosition;
 }
 
 class ViewportPosition extends OverlayPosition {
@@ -75,10 +101,10 @@ class Overlay extends Component {
   final OverlayPosition position;
 
   const Overlay({
-    super.key,
+    Key? key,
     required this.child,
     this.position = const ViewportPosition(alignment: Alignment.topLeft),
-  });
+  }) : super(key: key);
 
   @override
   get props => (child, position);

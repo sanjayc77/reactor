@@ -1,10 +1,11 @@
 import 'package:meta/meta.dart';
-import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_core/reactor_core.dart' hide Key;
+import 'key.dart';
 import '../builtins.dart';
 
 @immutable
 abstract class Widget extends Component {
-  const Widget({super.key});
+  const Widget({Key? key}) : super(key: key);
 
   @override
   @nonVirtual

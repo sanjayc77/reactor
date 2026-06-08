@@ -173,8 +173,6 @@ class Fiber implements IFiber, Comparable<Fiber> {
     return indexA.compareTo(indexB);
   }
 
-
-
   void _notifyDependents() {
     for (var dependent in dependents) {
       dependent.markAsDirty();
@@ -335,9 +333,9 @@ class FiberContext {
     while (current != null) {
       if (current._key != null && current._value != null) {
         final name =
-            current._key!.debugName ?? current._key!.runtimeType.toString();
+            current._key.debugName ?? current._key.runtimeType.toString();
         if (seen.add(name)) {
-          final val = current._value!.value.toString();
+          final val = current._value.value.toString();
           final escapedVal = val.replaceAll('"', '\\"');
           entries.add('"$name": "$escapedVal"');
         }

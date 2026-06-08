@@ -23,13 +23,17 @@ class Render extends Component {
   /// Whether this render node should force a compositor layer (saveLayer).
   final bool isLayer;
 
+  /// Whether this render node should participate in hit testing.
+  final bool hitTestable;
+
   const Render({
-    super.key,
+    Key? key,
     this.child,
     this.constraints,
     LayoutCallback? measure,
     this.isLayer = false,
-  }) : measure = measure ?? passthrough;
+    this.hitTestable = true,
+  }) : measure = measure ?? passthrough, super(key: key);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
@@ -91,6 +95,7 @@ class Render extends Component {
       opacity: effectiveOpacity,
       isLayer: isLayer,
       fiber: fiber,
+      hitTestable: hitTestable && layout.hitTestable,
     );
   }
 

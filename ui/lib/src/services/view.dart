@@ -5,6 +5,8 @@ import '../system/host_system.dart';
 import '../system/layout_system.dart';
 import '../system/event_system.dart';
 
+/// Context for accessing the current [View] instance.
+final viewContext = createContext<View?>(null, 'ViewContext');
 
 /// A wrapper around [ui.FlutterView] that provides testability and manages
 /// layout metrics.
@@ -91,8 +93,15 @@ class View {
         view: this,
         child: LayoutSystem(
           view: this,
-          child: OverlaySystem(
-            child: app,
+          child: ContextProvider<View?>(
+            context: viewContext,
+            value: this,
+            child: AnimationSystem(
+              host: host,
+              child: OverlaySystem(
+                child: app,
+              ),
+            ),
           ),
         ),
       ),
@@ -133,7 +142,7 @@ class View {
       final sceneBuilder = ui.SceneBuilder()
         ..addPicture(ui.Offset.zero, picture);
       final scene = sceneBuilder.build();
-      _flutterView!.render(scene);
+      _flutterView.render(scene);
     }
   }
 

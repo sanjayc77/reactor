@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
@@ -95,6 +96,39 @@ void main() {
     expect(path[1].localPosition, const ui.Offset(20, 20));
     expect(path[2].layout, rootLayout);
     expect(path[2].localPosition, const ui.Offset(70, 70));
+  });
+
+  test('Hit-Testing with both non-zero offset and rotation transform', () {
+    // Construct layout:
+    // Child (offset: 50, 50, size: 100x100, transform: rotationZ(pi / 2))
+    // Pi/2 (90 degrees clockwise) rotation around the child's local origin.
+    // If we test a point at parent space (50, 60), which is local
+    // offset (0, 10):
+    // Translating by offset (50, 50) gives (0, 10).
+    // Rotating counter-clockwise by 90 degrees around (0, 0) gives (10, 0).
+    // So the point should map to (10, 0) in child's local space.
+    final childLayout = Layout(
+      size: const ui.Size(100, 100),
+      offset: const ui.Offset(50, 50),
+      transform: Matrix4.rotationZ(math.pi / 2.0),
+    );
+
+    final rootLayout = Layout(
+      size: const ui.Size(200, 200),
+      children: [childLayout],
+    );
+
+    final path = <HitEntry>[];
+    final hit = rootLayout.hitTest(const ui.Offset(50, 60), path);
+    expect(hit, true);
+    expect(path.length, 2);
+    expect(path[0].layout, childLayout);
+    // (50, 60) - (50, 50) = (0, 10)
+    // Rotate (0, 10) by -pi/2 gives (10, 0)
+    expect(path[0].localPosition.dx, closeTo(10.0, 1e-5));
+    expect(path[0].localPosition.dy, closeTo(0.0, 1e-5));
+    expect(path[1].layout, rootLayout);
+    expect(path[1].localPosition, const ui.Offset(50, 60));
   });
 
   testWidgets('PointerEvent Bubbling and stopPropagation', (tester) async {
@@ -463,5 +497,100 @@ void main() {
       ),
     ]));
     expect(tapLogs.last, 'tap: 42');
+  });
+
+  testWidgets('IgnorePointer excludes child from hit path', (tester) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(200, 200),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    final List<String> logs = [];
+
+    final app = Stack(
+      children: [
+        // Background child that is hitTestable
+        GestureDetector(
+          onPointerDown: (e) => logs.add('background_down'),
+          child: const SizedBox(width: 200, height: 200),
+        ),
+        // Foreground child wrapped in IgnorePointer
+        IgnorePointer(
+          ignoring: true,
+          child: GestureDetector(
+            onPointerDown: (e) => logs.add('foreground_down'),
+            child: const SizedBox(width: 200, height: 200),
+          ),
+        ),
+      ],
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    // Trigger pointer down event at (100, 100)
+    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
+      ui.PointerData(
+        viewId: 0,
+        change: ui.PointerChange.down,
+        physicalX: 100,
+        physicalY: 100,
+        device: 1,
+        timeStamp: Duration.zero,
+        kind: ui.PointerDeviceKind.mouse,
+      )
+    ]));
+
+    // Should only hit the background since foreground is ignored
+    expect(logs, ['background_down']);
+  });
+
+  testWidgets(
+      'GestureDetector receives untransformed localPosition even when '
+      'child is transformed', (tester) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(200, 200),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    ui.Offset? hoverLocalPos;
+
+    final app = GestureDetector(
+      onPointerHover: (e) {
+        hoverLocalPos = e.localPosition;
+      },
+      child: Transform.rotate(
+        angle: math.pi / 2.0, // 90 degrees clockwise
+        child: const SizedBox(
+          width: 100,
+          height: 100,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: ui.Color(0xFFFF5555)),
+          ),
+        ),
+      ),
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    // Trigger pointer hover event at (50, 60)
+    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
+      ui.PointerData(
+        viewId: 0,
+        change: ui.PointerChange.hover,
+        physicalX: 50,
+        physicalY: 60,
+        device: 1,
+        timeStamp: Duration.zero,
+        kind: ui.PointerDeviceKind.mouse,
+      )
+    ]));
+
+    expect(hoverLocalPos, const ui.Offset(50, 60));
   });
 }

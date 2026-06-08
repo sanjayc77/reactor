@@ -48,6 +48,15 @@ class MockHost extends Host {
   @override
   ui.VoidCallback? onDrawFrame;
 
+  /// Helper to pump a single frame in tests, ticking begin frame and draw
+  /// frame.
+  void pumpFrame([Duration? duration]) {
+    final nextTime =
+        duration ?? (lastFrameTime + const Duration(milliseconds: 16));
+    onBeginFrame?.call(nextTime);
+    onDrawFrame?.call();
+  }
+
   @override
   ui.VoidCallback? onMetricsChanged;
 
