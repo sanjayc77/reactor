@@ -25,6 +25,41 @@ Reconciler get currentReconciler {
   return currentReconciler.useState<T>(initialState, debugLabel);
 }
 
+/// Public hook: useReducer
+///
+/// An alternative to [useState] that accepts a reducer function
+/// of type `(state, action) => newState`,
+/// and returns the current state paired with a stable `dispatch` function.
+///
+/// Example:
+/// ```dart
+/// final (state, dispatch) = useReducer((state, action) {
+///   return switch (action) {
+///     'increment' => state + 1,
+///     'decrement' => state - 1,
+///     _ => state,
+///   };
+/// }, 0);
+/// ```
+(State, void Function(Action)) useReducer<State, Action>(
+  State Function(State, Action) reducer,
+  State initialState, [
+  String? debugLabel,
+]) {
+  final (state, setState) =
+      useState<State>(initialState, debugLabel ?? 'useReducer');
+
+  final latestReducer = useLatestRef(reducer);
+  final latestState = useLatestRef(state);
+
+  final dispatch = useCallback((Action action) {
+    final nextState = latestReducer.value(latestState.value, action);
+    setState(nextState);
+  }, const []);
+
+  return (state, dispatch);
+}
+
 /// Public hook: useMemo
 ///
 /// Returns a memoized value.

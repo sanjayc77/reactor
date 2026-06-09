@@ -199,4 +199,75 @@ void main() {
     // Alternate at index 2 was 'first', so second gets state 'first'.
     expect(logs, ['Second: first']);
   });
+
+  test(
+      'useReducer manages state updates and maintains stable '
+      'dispatch reference',
+      () {
+    late void Function(CounterAction) testDispatch;
+    late void Function(CounterAction) secondDispatch;
+    final stateLogs = <int>[];
+
+    final reconciler = reconcile(
+      ReducerCounterApp(
+        onRender: (state, dispatch) {
+          stateLogs.add(state);
+          testDispatch = dispatch;
+        },
+      ),
+    );
+
+    expect(stateLogs, [0]);
+
+    // Dispatch Increment
+    testDispatch(Increment());
+    expect(stateLogs, [0, 1]);
+
+    // Update parent to force a re-render of ReducerCounterApp and capture
+    // dispatch again
+    reconciler.update(
+      ReducerCounterApp(
+        onRender: (state, dispatch) {
+          stateLogs.add(state);
+          secondDispatch = dispatch;
+        },
+      ),
+    );
+
+    // Verify dispatch reference remains stable (identical)
+    expect(identical(testDispatch, secondDispatch), isTrue);
+
+    // Dispatch Decrement
+    secondDispatch(Decrement());
+    // Note: 1 is logged again because reconciler.update ran, then 0 is logged
+    // after Decrement.
+    expect(stateLogs, [0, 1, 1, 0]);
+  });
+}
+
+sealed class CounterAction {}
+class Increment extends CounterAction {}
+class Decrement extends CounterAction {}
+
+class ReducerCounterApp extends Component {
+  final void Function(int, void Function(CounterAction)) onRender;
+
+  const ReducerCounterApp({required this.onRender});
+
+  @override
+  get props => (onRender,);
+
+  @override
+  render() {
+    final (state, dispatch) = useReducer<int, CounterAction>(
+      (state, action) => switch (action) {
+        Increment() => state + 1,
+        Decrement() => state - 1,
+      },
+      0,
+    );
+
+    onRender(state, dispatch);
+    return Leaf(state);
+  }
 }
