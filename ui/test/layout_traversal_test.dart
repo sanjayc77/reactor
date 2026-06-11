@@ -272,6 +272,48 @@ void main() {
       contains('LayoutTraversal.getGeometry() cannot be called during a'),
     );
   });
+
+  testWidgets('LayoutTraversal - getGeometry caches intermediate path fibers', (
+    tester,
+  ) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(400, 400),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    IFiber? exposedFiber;
+    final app = Padding(
+      padding: const EdgeInsets.all(20),
+      child: ExposureWidget(onFiberExposed: (fiber) => exposedFiber = fiber),
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    final fiber = exposedFiber!;
+    final path = LayoutTraversal.getPositionedLayoutPath(fiber);
+    expect(path.length, 3); // leaf, padding, root
+
+    final paddingRenderFiber = path[1].fiber!;
+
+    // Query geometry for the leaf fiber. This should also cache
+    // paddingRenderFiber.
+    final leafGeom = LayoutTraversal.getGeometry(fiber);
+    expect(leafGeom, isNotNull);
+
+    // Now query the parent padding fiber. It should return the cached
+    // LayoutGeometry.
+    final parentGeom = LayoutTraversal.getGeometry(paddingRenderFiber);
+    expect(parentGeom, isNotNull);
+    expect(parentGeom!.globalOffset, ui.Offset.zero);
+    expect(parentGeom.size, const ui.Size(80, 80));
+
+    // A second query should return the exact same cached instance.
+    final parentGeom2 = LayoutTraversal.getGeometry(paddingRenderFiber);
+    expect(parentGeom2, same(parentGeom));
+  });
 }
 
 class IllegalQueryComponent extends Component {

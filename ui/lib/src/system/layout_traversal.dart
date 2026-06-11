@@ -211,15 +211,28 @@ class LayoutTraversal {
     final path = getPositionedLayoutPath(fiber);
     if (path.isEmpty) return null;
 
-    final globalOffset = path.fold<ui.Offset>(
-      ui.Offset.zero,
-      (sum, node) => sum + node.offset,
-    );
-    final geometry = LayoutGeometry(
-      globalOffset: globalOffset,
+    // Accumulate offsets top-down (root to leaf) and cache visual geometries
+    // for all layout-producing fibers along the path.
+    ui.Offset currentOffset = ui.Offset.zero;
+    for (final node in path.reversed) {
+      currentOffset += node.offset;
+      final geom = LayoutGeometry(
+        globalOffset: currentOffset,
+        size: node.size,
+      );
+      final nodeFiber = node.fiber;
+      if (nodeFiber != null) {
+        cache[nodeFiber] = geom;
+      }
+    }
+
+    // Also cache under the queried fiber (which might be a logical parent
+    // fiber).
+    final leafGeom = LayoutGeometry(
+      globalOffset: currentOffset,
       size: path.first.size,
     );
-    cache[fiber] = geometry;
-    return geometry;
+    cache[fiber] = leafGeom;
+    return leafGeom;
   }
 }
