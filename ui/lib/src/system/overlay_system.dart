@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
+import 'layout_traversal.dart';
 
 /// Context key used to lookup the active OverlayRegistry.
 final overlayRegistryContext =
@@ -221,65 +222,11 @@ class OverlayRegistry {
   }
 }
 
-class AnchorGeometry {
-  final ui.Offset globalOffset;
-  final ui.Size size;
-
-  const AnchorGeometry({
-    required this.globalOffset,
-    required this.size,
-  });
-}
-
-/// A global cache using Expando to map a Layout tree to its computed fiber
-/// offsets and sizes.
-final layoutOffsetsCache = Expando<Map<IFiber, AnchorGeometry>>();
-
-/// Retrieves or computes the mapping of fibers to their global geometry within
-/// [rootLayout].
-Map<IFiber, AnchorGeometry> _getOrComputeOffsets(Layout rootLayout) {
-  final cached = layoutOffsetsCache[rootLayout];
-  if (cached != null) {
-    return cached;
-  }
-
-  final anchorOffsets = <IFiber, AnchorGeometry>{};
-  void walk(Layout node, ui.Offset accumulatedOffset) {
-    final globalOffset = accumulatedOffset + node.offset;
-    final fiber = node.fiber;
-
-    if (fiber != null) {
-      bubbleFiber(fiber, (current) {
-        if (anchorOffsets.containsKey(current)) {
-          // Stop bubbling when we hit an already-mapped ancestor
-          return false;
-        }
-        anchorOffsets[current] = AnchorGeometry(
-          globalOffset: globalOffset,
-          size: node.size,
-        );
-        return true;
-      });
-    }
-
-    final children = node.children;
-    if (children != null) {
-      for (final child in children) {
-        walk(child, globalOffset);
-      }
-    }
-  }
-
-  walk(rootLayout, ui.Offset.zero);
-  layoutOffsetsCache[rootLayout] = anchorOffsets;
-  return anchorOffsets;
-}
-
 /// Computes the global offset of the [anchorFiber] within [rootLayout]
-/// using a single top-down layout tree walk with upward fiber propagation.
+/// using stateless geometry traversal. Keep signature for test compatibility.
 ui.Offset getAnchorOffset(Layout rootLayout, IFiber anchorFiber) {
-  final anchorOffsets = _getOrComputeOffsets(rootLayout);
-  return anchorOffsets[anchorFiber]?.globalOffset ?? ui.Offset.zero;
+  return LayoutTraversal.getGeometry(anchorFiber)?.globalOffset ??
+      ui.Offset.zero;
 }
 
 double _getVisibleAmount(double pos, double size, double viewportSize) {
@@ -317,7 +264,6 @@ class _OverlayCoordinator extends Component {
 
           final positionedOverlays = <Layout>[];
           if (overlayLayouts.isNotEmpty) {
-            final anchorOffsets = _getOrComputeOffsets(appLayout);
             final viewportSize = appLayout.size;
 
             for (int i = 0; i < overlayLayouts.length; i++) {
@@ -378,7 +324,8 @@ class _OverlayCoordinator extends Component {
                     :final offset,
                     :final collisionBehavior,
                   ):
-                  final anchorGeom = anchorOffsets[entry.anchorFiber];
+                  final anchorGeom =
+                      LayoutTraversal.getGeometry(entry.anchorFiber);
                   final anchorOffset =
                       anchorGeom?.globalOffset ?? ui.Offset.zero;
                   final anchorSize = anchorGeom?.size ?? ui.Size.zero;
@@ -462,7 +409,8 @@ class _OverlayCoordinator extends Component {
                     :final offset,
                     :final collisionBehavior,
                   ):
-                  final anchorGeom = anchorOffsets[entry.anchorFiber];
+                  final anchorGeom =
+                      LayoutTraversal.getGeometry(entry.anchorFiber);
                   final anchorOffset =
                       anchorGeom?.globalOffset ?? ui.Offset.zero;
 

@@ -71,6 +71,10 @@ class Transform extends StatelessWidget {
               Matrix4.translationValues(-translation.dx, -translation.dy, 0.0);
         }
 
+        if (effectiveTransform == Matrix4.identity()) {
+          return childLayout;
+        }
+
         return childLayout.copyWith(transform: effectiveTransform);
       },
     );

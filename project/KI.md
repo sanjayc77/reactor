@@ -56,6 +56,12 @@ A robust declarative animation system inspired by AnimeJS, built to integrate wi
 *   **`ViewMetrics` Subscription:** Global tree reassembly during window resizing has been replaced with a reactive subscription model where a `LayoutSystem` tracks a `ViewMetrics` reference via `useResource`.
 *   **Text Rendering Optimization:** Decoupled compositor boundaries using a `Layer` primitive. Added "Bake-in Alpha" to propagate opacity down to text styles, preventing heavy GPU `saveLayer` compositions.
 *   **Image Cache:** Modernized ImageCache to function via Context-based dependency injection (`ImageCacheSystem`) rather than as a global singleton.
+*   **`LayoutTraversal` & Topological Path Reductions:** A stateless bridge between the logical `IFiber` tree and the physical `Layout` tree.
+    *   **Pruning Copy-Modifications**: Wrapper components (e.g., `Transform`, `RepaintBoundary`, `Layer`) copy-modify child layouts directly (`childLayout.copyWith(...)`) instead of nesting them in `children`. `LayoutTraversal` dynamically detects and prunes these duplicate entries to keep exactly one Layout node per physical render tree node.
+    *   **Topological Reductions / Folding**:
+        *   **Global Offsets**: Accumulates relative child offsets along the positioned path bottom-up (`foldUp`) to resolve the absolute screen-space coordinate of any logical trigger.
+        *   **Matrix Transform Composition**: Composes nested matrices top-down (`foldDown`) to resolve hit-testing boundaries and rotation/scaling offsets.
+        *   **Opacity Accumulation**: Multiplies opacity factors down the layout chain (`foldDown`) to check layout visibility and bake alphas directly into leaf text paint styles (avoiding expensive compositor `saveLayer` passes).
 
 ### 3.4 Multi-View & Multi-Window
 *   **`Dispatcher` Architecture:** Extends standard rendering to support multiple views concurrently. Refactored the internal rendering to be view-aware and completely decoupled via the Dispatcher and robust Tree lifecycle disposal.
@@ -78,7 +84,11 @@ Summary of pivotal conversations and architectural shifts:
 *   **May 2026 - Reconciler Iterative Overhaul & Batching:** Overhauled `Reconciler.reconcile()` to be completely iterative, removing tail recursion for stack safety. Implemented a zero-overhead, flagless `wasEmpty && Reconciler.current == null` update throttling check to achieve perfect transactional batching. All 53 core and 31 UI tests passed.
 *   **May 2026 - Multi-View & Window metrics:** Overhauled the Layout System to react optimally to window resizing via subscriptions instead of tree reassembly. Finalized the Multi-View `Dispatcher` orchestrator.
 *   **June 2026 - Event Dispatch & Gesture Arena:** Implemented a lightweight Event Dispatch system and Gesture Disambiguation Arena. Created custom `TapGestureRecognizer` and `PanGestureRecognizer` resolving gestures via configurable `touchSlop`. Integrated multi-touch tracking using pointer IDs, and exposed public hooks (`useHover`, `usePressed`) alongside a declarative `GestureDetector` component. All gesture arbitration logic verified under comprehensive unit testing.
-*   **June 2026 - Overlay & Layer System (Phase 2):** Implemented stateless Coordinate Traversal for anchored positioning. Implemented a single top-down layout tree walk that propagates global offsets up the fiber chain using `bubbleFiber` for logical components. Removed stateful layout tracking and context-provider wrapper (`ContextProvider<View?>`) from `View` and `LayoutSystem`, localizing all coordinate calculations to `_OverlayCoordinator.measure` in $O(L+N)$ time.
+*   **June 2026 - Overlay & Layer System (Phase 2):** Implemented a stateless layout bridge (`LayoutTraversal`) to calculate absolute coordinates and dimensions for anchored positioning. 
+    *   **O(1) Layout Registration**: Replaced expensive, recursive layout tree walks with a direct $O(1)$ fiber-to-layout assignment (`_fiberLayouts[fiber] = layout;`) during layout finalization.
+    *   **Query-Time parent-relative child lookup**: Resolves true parent-positioned child offsets at query time by walking the layout-producing ancestor path and searching the parent layout's `children` list for the matching child fiber. This guarantees correctness even during partial re-renders/animation ticks which would otherwise overwrite cached offsets.
+    *   **Duplicate Pruning**: Identifies copy-modified child layouts that share physical nodes with wrapper components and dynamically prunes them from the positioned path.
+    *   **Fast-Path Caching**: Implemented a non-allocating parent pointer chain traversal (`_getRootLayout`) to check the frame geometry cache, avoiding any path list allocations or traversal loops on cache hits.
 
 ---
 

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:reactor_ui/reactor_ui.dart';
+import '../system/layout_traversal.dart';
 
 /// A component that bridges the standard build tree with the layout and draw
 /// passes.
@@ -90,13 +91,16 @@ class Render extends Component {
     // Multiply the opacity by the inherited opacity.
     final effectiveOpacity = (layout.opacity ?? 1.0) * inheritedOpacity;
 
-    return layout.copyWith(
+    final finalized = layout.copyWith(
       theme: theme,
       opacity: effectiveOpacity,
       isLayer: isLayer,
       fiber: fiber,
       hitTestable: hitTestable && layout.hitTestable,
     );
+
+    registerLayout(fiber, finalized);
+    return finalized;
   }
 
   /// Default layout measure that returns the first child's layout.

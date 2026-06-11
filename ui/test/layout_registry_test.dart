@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/system/layout_traversal.dart';
 
 
 class OffsetTrigger extends Component {
@@ -170,24 +171,17 @@ void main() {
     view.renderer.reconcile();
 
     expect(exposedFiber, isNotNull);
-    final layout = view.layout!;
-
-    // Initially, cache should be empty for this layout
-    expect(layoutOffsetsCache[layout], isNull);
+    final fiber = exposedFiber!;
 
     // First call computes and caches offsets
-    final offset1 = getAnchorOffset(layout, exposedFiber!);
-    expect(offset1, const ui.Offset(25, 25));
+    final geom1 = LayoutTraversal.getGeometry(fiber);
+    expect(geom1, isNotNull);
+    expect(geom1!.globalOffset, const ui.Offset(25, 25));
+    expect(geom1.size, const ui.Size(50, 50));
 
-    // Cache should now contain the computed offset map
-    final cachedMap = layoutOffsetsCache[layout]!;
-    final fiber = exposedFiber!;
-    expect(cachedMap[fiber]?.globalOffset, const ui.Offset(25, 25));
-    expect(cachedMap[fiber]?.size, const ui.Size(50, 50));
-
-    // Second call on the identical layout should retrieve the identical map
-    final offset2 = getAnchorOffset(layout, exposedFiber!);
-    expect(offset2, const ui.Offset(25, 25));
-    expect(layoutOffsetsCache[layout], same(cachedMap));
+    // Second call on the identical layout should retrieve the identical
+    // cached object
+    final geom2 = LayoutTraversal.getGeometry(fiber);
+    expect(geom2, same(geom1));
   });
 }

@@ -12,6 +12,7 @@ import '../builtins.dart';
 import 'transform.dart';
 import 'opacity.dart';
 import 'render.dart';
+import '../system/layout_traversal.dart';
 
 /// Configuration for an animation transition.
 class Transition {
@@ -267,51 +268,7 @@ class MotionProps {
       'width: $width, height: $height)';
 }
 
-/// A global cache using Expando to map a Layout tree to its computed fiber
-/// offsets and sizes.
-final _offsetsCache = Expando<Map<IFiber, _Geom>>();
-
-class _Geom {
-  final ui.Offset globalOffset;
-  final ui.Size size;
-  const _Geom(this.globalOffset, this.size);
-}
-
-Map<IFiber, _Geom> _getOrComputeOffsets(Layout rootLayout) {
-  final cached = _offsetsCache[rootLayout];
-  if (cached != null) {
-    return cached;
-  }
-
-  final anchorOffsets = <IFiber, _Geom>{};
-  void walk(Layout node, ui.Offset accumulatedOffset) {
-    final globalOffset = accumulatedOffset + node.offset;
-    final fiber = node.fiber;
-
-    if (fiber != null) {
-      // Walk up parent chain to propagate coordinates to logical parents
-      IFiber? current = fiber;
-      while (current != null) {
-        if (anchorOffsets.containsKey(current)) {
-          break;
-        }
-        anchorOffsets[current] = _Geom(globalOffset, node.size);
-        current = (current as Fiber).parent;
-      }
-    }
-
-    final children = node.children;
-    if (children != null) {
-      for (final child in children) {
-        walk(child, globalOffset);
-      }
-    }
-  }
-
-  walk(rootLayout, ui.Offset.zero);
-  _offsetsCache[rootLayout] = anchorOffsets;
-  return anchorOffsets;
-}
+// Offsets and geometry are computed statelessly using LayoutTraversal.
 
 /// A component that applies animated transformations to its child.
 class Motion extends Component {
@@ -403,10 +360,9 @@ class Motion extends Component {
           view.renderer.host.addPostFrameCallback(() {
             final currentLayout = view.layout;
             if (currentLayout != null) {
-              final offsets = _getOrComputeOffsets(currentLayout);
-              final geom = offsets[fiber];
+              final geom = LayoutTraversal.getGeometry(fiber);
               if (geom != null) {
-                final targetRect = geom.globalOffset & geom.size;
+                final targetRect = geom.bounds;
                 final ghostRect = snapshot.globalBounds;
 
                 // Target is (0, 0) relative to target layout slot
@@ -453,13 +409,12 @@ class Motion extends Component {
           // Save coordinate snapshot on unmount
           final currentLayout = view?.layout;
           if (currentLayout != null) {
-            final offsets = _getOrComputeOffsets(currentLayout);
-            final geom = offsets[fiber];
+            final geom = LayoutTraversal.getGeometry(fiber);
             if (geom != null) {
               registry.saveSnapshot(
                 activeKey,
                 MotionSnapshot(
-                  globalBounds: geom.globalOffset & geom.size,
+                  globalBounds: geom.bounds,
                   opacity: current.opacity ?? 1.0,
                   timestamp: DateTime.now(),
                 ),
@@ -588,28 +543,25 @@ class Motion extends Component {
         final tx = x ?? 0.0;
         final ty = y ?? 0.0;
         final tz = z ?? 0.0;
-        if (tx != 0.0 || ty != 0.0 || tz != 0.0) {
-          transformMatrix.translateByDouble(tx, ty, tz, 1.0);
-          hasTransform = true;
-        }
+        transformMatrix.translateByDouble(tx, ty, tz, 1.0);
+        hasTransform = true;
       }
-      if (rotateX != null && rotateX != 0.0) {
+      if (rotateX != null) {
         transformMatrix.rotateX(rotateX);
         hasTransform = true;
       }
-      if (rotateY != null && rotateY != 0.0) {
+      if (rotateY != null) {
         transformMatrix.rotateY(rotateY);
         hasTransform = true;
       }
-      if (rotateZ != null && rotateZ != 0.0) {
+      if (rotateZ != null) {
         transformMatrix.rotateZ(rotateZ);
         hasTransform = true;
       }
-      if (scale != null && scale != 1.0) {
+      if (scale != null) {
         transformMatrix.scaleByDouble(scale, scale, 1.0, 1.0);
         hasTransform = true;
-      } else if ((scaleX != null && scaleX != 1.0) ||
-          (scaleY != null && scaleY != 1.0)) {
+      } else if (scaleX != null || scaleY != null) {
         transformMatrix.scaleByDouble(scaleX ?? 1.0, scaleY ?? 1.0, 1.0, 1.0);
         hasTransform = true;
       }

@@ -16,6 +16,7 @@ class View {
   ui.Size _physicalSize;
   double _devicePixelRatio;
   final Set<void Function()> _listeners = {};
+  final Set<void Function()> _layoutListeners = {};
 
   /// The callback that dispatches pointer data to the [EventSystem].
   void Function(ui.PointerData)? pointerDispatcher;
@@ -48,6 +49,11 @@ class View {
 
   void addListener(void Function() listener) => _listeners.add(listener);
   void removeListener(void Function() listener) => _listeners.remove(listener);
+
+  void addLayoutListener(void Function() listener) =>
+      _layoutListeners.add(listener);
+  void removeLayoutListener(void Function() listener) =>
+      _layoutListeners.remove(listener);
 
   void update({
     required ui.Size physicalSize,
@@ -135,6 +141,11 @@ class View {
 
     final picture = recorder.endRecording();
     renderPicture(picture);
+
+    // Notify layout listeners that a new layout has been updated and drawn
+    for (final listener in List.from(_layoutListeners)) {
+      listener();
+    }
   }
 
   void renderPicture(ui.Picture picture) {
