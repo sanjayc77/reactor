@@ -68,9 +68,9 @@ abstract class Component extends Iterable<Component> {
   /// configuration, layout, or styling values.
   @mustCallSuper
   Map<String, dynamic> toDebugJSON() => {
-        'type': runtimeType.toString(),
-        'key': key.toString(),
-      };
+    'type': runtimeType.toString(),
+    'key': key.toString(),
+  };
 
   /// Returns the child component structure.
   ///
@@ -80,46 +80,3 @@ abstract class Component extends Iterable<Component> {
   /// - [null] (for leaf nodes)
   Iterable<Component>? render();
 }
-
-// /// [Widget] is a [Component] that allows separation of state creation using [createState]
-// /// and a [build] method that renders using the created state.
-// ///
-// /// It provides a Flutter-like [Widget] class that allows composing UI using the [build] method.
-// ///
-// /// Example:
-// /// ```dart
-// /// typedef ButtonState = ({int count, Function(int) setCount});
-// ///
-// /// class Button extends Widget<ButtonState> {
-// ///   const Button();
-// ///
-// ///   @override
-// ///   ButtonState createState() {
-// ///     final (count, setCount) = useState<int>(0);
-// ///     return (count: count, setCount: setCount);
-// ///   }
-// ///
-// ///   @override
-// ///   Component build(ButtonState state) {
-// ///     return Text('Button ${state.count}');
-// ///   }
-// /// }
-// /// ```
-// @immutable
-// abstract class Widget<T> extends Component {
-//   const Widget();
-
-//   /// Creates the state for this widget.
-//   T createState();
-
-//   /// Builds the component structure using the given state. Override this method.
-//   Component build(T state);
-
-//   /// Returns the child component structure by calling [build].
-//   /// Don't override this method.
-//   @override
-//   Component? render() {
-//     T state = createState();
-//     return build(state);
-//   }
-// }

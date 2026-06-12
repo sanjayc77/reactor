@@ -2,6 +2,8 @@ name: reactor_text
 description: Text rendering and typography support for Reactor using dart_pretext.
 version: 0.1.0
 publish_to: none
+repository: https://github.com/sanjayc77/reactor/tree/main/text
+issue_tracker: https://github.com/sanjayc77/reactor/issues
 
 environment:
   sdk: ^3.0.0

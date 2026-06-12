@@ -1,7 +1,9 @@
-name: devtool
+name: reactor_devtools
 description: DevTools extension UI for Reactor
 version: 1.0.0
 publish_to: none
+repository: https://github.com/sanjayc77/reactor/tree/main/devtool
+issue_tracker: https://github.com/sanjayc77/reactor/issues
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

@@ -1,7 +1,9 @@
 name: reactor_ui
-description: A functional UI framework for Reactor using dart:ui.
+description: A functional UI framework for Reactor using dart:ui for canvas rendering.
 version: 0.1.0
 publish_to: none
+repository: https://github.com/sanjayc77/reactor/tree/main/ui
+issue_tracker: https://github.com/sanjayc77/reactor/issues
 
 environment:
   sdk: ^3.10.0

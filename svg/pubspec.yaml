@@ -2,6 +2,8 @@ name: reactor_svg
 description: SVG and vector graphics rendering support for Reactor.
 version: 0.1.0
 publish_to: none
+repository: https://github.com/sanjayc77/reactor/tree/main/svg
+issue_tracker: https://github.com/sanjayc77/reactor/issues
 
 environment:
   sdk: ^3.0.0

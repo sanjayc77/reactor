@@ -2,6 +2,8 @@ name: reactor_dom
 description: A DOM rendering backend for the reactor component library.
 version: 1.0.0
 publish_to: none
+repository: https://github.com/sanjayc77/reactor/tree/main/dom
+issue_tracker: https://github.com/sanjayc77/reactor/issues
 
 environment:
   sdk: ^3.10.4

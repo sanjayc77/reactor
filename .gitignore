@@ -22,3 +22,14 @@ doc/api/
 .idea/
 *.iml
 .flutter-plugins-dependencies
+
+# Exclude repo-specific workspace meta
+.agent/
+.vscode/
+.antigravitycli/
+project/
+
+# Exclude subproject-specific docs, discussion, ideas folders
+**/docs/
+**/discussion/
+**/ideas/

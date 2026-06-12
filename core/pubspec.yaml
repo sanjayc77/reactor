@@ -1,12 +1,12 @@
 name: reactor_core
-description: A starting point for Dart libraries or applications.
+description: Reactor is a passive React-style topological reconciler engine.
 version: 1.0.2
-# repository: https://github.com/my_org/my_repo
+repository: https://github.com/sanjayc77/reactor/tree/main/core
+issue_tracker: https://github.com/sanjayc77/reactor/issues
 
 environment:
   sdk: ^3.10.0
 
-# Add regular dependencies here.
 dependencies:
   meta: ^1.17.0
 
