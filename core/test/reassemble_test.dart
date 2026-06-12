@@ -30,12 +30,7 @@ void main() {
     test('marks all fibers as dirty recursively and re-renders', () {
       bool needUpdateCalled = false;
       final r = reconcile(
-        const Wrapper(
-          children: [
-            Counter('a'),
-            Counter('b'),
-          ],
-        ),
+        const Wrapper(children: [Counter('a'), Counter('b')]),
         (rec) => needUpdateCalled = true,
       );
 
@@ -78,12 +73,15 @@ void main() {
     test('works with Gather continuations (Resume)', () {
       int resumeCount = 0;
 
-      final r = reconcile(Gather<int>(
+      final r = reconcile(
+        Gather<int>(
           children: const [Yeet(value: 1)],
           then: (values) {
             resumeCount++;
             return null;
-          }));
+          },
+        ),
+      );
 
       r.reconcile();
       expect(resumeCount, 1);

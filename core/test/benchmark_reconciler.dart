@@ -110,11 +110,11 @@ class BenchmarkResult {
   BenchmarkResult(this.name, this.initialMs, this.updateMs, this.identicalMs);
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'initialMs': initialMs,
-        'updateMs': updateMs,
-        'identicalMs': identicalMs,
-      };
+    'name': name,
+    'initialMs': initialMs,
+    'updateMs': updateMs,
+    'identicalMs': identicalMs,
+  };
 
   factory BenchmarkResult.fromJson(Map<String, JSONVariant> json) =>
       BenchmarkResult(
@@ -125,10 +125,12 @@ class BenchmarkResult {
       );
 
   void report() {
-    print("${name.padRight(25)} | "
-        "Init: ${initialMs.toStringAsFixed(2)}ms | "
-        "Upd: ${updateMs.toStringAsFixed(2)}ms | "
-        "Id: ${identicalMs.toStringAsFixed(2)}ms");
+    print(
+      "${name.padRight(25)} | "
+      "Init: ${initialMs.toStringAsFixed(2)}ms | "
+      "Upd: ${updateMs.toStringAsFixed(2)}ms | "
+      "Id: ${identicalMs.toStringAsFixed(2)}ms",
+    );
   }
 }
 
@@ -152,8 +154,12 @@ double measure(void Function() fn, {int iterations = 100}) {
   return sw.elapsedMicroseconds / (count * 1000.0);
 }
 
-BenchmarkResult runBenchmark(String name, Component initial, Component update,
-    {int iterations = 100}) {
+BenchmarkResult runBenchmark(
+  String name,
+  Component initial,
+  Component update, {
+  int iterations = 100,
+}) {
   late Reconciler reconciler;
 
   // Initial render measurement
@@ -197,14 +203,30 @@ void main(List<String> args) {
 
   final results = <BenchmarkResult>[];
 
-  results.add(runBenchmark("Wide Tree (10k)", const WideTree(10000),
-      const WideTree(10000, reverse: true)));
-  results.add(runBenchmark(
-      "Deep Tree (1k)", const DeepTree(1000), const DeepTree(1001)));
-  results.add(runBenchmark("Context (1k)", const ContextProviderBench(1, 1000),
-      const ContextProviderBench(2, 1000)));
-  results.add(runBenchmark("Capture (1k)", const CaptureBoundary(1000),
-      const CaptureBoundary(1000)));
+  results.add(
+    runBenchmark(
+      "Wide Tree (10k)",
+      const WideTree(10000),
+      const WideTree(10000, reverse: true),
+    ),
+  );
+  results.add(
+    runBenchmark("Deep Tree (1k)", const DeepTree(1000), const DeepTree(1001)),
+  );
+  results.add(
+    runBenchmark(
+      "Context (1k)",
+      const ContextProviderBench(1, 1000),
+      const ContextProviderBench(2, 1000),
+    ),
+  );
+  results.add(
+    runBenchmark(
+      "Capture (1k)",
+      const CaptureBoundary(1000),
+      const CaptureBoundary(1000),
+    ),
+  );
 
   // Load baseline if comparing
   Map<String, BenchmarkResult>? baseline;
@@ -212,12 +234,15 @@ void main(List<String> args) {
     final file = File(comparePath);
     if (file.existsSync()) {
       final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-      final baselineList = (json['results'] as List)
-          .map((e) => BenchmarkResult.fromJson(e as Map<String, dynamic>));
+      final baselineList = (json['results'] as List).map(
+        (e) => BenchmarkResult.fromJson(e as Map<String, dynamic>),
+      );
       baseline = {for (var r in baselineList) r.name: r};
     } else {
-      console.writeLine("Warning: Baseline file not found at $comparePath",
-          TextAlignment.left);
+      console.writeLine(
+        "Warning: Baseline file not found at $comparePath",
+        TextAlignment.left,
+      );
     }
   }
 
@@ -283,8 +308,10 @@ void main(List<String> args) {
   }
 
   if (hasRegression) {
-    console.writeLine("\x1B[31mPerformance regression detected! "
-        "(Threshold: $threshold%)\x1B[0m");
+    console.writeLine(
+      "\x1B[31mPerformance regression detected! "
+      "(Threshold: $threshold%)\x1B[0m",
+    );
     exit(1);
   } else if (comparePath != null) {
     console.writeLine("\x1B[32mPerformance check passed!\x1B[0m");

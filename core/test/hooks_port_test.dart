@@ -6,11 +6,13 @@ void main() {
   group('Hooks Port', () {
     test('holds state (useState)', () {
       double? captured;
-      reconcile(TestComponent((_) {
-        final (foo, _) = useState(0.5);
-        captured = foo;
-        return null;
-      }));
+      reconcile(
+        TestComponent((_) {
+          final (foo, _) = useState(0.5);
+          captured = foo;
+          return null;
+        }),
+      );
 
       expect(captured, 0.5);
     });
@@ -20,15 +22,18 @@ void main() {
       double? memoValue;
       void Function(int) setTrigger = (_) {};
 
-      reconcile(TestComponent((_) {
-        renders++;
-        final (count, setCount) = useState(0);
-        setTrigger = setCount;
+      reconcile(
+        TestComponent((_) {
+          renders++;
+          final (count, setCount) = useState(0);
+          setTrigger = setCount;
 
-        memoValue =
-            useMemo(() => double.parse(renders.toString()) * 1.5, [count < 2]);
-        return null;
-      }));
+          memoValue = useMemo(() => double.parse(renders.toString()) * 1.5, [
+            count < 2,
+          ]);
+          return null;
+        }),
+      );
 
       expect(memoValue, 1.5);
       expect(renders, 1);
@@ -49,14 +54,16 @@ void main() {
       late Function callback;
       void Function(int) setTrigger = (_) {};
 
-      reconcile(TestComponent((_) {
-        renders++;
-        final (count, setCount) = useState(0);
-        setTrigger = setCount;
+      reconcile(
+        TestComponent((_) {
+          renders++;
+          final (count, setCount) = useState(0);
+          setTrigger = setCount;
 
-        callback = useCallback(() => count, [count < 2]);
-        return null;
-      }));
+          callback = useCallback(() => count, [count < 2]);
+          return null;
+        }),
+      );
 
       final cb1 = callback;
 

@@ -8,9 +8,9 @@ class TestLeaf extends Component {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'leafProp': 'hello',
-      };
+    ...super.toDebugJSON(),
+    'leafProp': 'hello',
+  };
 
   @override
   Iterable<Component>? render() => null;
@@ -23,9 +23,13 @@ class TestParent extends Component {
   @override
   Iterable<Component>? render() {
     useState(10, 'myState');
-    useEffect(() {
-      return null;
-    }, [], 'myEffect');
+    useEffect(
+      () {
+        return null;
+      },
+      [],
+      'myEffect',
+    );
     return child;
   }
 }
@@ -90,8 +94,10 @@ void main() {
 
     test('useContext and useCapture hook tagging', () {
       final myDataContext = createContext<String>('defaultVal', 'myDataCtx');
-      final myCaptureContext =
-          createContext<String>('defaultVal', 'myCaptureCtx');
+      final myCaptureContext = createContext<String>(
+        'defaultVal',
+        'myCaptureCtx',
+      );
 
       final reconciler = reconcile(
         ContextProvider<String>(

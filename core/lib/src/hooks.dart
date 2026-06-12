@@ -8,7 +8,8 @@ Reconciler get currentReconciler {
   final reconciler = Reconciler.current;
   if (reconciler == null) {
     throw StateError(
-        'Hooks can only be called while a component is rendering.');
+      'Hooks can only be called while a component is rendering.',
+    );
   }
   return reconciler;
 }
@@ -46,8 +47,10 @@ Reconciler get currentReconciler {
   State initialState, [
   String? debugLabel,
 ]) {
-  final (state, setState) =
-      useState<State>(initialState, debugLabel ?? 'useReducer');
+  final (state, setState) = useState<State>(
+    initialState,
+    debugLabel ?? 'useReducer',
+  );
 
   final latestReducer = useLatestRef(reducer);
   final latestState = useLatestRef(state);
@@ -68,10 +71,17 @@ Reconciler get currentReconciler {
 /// ```dart
 /// final value = useMemo(() => computeExpensiveValue(a, b), [a, b]);
 /// ```
-T useMemo<T>(T Function() factory, List<Object?> dependencies,
-    [String? debugLabel]) {
+T useMemo<T>(
+  T Function() factory,
+  List<Object?> dependencies, [
+  String? debugLabel,
+]) {
   return currentReconciler.useResource(
-      (_) => factory(), dependencies, 'useMemo', debugLabel);
+    (_) => factory(),
+    dependencies,
+    'useMemo',
+    debugLabel,
+  );
 }
 
 /// Public hook: useCallback
@@ -82,10 +92,17 @@ T useMemo<T>(T Function() factory, List<Object?> dependencies,
 /// ```dart
 /// final callback = useCallback(() => print(count), [count]);
 /// ```
-T useCallback<T extends Function>(T callback, List<Object?> dependencies,
-    [String? debugLabel]) {
+T useCallback<T extends Function>(
+  T callback,
+  List<Object?> dependencies, [
+  String? debugLabel,
+]) {
   return currentReconciler.useResource(
-      (_) => callback, dependencies, 'useCallback', debugLabel);
+    (_) => callback,
+    dependencies,
+    'useCallback',
+    debugLabel,
+  );
 }
 
 /// Public hook: useEffect
@@ -99,10 +116,16 @@ T useCallback<T extends Function>(T callback, List<Object?> dependencies,
 ///   return () => print('Unmounted');
 /// }, []);
 /// ```
-void useEffect(EffectCallback effect, List<Object?> dependencies,
-    [String? debugLabel]) {
-  currentReconciler.useEffect(effect,
-      dependencies: dependencies, debugLabel: debugLabel);
+void useEffect(
+  EffectCallback effect,
+  List<Object?> dependencies, [
+  String? debugLabel,
+]) {
+  currentReconciler.useEffect(
+    effect,
+    dependencies: dependencies,
+    debugLabel: debugLabel,
+  );
 }
 
 /// Public hook: useContext
@@ -151,11 +174,17 @@ Ref<T> useRef<T>(T initialValue, [String? debugLabel]) {
 ///   return sub;
 /// }, [stream]);
 /// ```
-T useResource<T>(T Function(void Function(void Function()) onDispose) create,
-    List<Object?> keys,
-    [String? debugLabel]) {
+T useResource<T>(
+  T Function(void Function(void Function()) onDispose) create,
+  List<Object?> keys, [
+  String? debugLabel,
+]) {
   return currentReconciler.useResource<T>(
-      create, keys, 'useResource', debugLabel);
+    create,
+    keys,
+    'useResource',
+    debugLabel,
+  );
 }
 
 /// Public hook: useLatestRef
@@ -236,34 +265,41 @@ IFiber? useProvider<T>(Context<T> context) {
 /// ```dart
 /// final asyncState = useFuture(myFuture);
 /// ```
-AsyncValue<T> useFuture<T>(Future<T> future,
-    [String? debugLabel]) {
-  final state = useState<AsyncValue<T>>(AsyncLoading<T>(),
-      debugLabel != null ? '$debugLabel:state' : 'useFuture:state');
+AsyncValue<T> useFuture<T>(Future<T> future, [String? debugLabel]) {
+  final state = useState<AsyncValue<T>>(
+    AsyncLoading<T>(),
+    debugLabel != null ? '$debugLabel:state' : 'useFuture:state',
+  );
 
-  useEffect(() {
-    // If the future changed, immediately reset to loading state
-    if (state.$1 is! AsyncLoading<T>) {
-      state.$2(AsyncLoading<T>());
-    }
-    var isCancelled = false;
-
-    future.then((data) {
-      if (!isCancelled) {
-        state.$2(AsyncData<T>(data));
+  useEffect(
+    () {
+      // If the future changed, immediately reset to loading state
+      if (state.$1 is! AsyncLoading<T>) {
+        state.$2(AsyncLoading<T>());
       }
-    }).catchError((error) {
-      if (!isCancelled) {
-        state.$2(AsyncError<T>(error));
-      }
-    });
+      var isCancelled = false;
 
-    // Cleanup: If the component unmounts or the future changes,
-    // mark the current subscription as cancelled so stale data is ignored.
-    return () {
-      isCancelled = true;
-    };
-  }, [future], debugLabel != null ? '$debugLabel:effect' : 'useFuture:effect');
+      future
+          .then((data) {
+            if (!isCancelled) {
+              state.$2(AsyncData<T>(data));
+            }
+          })
+          .catchError((error) {
+            if (!isCancelled) {
+              state.$2(AsyncError<T>(error));
+            }
+          });
+
+      // Cleanup: If the component unmounts or the future changes,
+      // mark the current subscription as cancelled so stale data is ignored.
+      return () {
+        isCancelled = true;
+      };
+    },
+    [future],
+    debugLabel != null ? '$debugLabel:effect' : 'useFuture:effect',
+  );
 
   return state.$1;
 }
@@ -278,12 +314,16 @@ AsyncValue<T> useFuture<T>(Future<T> future,
 /// final asyncState = useAsync(() => getUserData(userId), [userId]);
 /// ```
 AsyncValue<T> useAsync<T>(
-    Future<T> Function() callback,
-    [List<Object?> keys = const [],
-    String? debugLabel]) {
+  Future<T> Function() callback, [
+  List<Object?> keys = const [],
+  String? debugLabel,
+]) {
   // Generate a stable future, recreating it only if keys change
-  final future = useMemo(callback, keys,
-      debugLabel != null ? '$debugLabel:memo' : 'useAsync:memo');
+  final future = useMemo(
+    callback,
+    keys,
+    debugLabel != null ? '$debugLabel:memo' : 'useAsync:memo',
+  );
 
   // Track the state of the stable future
   return useFuture(future, debugLabel);
@@ -297,13 +337,15 @@ sealed class AsyncValue<T> {
 /// Represents an asynchronous operation that has completed successfully with
 /// data.
 final class AsyncData<T> extends AsyncValue<T> {
+  /// The resulting data value of the completed asynchronous operation.
   final T data;
+
+  /// Creates a new successful [AsyncData] instance with [data].
   const AsyncData(this.data);
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AsyncData<T> && data == other.data;
+      identical(this, other) || other is AsyncData<T> && data == other.data;
 
   @override
   int get hashCode => data.hashCode;
@@ -314,13 +356,15 @@ final class AsyncData<T> extends AsyncValue<T> {
 
 /// Represents an asynchronous operation that has completed with an error.
 final class AsyncError<T> extends AsyncValue<T> {
+  /// The error thrown by the failed asynchronous operation.
   final Object error;
+
+  /// Creates a new failed [AsyncError] instance with [error].
   const AsyncError(this.error);
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AsyncError<T> && error == other.error;
+      identical(this, other) || other is AsyncError<T> && error == other.error;
 
   @override
   int get hashCode => error.hashCode;
@@ -331,6 +375,7 @@ final class AsyncError<T> extends AsyncValue<T> {
 
 /// Represents an asynchronous operation that is currently loading.
 final class AsyncLoading<T> extends AsyncValue<T> {
+  /// Creates a new [AsyncLoading] instance.
   const AsyncLoading();
 
   @override

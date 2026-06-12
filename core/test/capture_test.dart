@@ -56,7 +56,7 @@ class App extends Component {
           return Layout(captured);
         },
         children: Parent(values),
-      )
+      ),
     ];
   }
 }
@@ -83,7 +83,7 @@ class NestedStructure extends Component {
           return null;
         },
         children: const [
-          Item('Inner')
+          Item('Inner'),
         ], // 'Inner' should not leak to outerValues
       ),
       const Item('Outer2'),
@@ -104,7 +104,7 @@ class NestedCaptureApp extends Component {
           return null;
         },
         children: const NestedStructure(),
-      )
+      ),
     ];
   }
 }
@@ -144,7 +144,7 @@ class BailedOutCaptureApp extends Component {
           return null;
         },
         children: const DeepStateChild(),
-      )
+      ),
     ];
   }
 }
@@ -190,7 +190,7 @@ class SwapperApp extends Component {
           return null;
         },
         children: const ParentSwapper(),
-      )
+      ),
     ];
   }
 }
@@ -237,8 +237,7 @@ void main() {
     expect(testOuterValues, equals(['Outer1', 'Outer2']));
   });
 
-  test(
-      'Bailed-out Capture evaluates then callback when deep descendant '
+  test('Bailed-out Capture evaluates then callback when deep descendant '
       'changes captures', () {
     reconcile(const BailedOutCaptureApp());
     expect(testOuterValues, equals(['Initial']));
@@ -257,13 +256,15 @@ void main() {
     expect(testCapturedValues, equals(['A']));
   });
 
-  test('Invalidates capture reductions correctly when subtree topology swaps',
-      () {
-    reconcile(const SwapperApp());
-    expect(testCapturedValues, isEmpty);
+  test(
+    'Invalidates capture reductions correctly when subtree topology swaps',
+    () {
+      reconcile(const SwapperApp());
+      expect(testCapturedValues, isEmpty);
 
-    // Trigger swapper to mount ChildB which captures 'ValueB'
-    testSetShowB!(true);
-    expect(testCapturedValues, equals(['ValueB']));
-  });
+      // Trigger swapper to mount ChildB which captures 'ValueB'
+      testSetShowB!(true);
+      expect(testCapturedValues, equals(['ValueB']));
+    },
+  );
 }

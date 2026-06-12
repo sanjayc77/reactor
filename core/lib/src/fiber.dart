@@ -2,11 +2,21 @@ import 'component.dart';
 import 'builtins.dart';
 import 'reconciler.dart';
 
+/// An interface representing a reactive fiber node in the component tree.
 abstract class IFiber {
+  /// The unique identifier of this fiber.
   int get id;
+
+  /// The component instance associated with this fiber.
   Component get component;
+
+  /// Injects or updates a context value for this fiber's subtree.
   void provide(Context ctx, dynamic value);
+
+  /// Yields a value upwards to the nearest matching spatial boundary.
   void yeet(dynamic value);
+
+  /// Gathers spatial reductions yielded by descendant fibers.
   dynamic gather({bool self = true});
 }
 
@@ -20,15 +30,15 @@ class Fiber implements IFiber, Comparable<Fiber> {
   @override
   Component component;
 
-  // Creates a new fiber for the given component.
+  /// Creates a new [Fiber] associated with the given [component].
   Fiber({
     required this.id,
     required this.component,
     this.parent,
     YeetState? yeets,
-  })  : depth = (parent?.depth ?? -1) + 1,
-        context = parent?.context ?? const FiberContext.empty(),
-        yeets = yeets ?? parent?.yeets?.fork();
+  }) : depth = (parent?.depth ?? -1) + 1,
+       context = parent?.context ?? const FiberContext.empty(),
+       yeets = yeets ?? parent?.yeets?.fork();
 
   /// The parent fiber in the fiber tree.
   Fiber? parent;
@@ -39,6 +49,8 @@ class Fiber implements IFiber, Comparable<Fiber> {
   // --- Continuations ---
   // If this fiber is a reducing boundary (like mapReduce or gather),
   // 'next' points to the continuation fiber that executes AFTER children.
+  /// Points to the continuation fiber (e.g., for [Gather] boundaries) that
+  /// executes after children.
   Fiber? next;
 
   /// The depth of the fiber in the fiber tree.
@@ -242,6 +254,7 @@ class HookState {
   /// The type of hook (e.g. 'useState', 'useEffect') for debug inspection.
   String? debugType;
 
+  /// Disposes of the resources held by this hook state.
   void dispose() {
     if (cleanup is Function) {
       cleanup!();
@@ -289,6 +302,7 @@ class FiberContext {
 
   const FiberContext._(this._parent, this._key, this._value, this._root);
 
+  /// Creates an empty, root [FiberContext] with no inherited providers.
   const FiberContext.empty() : this._(null, null, null, null);
 
   /// Creates a new context based on the current one, overriding a specific key
@@ -349,8 +363,11 @@ class FiberContext {
 /// A lightweight, compatibility map-like interface for looking up Ref values.
 class ContextValuesView {
   final FiberContext _context;
+
+  /// Creates a new [ContextValuesView] wrapping the given [_context].
   const ContextValuesView(this._context);
 
+  /// Retrieves the stable [Ref] for the given [ctx].
   Ref? operator [](Context ctx) => _context.lookupRef(ctx);
 }
 
@@ -358,11 +375,15 @@ class ContextValuesView {
 /// Fibers.
 class ContextRootsView {
   final FiberContext _context;
+
+  /// Creates a new [ContextRootsView] wrapping the given [_context].
   const ContextRootsView(this._context);
 
+  /// Retrieves the provider [Fiber] for the given [ctx].
   Fiber? operator [](Context ctx) => _context.lookupRoot(ctx);
 }
 
+/// Represents the spatial reduction state for bubbling yielded values.
 class YeetState<T, R> {
   /// The ID of the scope (the Gather fiber's ID).
   final int id;
@@ -385,6 +406,7 @@ class YeetState<T, R> {
   /// The nearest parent scope (for bubbling).
   final YeetState? parent;
 
+  /// Creates a new [YeetState] instance with the given configuration.
   YeetState({
     required this.id,
     required this.emit,
@@ -501,8 +523,9 @@ class YeetState<T, R> {
 
   @override
   String toString() {
-    final valStr =
-        value == null ? 'null' : '"${value.toString().replaceAll('"', '\\"')}"';
+    final valStr = value == null
+        ? 'null'
+        : '"${value.toString().replaceAll('"', '\\"')}"';
     final reducedStr = reduced == null
         ? 'null'
         : '"${reduced.toString().replaceAll('"', '\\"')}"';

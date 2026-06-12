@@ -91,6 +91,7 @@ Map<String, dynamic> snapshotFiberTree(Fiber root) {
     }
     return map;
   }
+
   return serialize(root);
 }
 
@@ -157,8 +158,13 @@ class BucketQueue {
   int _minDepth = 0;
   int _length = 0;
 
+  /// Returns true if the queue contains no elements.
   bool get isEmpty => _length == 0;
+
+  /// Returns true if the queue contains at least one element.
   bool get isNotEmpty => _length > 0;
+
+  /// The total number of elements currently in the queue.
   int get length => _length;
 
   /// Adds a [fiber] to the queue.

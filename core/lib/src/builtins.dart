@@ -3,11 +3,18 @@ import 'package:reactor_core/src/fiber.dart';
 import 'component.dart';
 import 'hooks.dart';
 
+/// Base class for components that provide a context value to their descendants.
 abstract class Provider<T> extends Component {
+  /// The [Context] instance associated with this provider.
   final Context<T> context;
+
+  /// The child component structure.
   final Component? child;
+
+  /// The value to provide to descendants subscribing to this context.
   final dynamic value;
 
+  /// Creates a new [Provider] component.
   const Provider({
     super.key,
     required this.context,
@@ -20,10 +27,10 @@ abstract class Provider<T> extends Component {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'context': context.debugName ?? context.runtimeType.toString(),
-        'value': value.toString(),
-      };
+    ...super.toDebugJSON(),
+    'context': context.debugName ?? context.runtimeType.toString(),
+    'value': value.toString(),
+  };
 
   @override
   Iterable<Component>? render() {
@@ -37,9 +44,14 @@ abstract class Provider<T> extends Component {
 ///
 /// Use [createContext] to create a new [Context] object.
 class Context<T> {
+  /// The fallback value returned when no matching [Provider] is found in the
+  /// ancestry.
   final T? defaultValue;
+
+  /// An optional debug name to identify this context.
   final String? debugName;
 
+  /// Creates a new [Context] with an optional default value and debug name.
   const Context({this.defaultValue, this.debugName});
 }
 
@@ -54,6 +66,7 @@ Context<T> createContext<T>(T? defaultValue, [String? debugName]) {
 /// A component that provides a value for a specific [Context] to its
 /// descendants.
 final class ContextProvider<T> extends Provider<T> {
+  /// Creates a new [ContextProvider] component.
   const ContextProvider({
     super.key,
     required super.context,
@@ -67,29 +80,41 @@ final class ContextProvider<T> extends Provider<T> {
 /// [localValue] is the value yeeted by the current node (null if it's a
 /// branch).
 /// [childrenResults] is a list of results already reduced from the subtrees.
-typedef SpatialReducer<T, R> = R Function(
-    T? localValue, List<R> childrenResults);
+typedef SpatialReducer<T, R> =
+    R Function(T? localValue, List<R> childrenResults);
 
+/// A function that maps a yeeted value of type [T] before propagation.
 typedef SpatialEmitter<T> = T Function(T value);
 
+/// The default emitter that returns the yielded value unchanged.
 T defaultEmitter<T>(T value) => value;
 
+/// The default accumulator reducer that gathers all yielded values in a list.
 R defaultAccumulater<T, R>(T? localValue, List<R> childrenResults) {
   return [
-    ?localValue,
-    ...childrenResults.expand((list) => list as Iterable),
-  ].toList() as R;
+        ?localValue,
+        ...childrenResults.expand((list) => list as Iterable),
+      ].toList()
+      as R;
 }
 
+/// The default reducer that selects the first non-null yielded value.
 R defaultReducer<T, R>(T? localValue, List<R> childrenResults) {
   return (localValue ?? childrenResults.firstOrNull) as R;
 }
 
+/// A spatial boundary component that gathers values yielded by descendants.
 final class Gather<T> extends Component {
+  /// The children components to render inside this boundary.
   final Iterable<Component> children;
+
+  /// A builder function that constructs the layout from the gathered values.
   final Iterable<Component>? Function(List<T> values) then;
+
+  /// The spatial reducer to aggregate values.
   final SpatialReducer reducer;
 
+  /// Creates a new [Gather] boundary.
   const Gather({
     super.key,
     required this.children,
@@ -102,25 +127,29 @@ final class Gather<T> extends Component {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'childrenCount': children.length,
-        'reducer': reducer.runtimeType.toString(),
-      };
+    ...super.toDebugJSON(),
+    'childrenCount': children.length,
+    'reducer': reducer.runtimeType.toString(),
+  };
 
   @override
   Iterable<Component>? render() {
     return children;
   }
 
-  /// Internal helper to allow the Reconciler to cast dynamic lists.
+  /// Internal helper to invoke [then] with safely cast values.
   Iterable<Component>? executeThen(dynamic values) {
     return then((values as List).cast<T>().toList());
   }
 }
 
+/// A keyed spatial gather boundary that intercepts values yielded to a
+/// specific [Context].
 final class Capture<T> extends Gather<T> {
+  /// The context associated with this capture boundary.
   final Context<T> context;
 
+  /// Creates a new [Capture] boundary.
   const Capture({
     super.key,
     required this.context,
@@ -147,9 +176,12 @@ final class Capture<T> extends Gather<T> {
   }
 }
 
+/// A gather boundary that maps each yielded value before executing a reducer.
 final class MapReducer<T, R> extends Gather<T> {
+  /// The function to map yielded values.
   final SpatialEmitter mapper;
 
+  /// Creates a new [MapReducer] boundary.
   const MapReducer({
     super.key,
     required super.children,
@@ -159,16 +191,20 @@ final class MapReducer<T, R> extends Gather<T> {
   });
 }
 
+/// A leaf component that yields a value upwards to the nearest [Gather]
+/// boundary.
 final class Yeet<T> extends Component {
+  /// The value to yield upwards.
   final T value;
 
+  /// Creates a new [Yeet] component.
   const Yeet({super.key, required this.value});
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'value': value.toString(),
-      };
+    ...super.toDebugJSON(),
+    'value': value.toString(),
+  };
 
   @override
   Iterable<Component>? render() {
@@ -186,6 +222,7 @@ final class Yeet<T> extends Component {
 /// establish a boundary that intercepts values yielded by [Yeet] in descendant
 /// components.
 final class Resume extends Component {
+  /// Creates a new [Resume] placeholder.
   const Resume({super.key});
 
   @override
@@ -215,7 +252,9 @@ typedef EffectCallback = EffectCleanup? Function();
 /// A stable, mutable reference to a context value.
 /// Shared across a subtree to enable instant propagation.
 class Ref<T> {
+  /// The current mutable value referenced by this object.
   T value;
 
+  /// Creates a new stable [Ref] with an initial value.
   Ref(T initialValue) : value = initialValue;
 }

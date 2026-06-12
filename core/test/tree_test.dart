@@ -5,13 +5,7 @@ import 'utils.dart';
 void main() {
   group('Tree Reconciliation', () {
     test('mounts', () {
-      final reconciler = reconcile(
-        TestComponent(
-          (_) => null,
-          null,
-          'root',
-        ),
-      );
+      final reconciler = reconcile(TestComponent((_) => null, null, 'root'));
       reconciler.reconcile();
 
       final rootFiber = findComponentWithKey(reconciler.rootFiber, 'root');
@@ -27,13 +21,17 @@ void main() {
       );
       reconcilerWithChild.reconcile();
 
-      final newRootFiber =
-          findComponentWithKey(reconcilerWithChild.rootFiber, 'root');
+      final newRootFiber = findComponentWithKey(
+        reconcilerWithChild.rootFiber,
+        'root',
+      );
       expect(newRootFiber, isNotNull);
       expect(newRootFiber!.children.length, 1);
 
-      final childFiber =
-          findComponentWithKey(reconcilerWithChild.rootFiber, 'child');
+      final childFiber = findComponentWithKey(
+        reconcilerWithChild.rootFiber,
+        'child',
+      );
       expect(childFiber, isNotNull);
       expect(childFiber!.parent, equals(newRootFiber));
     });
@@ -61,10 +59,14 @@ void main() {
       expect(secondChild, isNotNull);
 
       // Verify findFiberWithId works as well
-      expect(findFiberWithId(reconciler.rootFiber, firstChild!.id),
-          equals(firstChild));
-      expect(findFiberWithId(reconciler.rootFiber, secondChild!.id),
-          equals(secondChild));
+      expect(
+        findFiberWithId(reconciler.rootFiber, firstChild!.id),
+        equals(firstChild),
+      );
+      expect(
+        findFiberWithId(reconciler.rootFiber, secondChild!.id),
+        equals(secondChild),
+      );
     });
 
     test('renders implicit keys with nulls', () {
@@ -72,19 +74,21 @@ void main() {
       int renderCount = 0;
       void Function(int) setTrigger = (_) {};
 
-      reconcile(TestComponent((_) {
-        capturedRoot = Reconciler.current?.useFiber();
-        final (value, setValue) = useState(0);
-        setTrigger = setValue;
+      reconcile(
+        TestComponent((_) {
+          capturedRoot = Reconciler.current?.useFiber();
+          final (value, setValue) = useState(0);
+          setTrigger = setValue;
 
-        renderCount++;
-        return [
-          TestComponent((_) => null),
-          if (value == 0) TestComponent((_) => null),
-          if (value != 0) TestComponent((_) => null),
-          TestComponent((_) => null),
-        ].whereType<Component>();
-      }));
+          renderCount++;
+          return [
+            TestComponent((_) => null),
+            if (value == 0) TestComponent((_) => null),
+            if (value != 0) TestComponent((_) => null),
+            TestComponent((_) => null),
+          ].whereType<Component>();
+        }),
+      );
 
       expect(capturedRoot!.children.length, 3);
       expect(renderCount, 1);
@@ -101,16 +105,18 @@ void main() {
       int nodeRenders = 0;
       void Function(int) setTrigger = (_) {};
 
-      reconcile(TestComponent((_) {
-        rootRenders++;
-        final (_, setValue) = useState(0);
-        setTrigger = setValue;
+      reconcile(
+        TestComponent((_) {
+          rootRenders++;
+          final (_, setValue) = useState(0);
+          setTrigger = setValue;
 
-        return TestComponent((_) {
-          nodeRenders++;
-          return null;
-        });
-      }));
+          return TestComponent((_) {
+            nodeRenders++;
+            return null;
+          });
+        }),
+      );
 
       expect(rootRenders, 1);
       expect(nodeRenders, 1);
@@ -126,15 +132,17 @@ void main() {
       void Function(int) setTrigger1 = (_) {};
       void Function(int) setTrigger2 = (_) {};
 
-      reconcile(TestComponent((_) {
-        rootRenders++;
-        final (_, setValue1) = useState(0);
-        final (_, setValue2) = useState(0);
-        setTrigger1 = setValue1;
-        setTrigger2 = setValue2;
+      reconcile(
+        TestComponent((_) {
+          rootRenders++;
+          final (_, setValue1) = useState(0);
+          final (_, setValue2) = useState(0);
+          setTrigger1 = setValue1;
+          setTrigger2 = setValue2;
 
-        return null;
-      }));
+          return null;
+        }),
+      );
 
       expect(rootRenders, 1);
 
@@ -181,18 +189,24 @@ void main() {
       });
 
       // A component that returns a stable result (memoized)
-      final memo = TestComponent((_) {
-        memoRenders++;
-        return node;
-      }, null, 'memo');
+      final memo = TestComponent(
+        (_) {
+          memoRenders++;
+          return node;
+        },
+        null,
+        'memo',
+      );
 
-      reconcile(TestComponent((_) {
-        rootRenders++;
-        final (_, setValue) = useState(0);
-        setTriggerRoot = setValue;
+      reconcile(
+        TestComponent((_) {
+          rootRenders++;
+          final (_, setValue) = useState(0);
+          setTriggerRoot = setValue;
 
-        return memo;
-      }));
+          return memo;
+        }),
+      );
 
       expect(rootRenders, 1);
       expect(memoRenders, 1);
@@ -225,16 +239,18 @@ void main() {
 
       final memo = TestComponent((_) => node, null, 'memo');
 
-      reconcile(TestComponent((_) {
-        final (value, setValue) = useState(0);
-        setTrigger = setValue;
+      reconcile(
+        TestComponent((_) {
+          final (value, setValue) = useState(0);
+          setTrigger = setValue;
 
-        return ContextProvider<int>(
-          context: context,
-          value: value,
-          child: memo,
-        );
-      }));
+          return ContextProvider<int>(
+            context: context,
+            value: value,
+            child: memo,
+          );
+        }),
+      );
 
       expect(nodeValue, 0);
       expect(nodeRenders, 1);
@@ -249,17 +265,19 @@ void main() {
     test('gathers yeeted values', () {
       List<int> gatheredValues = [];
 
-      reconcile(Gather<int>(
-        children: [
-          const Yeet<int>(value: 1),
-          TestComponent((_) => const Yeet<int>(value: 2)),
-          const Yeet<int>(value: 3),
-        ],
-        then: (values) {
-          gatheredValues = values;
-          return null;
-        },
-      ));
+      reconcile(
+        Gather<int>(
+          children: [
+            const Yeet<int>(value: 1),
+            TestComponent((_) => const Yeet<int>(value: 2)),
+            const Yeet<int>(value: 3),
+          ],
+          then: (values) {
+            gatheredValues = values;
+            return null;
+          },
+        ),
+      );
 
       expect(gatheredValues, [1, 2, 3]);
     });
@@ -268,23 +286,25 @@ void main() {
       final context = createContext<int>(null);
       List<int> capturedValues = [];
 
-      reconcile(Capture<int>(
-        context: context,
-        children: [
-          TestComponent((_) {
-            Reconciler.current!.useCapture(context, 10);
+      reconcile(
+        Capture<int>(
+          context: context,
+          children: [
+            TestComponent((_) {
+              Reconciler.current!.useCapture(context, 10);
+              return null;
+            }),
+            TestComponent((_) {
+              Reconciler.current!.useCapture(context, 20);
+              return null;
+            }),
+          ],
+          then: (values) {
+            capturedValues = values;
             return null;
-          }),
-          TestComponent((_) {
-            Reconciler.current!.useCapture(context, 20);
-            return null;
-          }),
-        ],
-        then: (values) {
-          capturedValues = values;
-          return null;
-        },
-      ));
+          },
+        ),
+      );
 
       // Capture uses a registry keyed by Fiber, and sorts by Fiber order.
       expect(capturedValues, [10, 20]);
@@ -300,18 +320,24 @@ void main() {
         return Yeet<int>(value: value);
       });
 
-      reconcile(Gather<int>(
-        children: [
-          TestComponent((_) {
-            memoRenders++;
-            return node;
-          }, null, 'memo'),
-        ],
-        then: (values) {
-          gatherRenders++;
-          return null;
-        },
-      ));
+      reconcile(
+        Gather<int>(
+          children: [
+            TestComponent(
+              (_) {
+                memoRenders++;
+                return node;
+              },
+              null,
+              'memo',
+            ),
+          ],
+          then: (values) {
+            gatherRenders++;
+            return null;
+          },
+        ),
+      );
 
       expect(gatherRenders, 1);
       expect(memoRenders, 1);
@@ -327,20 +353,22 @@ void main() {
       bool disposed = false;
       void Function(int) setTrigger = (_) {};
 
-      reconcile(TestComponent((_) {
-        final (value, setValue) = useState(0);
-        setTrigger = setValue;
+      reconcile(
+        TestComponent((_) {
+          final (value, setValue) = useState(0);
+          setTrigger = setValue;
 
-        if (value == 0) {
-          return TestComponent((_) {
-            useEffect(() {
-              return () => disposed = true;
-            }, []);
-            return null;
-          });
-        }
-        return null;
-      }));
+          if (value == 0) {
+            return TestComponent((_) {
+              useEffect(() {
+                return () => disposed = true;
+              }, []);
+              return null;
+            });
+          }
+          return null;
+        }),
+      );
 
       expect(disposed, false);
 

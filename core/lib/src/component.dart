@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+/// A unique identifier for a [Component] used during reconciliation.
 typedef Key = Object;
 
 /// The base class for defining UI elements.
@@ -27,8 +28,11 @@ typedef Key = Object;
 /// ```
 @immutable
 abstract class Component extends Iterable<Component> {
+  /// An optional key to identify this component and distinguish it from
+  /// its siblings.
   final Key? key;
 
+  /// Creates a new [Component] with an optional [key].
   const Component({this.key});
 
   /// The properties of this component used for value-based reconciliation.

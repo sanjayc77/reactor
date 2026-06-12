@@ -45,6 +45,7 @@ Reconciler reconcile(
   );
 }
 
+/// The core reconciler engine for Reactor, managing a component tree.
 class Reconciler {
   /// The root fiber of the component tree.
   final Fiber _rootFiber;
@@ -73,6 +74,8 @@ class Reconciler {
   /// Hooks scheduled for execution.
   final List<HookState> _effectQueue = [];
 
+  /// Creates a new [Reconciler] managing a component tree starting from
+  /// [rootComponent].
   Reconciler(
     Component rootComponent,
     this.onNeedUpdate, {
@@ -408,10 +411,12 @@ class Reconciler {
   Fiber get currentFiber {
     return _currentFiber ??
         (throw Exception(
-            'No current fiber. Hooks must be called inside a component '
-            'render method.'));
+          'No current fiber. Hooks must be called inside a component '
+          'render method.',
+        ));
   }
 
+  /// Internal hook implementation for [useState].
   (T, void Function(T)) useState<T>(T initialState, [String? debugLabel]) {
     final fiber = currentFiber;
     final hook = fiber.currentHook;
@@ -447,8 +452,12 @@ class Reconciler {
     return (currentState, setState);
   }
 
-  void useEffect(EffectCallback effect,
-      {List<Object?>? dependencies, String? debugLabel}) {
+  /// Internal hook implementation for [useEffect].
+  void useEffect(
+    EffectCallback effect, {
+    List<Object?>? dependencies,
+    String? debugLabel,
+  }) {
     final fiber = currentFiber;
     final hook = fiber.currentHook;
     hook.debugType = debugLabel ?? 'useEffect';
@@ -467,11 +476,13 @@ class Reconciler {
     hook.dependencies = dependencies;
   }
 
+  /// Internal hook implementation for [useProvider].
   Fiber? useProvider<T>(Context<T> context) {
     final fiber = useFiber();
     return fiber.context.roots[context];
   }
 
+  /// Internal hook implementation for [useContext].
   T useContext<T>(Context<T> context) {
     final fiber = useFiber();
 
@@ -486,17 +497,23 @@ class Reconciler {
     // We need to subscribe to the provider that provided this value.
     final providerFiber = useProvider(context);
     if (providerFiber != null) {
-      useResource((dispose) {
-        providerFiber.dependents.add(fiber);
-        dispose(() {
-          providerFiber.dependents.remove(fiber);
-        });
-      }, [providerFiber], 'useContext', context.debugName);
+      useResource(
+        (dispose) {
+          providerFiber.dependents.add(fiber);
+          dispose(() {
+            providerFiber.dependents.remove(fiber);
+          });
+        },
+        [providerFiber],
+        'useContext',
+        context.debugName,
+      );
     }
 
     return value;
   }
 
+  /// Internal hook implementation for [useCapture].
   void useCapture<T>(Context context, T value) {
     final fiber = useFiber();
     // 1. Find the Registry provided by the Capture boundary
@@ -505,13 +522,18 @@ class Reconciler {
 
     // Register cleanup so that when the fiber is disposed, it is removed
     // from the registry
-    useResource((dispose) {
-      dispose(() {
-        registry.remove(fiber);
-        providerFiber?.next?.markAsDirty();
-      });
-      return null;
-    }, [registry, providerFiber], 'useCapture', context.debugName);
+    useResource(
+      (dispose) {
+        dispose(() {
+          registry.remove(fiber);
+          providerFiber?.next?.markAsDirty();
+        });
+        return null;
+      },
+      [registry, providerFiber],
+      'useCapture',
+      context.debugName,
+    );
 
     // 2. Push the value
     if (registry[fiber] != value) {
@@ -522,6 +544,7 @@ class Reconciler {
     }
   }
 
+  /// Internal hook implementation for [useRef].
   Ref<T> useRef<T>(T initialValue, [String? debugLabel]) {
     final hook = currentFiber.currentHook;
     hook.debugType = debugLabel ?? 'useRef';
@@ -531,9 +554,13 @@ class Reconciler {
     return hook.memoizedState as Ref<T>;
   }
 
-  T useResource<T>(T Function(void Function(void Function()) onDispose) create,
-      List<Object?> dependencies,
-      [String? debugType, String? debugLabel]) {
+  /// Internal hook implementation for [useResource].
+  T useResource<T>(
+    T Function(void Function(void Function()) onDispose) create,
+    List<Object?> dependencies, [
+    String? debugType,
+    String? debugLabel,
+  ]) {
     final hook = currentFiber.currentHook;
     hook.debugType = debugLabel ?? debugType ?? 'useResource';
 
@@ -564,10 +591,12 @@ class Reconciler {
     return hook.memoizedState as T;
   }
 
+  /// Internal hook implementation for [useFiber].
   Fiber useFiber() {
     return currentFiber;
   }
 
+  /// Internal hook implementation for [useHook].
   HookState useHook([String? debugLabel]) {
     final hook = currentFiber.currentHook;
     hook.debugType = debugLabel ?? hook.debugType ?? 'useHook';
@@ -588,7 +617,9 @@ class Reconciler {
   }
 }
 
+/// Developer extension utilities for [Fiber] objects.
 extension FiberUtils on Fiber {
+  /// Schedules this fiber for a reconciliation update.
   void markAsDirty() {
     Reconciler.current?._scheduleUpdate(this);
   }

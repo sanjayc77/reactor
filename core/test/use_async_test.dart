@@ -6,47 +6,51 @@ import 'utils.dart';
 
 void main() {
   group('useFuture', () {
-    test('initializes with loading state and updates when future completes',
-        () async {
-      int renderCount = 0;
-      AsyncValue<String>? lastAsyncValue;
+    test(
+      'initializes with loading state and updates when future completes',
+      () async {
+        int renderCount = 0;
+        AsyncValue<String>? lastAsyncValue;
 
-      final completer = Completer<String>();
+        final completer = Completer<String>();
 
-      Null componentFn(data) {
-        renderCount++;
-        final asyncVal = useFuture(completer.future);
-        lastAsyncValue = asyncVal;
-        return null;
-      }
+        Null componentFn(data) {
+          renderCount++;
+          final asyncVal = useFuture(completer.future);
+          lastAsyncValue = asyncVal;
+          return null;
+        }
 
-      int needsUpdateCount = 0;
-      final reconciler =
-          Reconciler(TestComponent(componentFn), (_) => needsUpdateCount++);
-      reconciler.reconcile();
+        int needsUpdateCount = 0;
+        final reconciler = Reconciler(
+          TestComponent(componentFn),
+          (_) => needsUpdateCount++,
+        );
+        reconciler.reconcile();
 
-      // Render 1: Loading
-      expect(renderCount, 1);
-      expect(lastAsyncValue, const AsyncLoading<String>());
-      // Reset count to verify future completion triggers update
-      needsUpdateCount = 0;
+        // Render 1: Loading
+        expect(renderCount, 1);
+        expect(lastAsyncValue, const AsyncLoading<String>());
+        // Reset count to verify future completion triggers update
+        needsUpdateCount = 0;
 
-      // Complete the future
-      completer.complete('hello');
+        // Complete the future
+        completer.complete('hello');
 
-      // Wait for microtasks
-      await Future.delayed(Duration.zero);
+        // Wait for microtasks
+        await Future.delayed(Duration.zero);
 
-      // Should have triggered an update request
-      expect(needsUpdateCount, 1);
+        // Should have triggered an update request
+        expect(needsUpdateCount, 1);
 
-      // Manually pump the reconciler
-      reconciler.reconcile();
+        // Manually pump the reconciler
+        reconciler.reconcile();
 
-      // Render 2: Data resolved
-      expect(renderCount, 2);
-      expect(lastAsyncValue, const AsyncData<String>('hello'));
-    });
+        // Render 2: Data resolved
+        expect(renderCount, 2);
+        expect(lastAsyncValue, const AsyncData<String>('hello'));
+      },
+    );
 
     test('ignores stale future data if future instance changes', () async {
       int renderCount = 0;
@@ -64,8 +68,10 @@ void main() {
 
       completer1 = Completer<String>();
 
-      final reconciler =
-          Reconciler(TestComponent(componentFn, completer1.future), (_) {});
+      final reconciler = Reconciler(
+        TestComponent(componentFn, completer1.future),
+        (_) {},
+      );
       reconciler.reconcile();
 
       expect(renderCount, 1);

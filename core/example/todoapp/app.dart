@@ -17,8 +17,11 @@ class App extends Component {
     final terminal = useContext(TerminalContext);
 
     // State
-    final (tasks, setTasks) =
-        useState<List<String>>(['Buy Milk', 'Walk Dog', 'Code Dart']);
+    final (tasks, setTasks) = useState<List<String>>([
+      'Buy Milk',
+      'Walk Dog',
+      'Code Dart',
+    ]);
     final (selectedIndex, setSelectedIndex) = useState<int>(0);
     final (completed, setCompleted) = useState<Set<int>>({});
 

@@ -1,6 +1,6 @@
 name: reactor_core
-description: Reactor is a passive React-style topological reconciler engine.
-version: 1.0.2
+description: A platform-agnostic, reactive UI reconciliation engine for Dart, featuring single-pass topological reconciliation, stable refs, and O(1) context propagation.
+version: 0.1.0
 repository: https://github.com/sanjayc77/reactor/tree/main/core
 issue_tracker: https://github.com/sanjayc77/reactor/issues
 

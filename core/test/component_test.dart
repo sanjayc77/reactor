@@ -5,10 +5,7 @@ class OneChild extends Component {
   final int id;
   final Component child;
 
-  const OneChild({
-    required this.id,
-    required this.child,
-  });
+  const OneChild({required this.id, required this.child});
 
   @override
   Iterable<Component>? render() => child;
@@ -56,11 +53,7 @@ void main() {
       final result = const MultipleChildren(
         id: 1,
         name: 'test',
-        children: [
-          leaf,
-          one,
-          leaf,
-        ],
+        children: [leaf, one, leaf],
       ).render();
 
       expect(result, isA<List<Component>>());
@@ -81,16 +74,8 @@ void main() {
       // Verify that const instances with identical structure (including
       // children lists) are canonicalized to the same instance.
 
-      const c1 = MultipleChildren(
-        id: 1,
-        name: 'test',
-        children: [Leaf()],
-      );
-      const c2 = MultipleChildren(
-        id: 1,
-        name: 'test',
-        children: [Leaf()],
-      );
+      const c1 = MultipleChildren(id: 1, name: 'test', children: [Leaf()]);
+      const c2 = MultipleChildren(id: 1, name: 'test', children: [Leaf()]);
 
       expect(c1, equals(c2));
       expect(identical(c1, c2), isTrue);

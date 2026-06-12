@@ -74,20 +74,24 @@ void main() {
     final root = reconciler.rootFiber;
     final consumerFiber = findComponentWithKey(root, 'consumer-key');
     expect(consumerFiber, isNotNull);
-    expect(consumerFiber!.context.lookupRef(MyContext)?.value,
-        isNull); // default value lookup falls back in useContext, not lookupRef
+    expect(
+      consumerFiber!.context.lookupRef(MyContext)?.value,
+      isNull,
+    ); // default value lookup falls back in useContext, not lookupRef
   });
 
   test('nested providers return nearest value', () {
-    final reconciler = reconcile(ContextProvider(
-      context: MyContext,
-      value: 'outer',
-      child: ContextProvider(
+    final reconciler = reconcile(
+      ContextProvider(
         context: MyContext,
-        value: 'inner',
-        child: const Consumer(key: 'consumer-key'),
+        value: 'outer',
+        child: ContextProvider(
+          context: MyContext,
+          value: 'inner',
+          child: const Consumer(key: 'consumer-key'),
+        ),
       ),
-    ));
+    );
     reconciler.reconcile();
     expect(logs, ['Consumer: inner']);
 
@@ -98,15 +102,17 @@ void main() {
   });
 
   test('nested providers - accessing outer', () {
-    final reconciler = reconcile(ContextProvider(
-      context: MyContext,
-      value: 'outer',
-      child: ContextProvider(
-        context: IntContext,
-        value: 123,
-        child: const Consumer(key: 'consumer-key'),
+    final reconciler = reconcile(
+      ContextProvider(
+        context: MyContext,
+        value: 'outer',
+        child: ContextProvider(
+          context: IntContext,
+          value: 123,
+          child: const Consumer(key: 'consumer-key'),
+        ),
       ),
-    ));
+    );
     reconciler.reconcile();
     expect(logs, ['Consumer: outer']);
 
@@ -118,15 +124,17 @@ void main() {
   });
 
   test('multiple context types', () {
-    final reconciler = reconcile(ContextProvider(
-      context: MyContext,
-      value: 'foo',
-      child: ContextProvider(
-        context: IntContext,
-        value: 123,
-        child: const MultiConsumer(key: 'multi-consumer-key'),
+    final reconciler = reconcile(
+      ContextProvider(
+        context: MyContext,
+        value: 'foo',
+        child: ContextProvider(
+          context: IntContext,
+          value: 123,
+          child: const MultiConsumer(key: 'multi-consumer-key'),
+        ),
       ),
-    ));
+    );
     reconciler.reconcile();
     expect(logs, ['Multi: foo, 123']);
 
@@ -137,8 +145,7 @@ void main() {
     expect(multiFiber.context.lookupRef(IntContext)?.value, equals(123));
   });
 
-  test(
-      'Intermediate component should NOT render when context changes if '
+  test('Intermediate component should NOT render when context changes if '
       'it is const constant', () async {
     logs.clear();
 
@@ -155,10 +162,16 @@ void main() {
     // identical. Consumer should update because it subscribes to the context.
     setGlobalTheme('dark');
 
-    expect(logs, isNot(contains('Intermediate')),
-        reason: 'Intermediate should have bailed out');
-    expect(logs, contains('Consumer:dark'),
-        reason: 'Consumer should have updated');
+    expect(
+      logs,
+      isNot(contains('Intermediate')),
+      reason: 'Intermediate should have bailed out',
+    );
+    expect(
+      logs,
+      contains('Consumer:dark'),
+      reason: 'Consumer should have updated',
+    );
   });
 }
 

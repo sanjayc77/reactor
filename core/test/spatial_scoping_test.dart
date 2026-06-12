@@ -29,7 +29,7 @@ class InnerBoundary extends Component {
           // It DOES NOT yeet anything further up
           return null;
         },
-      )
+      ),
     ];
   }
 }
@@ -44,11 +44,7 @@ void main() {
           ...children.expand((c) => c as Iterable<String>),
           if (self != null) self as String,
         ],
-        children: [
-          const InnerBoundary(
-            child: Leaf('Hello'),
-          ),
-        ],
+        children: [const InnerBoundary(child: Leaf('Hello'))],
         then: (results) {
           if (results.isNotEmpty) {
             outerResult = results.first;
@@ -63,8 +59,11 @@ void main() {
     // If it leaks, outerResult will be 'Hello' (from the Leaf)
     // If it works, outerResult will be null (because InnerBoundary didn't yeet
     // its result up).
-    expect(outerResult, isNull,
-        reason: 'Outer gather should not see through the InnerBoundary');
+    expect(
+      outerResult,
+      isNull,
+      reason: 'Outer gather should not see through the InnerBoundary',
+    );
   });
 
   test('Spatial reduction should bubble if explicitly yeeted', () {
@@ -101,7 +100,10 @@ void main() {
 
     reconciler.reconcile();
 
-    expect(outerResult, equals('Bubble'),
-        reason: 'Outer gather should see explicitly bubbled result');
+    expect(
+      outerResult,
+      equals('Bubble'),
+      reason: 'Outer gather should see explicitly bubbled result',
+    );
   });
 }

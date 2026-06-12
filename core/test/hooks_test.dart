@@ -184,26 +184,25 @@ void main() {
   });
 
   test(
-      'demonstrate index shift breakage (known limitation of positional hooks)',
-      () {
-    late void Function(bool) setSkipFirst;
-    reconcile(Breakage((setter) => setSkipFirst = setter));
-    expect(logs, ['Second: second']);
+    'demonstrate index shift breakage (known limitation of positional hooks)',
+    () {
+      late void Function(bool) setSkipFirst;
+      reconcile(Breakage((setter) => setSkipFirst = setter));
+      expect(logs, ['Second: second']);
 
-    logs.clear();
-    setSkipFirst(true);
-    // Index 0: useState(skipFirst)
-    // Index 1: useEffect(onMount)
-    // Index 2: useState('first') -> SKIPPED
-    // Index 3: useState('second') -> Now gets index 2!
-    // Alternate at index 2 was 'first', so second gets state 'first'.
-    expect(logs, ['Second: first']);
-  });
+      logs.clear();
+      setSkipFirst(true);
+      // Index 0: useState(skipFirst)
+      // Index 1: useEffect(onMount)
+      // Index 2: useState('first') -> SKIPPED
+      // Index 3: useState('second') -> Now gets index 2!
+      // Alternate at index 2 was 'first', so second gets state 'first'.
+      expect(logs, ['Second: first']);
+    },
+  );
 
-  test(
-      'useReducer manages state updates and maintains stable '
-      'dispatch reference',
-      () {
+  test('useReducer manages state updates and maintains stable '
+      'dispatch reference', () {
     late void Function(CounterAction) testDispatch;
     late void Function(CounterAction) secondDispatch;
     final stateLogs = <int>[];
@@ -246,7 +245,9 @@ void main() {
 }
 
 sealed class CounterAction {}
+
 class Increment extends CounterAction {}
+
 class Decrement extends CounterAction {}
 
 class ReducerCounterApp extends Component {
