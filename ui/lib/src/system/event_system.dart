@@ -10,11 +10,7 @@ class EventSystem extends Component {
   final Component child;
   final View view;
 
-  const EventSystem({
-    super.key,
-    required this.child,
-    required this.view,
-  });
+  const EventSystem({super.key, required this.child, required this.view});
 
   @override
   get props => (child, view);
@@ -25,10 +21,12 @@ class EventSystem extends Component {
     final arenaManager = useRef(GestureArenaManager());
     final activeRecognizers = useRef<Map<int, List<dynamic>>>({});
 
-    final (globalHoveredFibers, setGlobalHoveredFibers) =
-        useState<Set<int>>(const {});
-    final (globalPressedFibers, setGlobalPressedFibers) =
-        useState<Set<int>>(const {});
+    final (globalHoveredFibers, setGlobalHoveredFibers) = useState<Set<int>>(
+      const {},
+    );
+    final (globalPressedFibers, setGlobalPressedFibers) = useState<Set<int>>(
+      const {},
+    );
 
     final hoveredRef = useRef(globalHoveredFibers);
     hoveredRef.value = globalHoveredFibers;
@@ -177,7 +175,8 @@ class EventSystem extends Component {
     for (final f in ctx.hitFibers) {
       final comp = f.component;
       if (comp is GestureDetector) {
-        final hasTap = comp.onTap != null ||
+        final hasTap =
+            comp.onTap != null ||
             comp.onTapDown != null ||
             comp.onTapUp != null ||
             comp.onTapCancel != null;
@@ -203,7 +202,8 @@ class EventSystem extends Component {
           recognizer.handlePointerDown(tapEvent);
         }
 
-        final hasPan = comp.onPanStart != null ||
+        final hasPan =
+            comp.onPanStart != null ||
             comp.onPanUpdate != null ||
             comp.onPanEnd != null ||
             comp.onPanCancel != null;
@@ -240,7 +240,7 @@ class EventSystem extends Component {
     arenaManager.value.close(pointer);
 
     final newPressed = pressedRef.value.union({
-      for (final f in ctx.hitFibers) f.id
+      for (final f in ctx.hitFibers) f.id,
     });
     setGlobalPressedFibers(newPressed);
   }
@@ -259,38 +259,44 @@ class EventSystem extends Component {
     // Exited fibers
     final exited = oldHovered.difference(newHovered);
     for (final id in exited) {
-      final targetFiber =
-          findFiberWithId(view.renderer.reconciler.rootFiber, id);
-      if (targetFiber != null &&
-          targetFiber.component is GestureDetector) {
+      final targetFiber = findFiberWithId(
+        view.renderer.reconciler.rootFiber,
+        id,
+      );
+      if (targetFiber != null && targetFiber.component is GestureDetector) {
         final detector = targetFiber.component as GestureDetector;
-        detector.onPointerExit?.call(PointerExitEvent(
-          position: ctx.logicalOffset,
-          localPosition: ctx.logicalOffset,
-          pointer: ctx.pointer,
-          timeStamp: ctx.timeStamp,
-          change: ctx.change,
-          kind: ctx.kind,
-        ));
+        detector.onPointerExit?.call(
+          PointerExitEvent(
+            position: ctx.logicalOffset,
+            localPosition: ctx.logicalOffset,
+            pointer: ctx.pointer,
+            timeStamp: ctx.timeStamp,
+            change: ctx.change,
+            kind: ctx.kind,
+          ),
+        );
       }
     }
 
     // Entered fibers
     final entered = newHovered.difference(oldHovered);
     for (final id in entered) {
-      final targetFiber =
-          findFiberWithId(view.renderer.reconciler.rootFiber, id);
-      if (targetFiber != null &&
-          targetFiber.component is GestureDetector) {
+      final targetFiber = findFiberWithId(
+        view.renderer.reconciler.rootFiber,
+        id,
+      );
+      if (targetFiber != null && targetFiber.component is GestureDetector) {
         final detector = targetFiber.component as GestureDetector;
-        detector.onPointerEnter?.call(PointerEnterEvent(
-          position: ctx.logicalOffset,
-          localPosition: ctx.getLocalPositionForFiber(targetFiber),
-          pointer: ctx.pointer,
-          timeStamp: ctx.timeStamp,
-          change: ctx.change,
-          kind: ctx.kind,
-        ));
+        detector.onPointerEnter?.call(
+          PointerEnterEvent(
+            position: ctx.logicalOffset,
+            localPosition: ctx.getLocalPositionForFiber(targetFiber),
+            pointer: ctx.pointer,
+            timeStamp: ctx.timeStamp,
+            change: ctx.change,
+            kind: ctx.kind,
+          ),
+        );
       }
     }
 
@@ -326,27 +332,24 @@ class EventSystem extends Component {
     if (ctx.data.signalKind == ui.PointerSignalKind.scroll) {
       final scrollDelta =
           ui.Offset(ctx.data.scrollDeltaX, ctx.data.scrollDeltaY) / ctx.ratio;
-      ctx.bubblePointerEvent<PointerScrollEvent>(
-        ({
-          required change,
-          required kind,
-          required localPosition,
-          required pointer,
-          required position,
-          required timeStamp,
-        }) {
-          return PointerScrollEvent(
-            position: position,
-            localPosition: localPosition,
-            pointer: pointer,
-            timeStamp: timeStamp,
-            change: change,
-            kind: kind,
-            scrollDelta: scrollDelta,
-          );
-        },
-        (detector, event) => detector.onPointerScroll?.call(event),
-      );
+      ctx.bubblePointerEvent<PointerScrollEvent>(({
+        required change,
+        required kind,
+        required localPosition,
+        required pointer,
+        required position,
+        required timeStamp,
+      }) {
+        return PointerScrollEvent(
+          position: position,
+          localPosition: localPosition,
+          pointer: pointer,
+          timeStamp: timeStamp,
+          change: change,
+          kind: kind,
+          scrollDelta: scrollDelta,
+        );
+      }, (detector, event) => detector.onPointerScroll?.call(event));
     } else {
       ctx.bubblePointerEvent<PointerMoveEvent>(
         PointerMoveEvent.new,
@@ -482,7 +485,8 @@ class _PointerEventContext {
       required Duration timeStamp,
       required ui.PointerChange change,
       required ui.PointerDeviceKind kind,
-    }) eventCreator,
+    })
+    eventCreator,
     void Function(GestureDetector, T) dispatchCallback,
   ) {
     for (final f in hitFibers) {

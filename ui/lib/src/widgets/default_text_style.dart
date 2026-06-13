@@ -5,20 +5,16 @@ class DefaultTextStyle extends StatelessWidget {
   final TextStyle style;
   final Component child;
 
-  const DefaultTextStyle({
-    super.key,
-    required this.style,
-    required this.child,
-  });
+  const DefaultTextStyle({super.key, required this.style, required this.child});
 
   @override
   get props => (style, child);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'style': style.toString(),
-      };
+    ...super.toDebugJSON(),
+    'style': style.toString(),
+  };
 
   @override
   Component? build() {

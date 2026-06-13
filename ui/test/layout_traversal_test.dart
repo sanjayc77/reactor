@@ -116,8 +116,8 @@ void main() {
     final path = LayoutTraversal.getPositionedLayoutPath(exposedFiber!);
     expect(path.length, 3); // Only Padding and Render nodes plus root
 
-    final leafLayout = path[0];
-    final parentLayout = path[1];
+    final leafLayout = path[0].$2;
+    final parentLayout = path[1].$2;
 
     expect(leafLayout.size, const ui.Size(40, 40));
     // Padding adds 20 on all sides to 40x40 child
@@ -246,11 +246,8 @@ void main() {
     expect(cycleGeom.size, const ui.Size(80, 80));
   });
 
-  testWidgets(
-      'LayoutTraversal - getGeometry during component render '
-      'throws AssertionError', (
-    tester,
-  ) async {
+  testWidgets('LayoutTraversal - getGeometry during component render '
+      'throws AssertionError', (tester) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(200, 200),
@@ -296,7 +293,7 @@ void main() {
     final path = LayoutTraversal.getPositionedLayoutPath(fiber);
     expect(path.length, 3); // leaf, padding, root
 
-    final paddingRenderFiber = path[1].fiber!;
+    final paddingRenderFiber = path[1].$1;
 
     // Query geometry for the leaf fiber. This should also cache
     // paddingRenderFiber.

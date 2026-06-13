@@ -9,19 +9,16 @@ class LayoutSystem extends Component {
   final Component child;
   final View view;
 
-  const LayoutSystem({
-    required this.child,
-    required this.view,
-  });
+  const LayoutSystem({required this.child, required this.view});
 
   @override
   get props => (child, view);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'viewId': view.viewId,
-      };
+    ...super.toDebugJSON(),
+    'viewId': view.viewId,
+  };
 
   @override
   Iterable<Component>? render() {
@@ -52,7 +49,7 @@ class LayoutSystem extends Component {
           }
           return null;
         },
-      )
+      ),
     ];
   }
 }

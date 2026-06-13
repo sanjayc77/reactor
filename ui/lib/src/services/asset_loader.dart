@@ -28,11 +28,9 @@ class DefaultAssetLoader implements AssetLoader {
   final Host host;
   final http.Client httpClient;
 
-  DefaultAssetLoader({
-    Host? host,
-    http.Client? httpClient,
-  })  : host = host ?? PlatformHost.instance,
-        httpClient = httpClient ?? http.Client();
+  DefaultAssetLoader({Host? host, http.Client? httpClient})
+    : host = host ?? PlatformHost.instance,
+      httpClient = httpClient ?? http.Client();
 
   @override
   Future<ByteData> load(String uri) async {
@@ -40,7 +38,8 @@ class DefaultAssetLoader implements AssetLoader {
       final response = await httpClient.get(Uri.parse(uri));
       if (response.statusCode != 200) {
         throw Exception(
-            'Failed to load asset from network ($uri): ${response.statusCode}');
+          'Failed to load asset from network ($uri): ${response.statusCode}',
+        );
       }
       return response.bodyBytes.buffer.asByteData();
     } else {
@@ -52,8 +51,9 @@ class DefaultAssetLoader implements AssetLoader {
   Future<List<String>> list() async {
     try {
       final manifestData = await load('AssetManifest.json');
-      final String manifestJsonString =
-          utf8.decode(manifestData.buffer.asUint8List());
+      final String manifestJsonString = utf8.decode(
+        manifestData.buffer.asUint8List(),
+      );
       final Map<String, dynamic> manifestMap =
           json.decode(manifestJsonString) as Map<String, dynamic>;
       return manifestMap.keys.toList();
@@ -73,29 +73,35 @@ class DefaultAssetLoader implements AssetLoader {
 /// - [ui.ByteData]: Returns raw bytes.
 /// - [String]: Returns UTF-8 decoded string.
 /// - [ui.Image]: Returns cached decoded image.
-AsyncValue<T> useAsset<T>(String source,
-    [String? debugLabel]) {
+AsyncValue<T> useAsset<T>(String source, [String? debugLabel]) {
   final loader = useContext(assetLoaderContext);
 
   if (T == ui.Image) {
     final cache = useContext(imageCacheContext);
     if (cache == null) {
-      throw StateError('An ImageCache is required to load ui.Image assets. '
-          'Ensure a HostSystem is placed in the ancestor tree.');
+      throw StateError(
+        'An ImageCache is required to load ui.Image assets. '
+        'Ensure a HostSystem is placed in the ancestor tree.',
+      );
     }
-    final (tick, setTick) =
-        useState(0, debugLabel != null ? '$debugLabel:tick' : 'useAsset:tick');
+    final (tick, setTick) = useState(
+      0,
+      debugLabel != null ? '$debugLabel:tick' : 'useAsset:tick',
+    );
     void rebuild() => setTick(tick + 1);
 
     final rebuildRef = useRef<void Function()>(rebuild);
     rebuildRef.value = rebuild;
 
-    useEffect(() {
-      void stableRebuild() => rebuildRef.value();
-      cache.acquire(source, stableRebuild);
-      return () => cache.release(source, stableRebuild);
-    }, [source, cache],
-        debugLabel != null ? '$debugLabel:effect' : 'useAsset:effect');
+    useEffect(
+      () {
+        void stableRebuild() => rebuildRef.value();
+        cache.acquire(source, stableRebuild);
+        return () => cache.release(source, stableRebuild);
+      },
+      [source, cache],
+      debugLabel != null ? '$debugLabel:effect' : 'useAsset:effect',
+    );
 
     final image = cache.get(source);
     final error = cache.getError(source);
@@ -110,9 +116,10 @@ AsyncValue<T> useAsset<T>(String source,
   }
 
   final bytesVal = useAsync(
-      () => loader.load(source),
-      [loader, source],
-      debugLabel != null ? '$debugLabel:async' : 'useAsset:async');
+    () => loader.load(source),
+    [loader, source],
+    debugLabel != null ? '$debugLabel:async' : 'useAsset:async',
+  );
 
   switch (bytesVal) {
     case AsyncLoading():
@@ -131,7 +138,9 @@ AsyncValue<T> useAsset<T>(String source,
           return AsyncError<T>(e);
         }
       }
-      throw UnsupportedError('useAsset does not support type $T. '
-          'Supported types: ui.Image, ByteData, String.');
+      throw UnsupportedError(
+        'useAsset does not support type $T. '
+        'Supported types: ui.Image, ByteData, String.',
+      );
   }
 }

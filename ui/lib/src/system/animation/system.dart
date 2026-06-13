@@ -11,11 +11,7 @@ class AnimationSystem extends Component {
   final Component child;
   final Host host;
 
-  const AnimationSystem({
-    super.key,
-    required this.child,
-    required this.host,
-  });
+  const AnimationSystem({super.key, required this.child, required this.host});
 
   @override
   get props => (child, host);

@@ -147,12 +147,7 @@ void main() {
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
 
-    View.paintNode(
-      canvas,
-      Offset.zero,
-      layoutResult!,
-      ThemeData.light(),
-    );
+    View.paintNode(canvas, Offset.zero, layoutResult!, ThemeData.light());
 
     expect(drawCalled, isFalse);
   });
@@ -165,10 +160,7 @@ void main() {
       value: const BoxConstraints(maxWidth: 100, maxHeight: 100),
       child: Gather<Layout>(
         children: const [
-          Layer(
-            opacity: 1.0,
-            child: SizedBox(width: 50, height: 50),
-          ),
+          Layer(opacity: 1.0, child: SizedBox(width: 50, height: 50)),
         ],
         then: (results) {
           result = results.last;

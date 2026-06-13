@@ -329,6 +329,30 @@ AsyncValue<T> useAsync<T>(
   return useFuture(future, debugLabel);
 }
 
+/// Public hook: useOne
+///
+/// Memoizes a value based on a single dependency, avoiding list allocations.
+///
+/// Example:
+/// ```dart
+/// final value = useOne(() => computeValue(x), x);
+/// ```
+T useOne<T>(T Function() factory, Object? dependency, [String? debugLabel]) {
+  return currentReconciler.useOne<T>(factory, dependency, debugLabel);
+}
+
+/// Public hook: useVersion
+///
+/// Returns a version counter that increments when the value changes.
+///
+/// Example:
+/// ```dart
+/// final version = useVersion(someValue);
+/// ```
+int useVersion<T>(T value, [String? debugLabel]) {
+  return currentReconciler.useVersion<T>(value, debugLabel);
+}
+
 /// Represents the state of an asynchronous operation.
 sealed class AsyncValue<T> {
   const AsyncValue();

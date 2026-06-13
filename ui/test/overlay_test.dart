@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
@@ -47,15 +48,8 @@ class InnerAnchor extends Component {
   @override
   Iterable<Component>? render() {
     return [
-      SizedBox(
-        width: size.width,
-        height: size.height,
-      ),
-      if (show)
-        Overlay(
-          position: position,
-          child: overlayChild,
-        ),
+      SizedBox(width: size.width, height: size.height),
+      if (show) Overlay(position: position, child: overlayChild),
     ];
   }
 }
@@ -81,17 +75,8 @@ class CycleBoxLikeAnchor extends Component {
     onSetShowExposed(setShow);
 
     return [
-      const GestureDetector(
-        child: SizedBox(
-          width: 40,
-          height: 30,
-        ),
-      ),
-      if (show)
-        Overlay(
-          position: position,
-          child: overlayChild,
-        ),
+      const GestureDetector(child: SizedBox(width: 40, height: 30)),
+      if (show) Overlay(position: position, child: overlayChild),
     ];
   }
 }
@@ -246,9 +231,9 @@ void main() {
     expect(overlayLayout.offset, const ui.Offset(90, 110));
   });
 
-  testWidgets(
-      'Overlay System - AnchoredPosition alignment without collision',
-      (tester) async {
+  testWidgets('Overlay System - AnchoredPosition alignment without collision', (
+    tester,
+  ) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(400, 400),
@@ -287,8 +272,9 @@ void main() {
     expect(overlayLayout.offset, const ui.Offset(50, 95));
   });
 
-  testWidgets(
-      'Overlay System - RelativeOffsetPosition alignment', (tester) async {
+  testWidgets('Overlay System - RelativeOffsetPosition alignment', (
+    tester,
+  ) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(400, 400),
@@ -449,8 +435,9 @@ void main() {
     expect(overlayLayout.offset.dy, 120);
   });
 
-  testWidgets('Overlay System - Sibling Logical Anchor Position',
-      (tester) async {
+  testWidgets('Overlay System - Sibling Logical Anchor Position', (
+    tester,
+  ) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(400, 400),
@@ -555,4 +542,258 @@ void main() {
     expect(view2.layout!.children![1].size, const ui.Size(60, 60));
     expect(view1.layout!.children!.length, 2);
   });
+
+  testWidgets('Overlay System - Click backdrop to dismiss', (tester) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(400, 400),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    late void Function(bool) setShow;
+    final app = BackdropDismissTestApp(
+      onSetShowExposed: (setter) => setShow = setter,
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    // Initially no overlays shown
+    expect(view.layout!.children!.length, 1);
+
+    // Show overlays
+    setShow(true);
+    view.renderer.reconcile();
+
+    // OverlaySystem layout has children:
+    // [appLayout, backdropLayout, dropdownLayout]
+    expect(view.layout!.children!.length, 3);
+    final backdropLayout = view.layout!.children![1];
+    final dropdownLayout = view.layout!.children![2];
+
+    expect(backdropLayout.size, const ui.Size(400, 400));
+    expect(dropdownLayout.size, const ui.Size(100, 100));
+
+    // Simulate tap on backdrop (e.g. at (50, 50))
+    const tapDown = ui.PointerData(
+      device: 1,
+      change: ui.PointerChange.down,
+      physicalX: 50.0,
+      physicalY: 50.0,
+      timeStamp: Duration.zero,
+    );
+    const tapUp = ui.PointerData(
+      device: 1,
+      change: ui.PointerChange.up,
+      physicalX: 50.0,
+      physicalY: 50.0,
+      timeStamp: Duration.zero,
+    );
+
+    view.pointerDispatcher!(tapDown);
+    view.pointerDispatcher!(tapUp);
+    view.renderer.reconcile();
+
+    // The onTap callback of the backdrop should have closed the overlays
+    expect(view.layout!.children!.length, 1);
+  });
+
+  testWidgets(
+    'Overlay System - RelativeOffsetPosition with transformed anchor',
+    (tester) async {
+      final view = TestView(
+        viewId: 0,
+        physicalSize: const ui.Size(400, 400),
+        devicePixelRatio: 1.0,
+      );
+      final host = MockHost(view);
+
+      void Function(bool)? setShow;
+
+      final app = TransformedAnchorApp(
+        overlayChild: const SizedBox(width: 50, height: 30),
+        position: const RelativeOffsetPosition(
+          localOffset: ui.Offset(10, 15),
+          overlayAlignment: Alignment.center,
+          offset: ui.Offset(5, 5),
+        ),
+        onSetShowExposed: (setter) => setShow = setter,
+      );
+
+      view.mount(app, host: host);
+      view.renderer.reconcile();
+
+      setShow!(true);
+      view.renderer.reconcile();
+
+      expect(view.layout!.children!.length, 2);
+      final overlayLayout = view.layout!.children![1];
+      // Sibling is translated by (20, 30), size: 40x30.
+      // So its global offset is (20, 30).
+      // anchorPoint = (20, 30) + localOffset(10, 15) = (30, 45).
+      // overlayPoint = center(25, 15) of 50x30.
+      // target = (30, 45) - (25, 15) + offset(5, 5) = (10, 35).
+      expect(overlayLayout.offset, const ui.Offset(10, 35));
+    },
+  );
+
+  testWidgets('Overlay System - RelativeOffsetPosition with rotating anchor', (
+    tester,
+  ) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(400, 400),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    void Function(bool)? setShow;
+    ui.Offset? hoverLocalPos;
+
+    final app = RotatingAnchorApp(
+      overlayChild: const SizedBox(width: 50, height: 30),
+      onSetShowExposed: (setter) => setShow = setter,
+      onHoverOffsetChanged: (offset) => hoverLocalPos = offset,
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    // Hover at physical coordinates (80, 50)
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            physicalX: 80,
+            physicalY: 50,
+            device: 1,
+            timeStamp: Duration.zero,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
+
+    setShow!(true);
+    view.renderer.reconcile();
+
+    expect(hoverLocalPos, const ui.Offset(80, 50));
+    expect(view.layout!.children!.length, 2);
+    final overlayLayout = view.layout!.children![1];
+    expect(overlayLayout.offset, const ui.Offset(92, 62));
+  });
+}
+
+class BackdropDismissTestApp extends Component {
+  final void Function(void Function(bool)) onSetShowExposed;
+
+  const BackdropDismissTestApp({super.key, required this.onSetShowExposed});
+
+  @override
+  Iterable<Component>? render() {
+    final (show, setShow) = useState(false);
+    onSetShowExposed(setShow);
+
+    return [
+      const SizedBox(width: 400, height: 400),
+      if (show) ...[
+        Overlay(
+          child: GestureDetector(
+            onTap: () => setShow(false),
+            child: const SizedBox.expand(),
+          ),
+        ),
+        const Overlay(
+          position: OverlayPosition.anchored(
+            anchorAlignment: Alignment.center,
+            overlayAlignment: Alignment.topLeft,
+          ),
+          child: SizedBox(width: 100, height: 100),
+        ),
+      ],
+    ];
+  }
+}
+
+class TransformedAnchorApp extends Component {
+  final Component overlayChild;
+  final OverlayPosition position;
+  final void Function(void Function(bool)) onSetShowExposed;
+
+  const TransformedAnchorApp({
+    super.key,
+    required this.overlayChild,
+    required this.position,
+    required this.onSetShowExposed,
+  });
+
+  @override
+  get props => (overlayChild, position);
+
+  @override
+  Iterable<Component>? render() {
+    final (show, setShow) = useState(false);
+    onSetShowExposed(setShow);
+
+    return [
+      Transform.translate(
+        offset: const ui.Offset(20, 30),
+        child: InnerAnchor(
+          overlayChild: overlayChild,
+          position: position,
+          show: show,
+          size: const ui.Size(40, 30),
+        ),
+      ),
+    ];
+  }
+}
+
+class RotatingAnchorApp extends Component {
+  final Component overlayChild;
+  final void Function(void Function(bool)) onSetShowExposed;
+  final void Function(ui.Offset) onHoverOffsetChanged;
+
+  const RotatingAnchorApp({
+    super.key,
+    required this.overlayChild,
+    required this.onSetShowExposed,
+    required this.onHoverOffsetChanged,
+  });
+
+  @override
+  get props => (overlayChild,);
+
+  @override
+  Iterable<Component>? render() {
+    final (show, setShow) = useState(false);
+    final (hoverOffset, setHoverOffset) = useState<ui.Offset?>(null);
+    onSetShowExposed(setShow);
+
+    return [
+      GestureDetector(
+        onPointerHover: (event) {
+          setHoverOffset(event.localPosition);
+          onHoverOffsetChanged(event.localPosition);
+        },
+        child: Transform.rotate(
+          angle: math.pi / 2.0, // 90 degrees
+          alignment: Alignment.center,
+          child: const SizedBox(width: 100, height: 100),
+        ),
+      ),
+      if (show && hoverOffset != null)
+        Overlay(
+          position: RelativeOffsetPosition(
+            localOffset: hoverOffset,
+            overlayAlignment: Alignment.topLeft,
+            offset: const ui.Offset(12, 12),
+          ),
+          child: overlayChild,
+        ),
+    ];
+  }
 }

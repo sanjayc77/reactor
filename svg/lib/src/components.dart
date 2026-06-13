@@ -172,7 +172,8 @@ class _SvgAssetPicture extends Component {
 
       final isCompiled = useMemo(() {
         final isSvgExtension = source.toLowerCase().endsWith('.svg');
-        final isXmlStart = rawBytes.isNotEmpty && rawBytes[0] == 60; // 60 is '<'
+        final isXmlStart =
+            rawBytes.isNotEmpty && rawBytes[0] == 60; // 60 is '<'
 
         if (isSvgExtension || isXmlStart) {
           final svgString = utf8.decode(rawBytes);

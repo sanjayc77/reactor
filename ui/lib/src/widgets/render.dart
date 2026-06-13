@@ -34,14 +34,15 @@ class Render extends Component {
     LayoutCallback? measure,
     this.isLayer = false,
     this.hitTestable = true,
-  }) : measure = measure ?? passthrough, super(key: key);
+  }) : measure = measure ?? passthrough,
+       super(key: key);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'constraints': constraints.toString(),
-        'isLayer': isLayer,
-      };
+    ...super.toDebugJSON(),
+    'constraints': constraints.toString(),
+    'isLayer': isLayer,
+  };
 
   @override
   Iterable<Component>? render() {
@@ -87,7 +88,11 @@ class Render extends Component {
 
   /// Finalizes the layout by applying inherited theme and opacity.
   Layout _finalizeLayout(
-      Layout layout, IFiber fiber, ThemeData theme, double inheritedOpacity) {
+    Layout layout,
+    IFiber fiber,
+    ThemeData theme,
+    double inheritedOpacity,
+  ) {
     // Multiply the opacity by the inherited opacity.
     final effectiveOpacity = (layout.opacity ?? 1.0) * inheritedOpacity;
 
@@ -95,7 +100,7 @@ class Render extends Component {
       theme: theme,
       opacity: effectiveOpacity,
       isLayer: isLayer,
-      fiber: fiber,
+      fiber: layout.fiber ?? fiber,
       hitTestable: hitTestable && layout.hitTestable,
     );
 

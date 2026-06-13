@@ -12,9 +12,9 @@ class DecoratedBox extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'decoration': decoration.toString(),
-      };
+    ...super.toDebugJSON(),
+    'decoration': decoration.toString(),
+  };
 
   @override
   Component? build() {
@@ -44,20 +44,19 @@ class DecoratedPainter extends Painter {
   const DecoratedPainter(this.decoration);
 
   @override
-  void draw(
-      Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
+  void draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
     final rect = offset & layout.size;
     if (!rect.isFinite) return;
 
     // 1. Shadows
     if (decoration.boxShadow != null) {
       for (final shadow in decoration.boxShadow!) {
-        final shadowRect =
-            rect.shift(shadow.offset).inflate(shadow.spreadRadius);
+        final shadowRect = rect
+            .shift(shadow.offset)
+            .inflate(shadow.spreadRadius);
         final paint = shadow.toPaint();
         if (decoration.borderRadius != null) {
-          canvas.drawRRect(
-              decoration.borderRadius!.toRRect(shadowRect), paint);
+          canvas.drawRRect(decoration.borderRadius!.toRRect(shadowRect), paint);
         } else {
           canvas.drawRect(shadowRect, paint);
         }
@@ -91,8 +90,7 @@ class DecoratedPainter extends Painter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = border.top.width;
         if (decoration.borderRadius != null) {
-          canvas.drawRRect(
-              decoration.borderRadius!.toRRect(rect), borderPaint);
+          canvas.drawRRect(decoration.borderRadius!.toRRect(rect), borderPaint);
         } else {
           canvas.drawRect(rect, borderPaint);
         }

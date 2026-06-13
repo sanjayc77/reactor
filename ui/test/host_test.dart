@@ -31,15 +31,17 @@ void main() {
       expect(mock.implicitView!.devicePixelRatio, equals(1.0));
     });
 
-    test('MockHost loadStaticAsset returns bytes from registerAssetBytes',
-        () async {
-      final mock = MockHost();
-      final expectedData = ByteData(4)..setInt32(0, 42);
-      mock.registerAssetBytes('my_asset', expectedData);
+    test(
+      'MockHost loadStaticAsset returns bytes from registerAssetBytes',
+      () async {
+        final mock = MockHost();
+        final expectedData = ByteData(4)..setInt32(0, 42);
+        mock.registerAssetBytes('my_asset', expectedData);
 
-      final data = await mock.loadStaticAsset('my_asset');
-      expect(data.getInt32(0), equals(42));
-    });
+        final data = await mock.loadStaticAsset('my_asset');
+        expect(data.getInt32(0), equals(42));
+      },
+    );
 
     test('MockHost loadStaticAsset throws on unknown asset', () async {
       final mock = MockHost();
@@ -56,21 +58,23 @@ void main() {
       expect(mock.scheduleFrameCount, equals(1));
     });
 
-    test('HostSystem provides Host via context and renderComponent sets it up',
-        () {
-      final mockHost = MockHost();
-      Host? resolvedHost;
-      final app = MockComponent((host) {
-        resolvedHost = host;
-      });
+    test(
+      'HostSystem provides Host via context and renderComponent sets it up',
+      () {
+        final mockHost = MockHost();
+        Host? resolvedHost;
+        final app = MockComponent((host) {
+          resolvedHost = host;
+        });
 
-      final view = mockHost.implicitView!;
-      view.mount(app, host: mockHost);
-      final renderer = view.renderer;
-      renderer.reconcile();
+        final view = mockHost.implicitView!;
+        view.mount(app, host: mockHost);
+        final renderer = view.renderer;
+        renderer.reconcile();
 
-      expect(resolvedHost, same(mockHost));
-    });
+        expect(resolvedHost, same(mockHost));
+      },
+    );
   });
 }
 

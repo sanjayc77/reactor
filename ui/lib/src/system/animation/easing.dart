@@ -27,12 +27,8 @@ sealed class Easing {
   const factory Easing.elastic([double period]) = ElasticOutEasing;
 
   /// Creates a custom cubic bezier easing curve.
-  const factory Easing.cubic(
-    double x1,
-    double y1,
-    double x2,
-    double y2,
-  ) = CubicBezierEasing;
+  const factory Easing.cubic(double x1, double y1, double x2, double y2) =
+      CubicBezierEasing;
 }
 
 class LinearEasing extends Easing {

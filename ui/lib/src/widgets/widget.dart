@@ -19,8 +19,10 @@ abstract class Widget extends Component {
 }
 
 /// The context used to pass [BoxConstraints] down the component tree.
-final constraintsContext =
-    createContext<BoxConstraints>(const BoxConstraints(), 'ConstraintsContext');
+final constraintsContext = createContext<BoxConstraints>(
+  const BoxConstraints(),
+  'ConstraintsContext',
+);
 
 /// An immutable widget that does not maintain its own internal mutable state
 /// object.

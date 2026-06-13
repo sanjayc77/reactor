@@ -14,8 +14,10 @@ class Button extends Component {
   Iterable<Component>? render() {
     final hover = useHover();
     final pressed = usePressed();
-    print('Button render: name=$name, '
-        'listHashCode=${renderLogs.hashCode}, logs=$renderLogs');
+    print(
+      'Button render: name=$name, '
+      'listHashCode=${renderLogs.hashCode}, logs=$renderLogs',
+    );
     renderLogs.add('$name: hover=$hover pressed=$pressed');
     return const SizedBox(width: 200, height: 100);
   }
@@ -41,7 +43,7 @@ class TestWrapper extends Component {
         },
         // Constant child to force bailout of the GestureDetector.
         child: const SizedBox(width: 200, height: 200),
-      )
+      ),
     ];
   }
 }
@@ -159,17 +161,21 @@ void main() {
     view.renderer.reconcile();
 
     // Trigger pointer down event
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 100,
-        physicalY: 100,
-        device: 1,
-        timeStamp: Duration.zero,
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 100,
+            physicalY: 100,
+            device: 1,
+            timeStamp: Duration.zero,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     // Bubbling order: leaf to root, but should stop at child because of
     // stopPropagation()
@@ -208,49 +214,61 @@ void main() {
     view.renderer.reconcile();
 
     // 1. Hover over Left side (50, 100)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.hover,
-        physicalX: 50,
-        physicalY: 100,
-        device: 1,
-        timeStamp: Duration.zero,
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            physicalX: 50,
+            physicalY: 100,
+            device: 1,
+            timeStamp: Duration.zero,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['enter_A', 'hover_A']);
     logs.clear();
 
     // 2. Hover move within Left side (60, 100)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.hover,
-        physicalX: 60,
-        physicalY: 100,
-        device: 1,
-        timeStamp: Duration(milliseconds: 10),
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            physicalX: 60,
+            physicalY: 100,
+            device: 1,
+            timeStamp: Duration(milliseconds: 10),
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['hover_A']);
     logs.clear();
 
     // 3. Move to Right side (150, 100)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.hover,
-        physicalX: 150,
-        physicalY: 100,
-        device: 1,
-        timeStamp: Duration(milliseconds: 20),
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            physicalX: 150,
+            physicalY: 100,
+            device: 1,
+            timeStamp: Duration(milliseconds: 20),
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['exit_A', 'enter_B', 'hover_B']);
   });
@@ -274,19 +292,23 @@ void main() {
     view.renderer.reconcile();
 
     // Trigger scroll event
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.hover,
-        signalKind: ui.PointerSignalKind.scroll,
-        physicalX: 100,
-        physicalY: 100,
-        scrollDeltaY: 15.0,
-        device: 1,
-        timeStamp: Duration.zero,
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            signalKind: ui.PointerSignalKind.scroll,
+            physicalX: 100,
+            physicalY: 100,
+            scrollDeltaY: 15.0,
+            device: 1,
+            timeStamp: Duration.zero,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     expect(scrollLogs, [15.0]);
   });
@@ -313,62 +335,78 @@ void main() {
     view.renderer.reconcile();
 
     // Scenario A: Successful Tap (down and up inside bounds)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['down']);
     logs.clear();
 
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.up,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.up,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['up', 'tap']);
     logs.clear();
 
     // Scenario B: Cancelled Tap (down inside bounds, move/up outside bounds)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['down']);
     logs.clear();
 
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.up,
-        physicalX: 150, // Outside bounds (SizedBox is width 100)
-        physicalY: 150,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.up,
+            physicalX: 150, // Outside bounds (SizedBox is width 100)
+            physicalY: 150,
+            device: 1,
+          ),
+        ],
+      ),
+    );
 
     expect(logs, ['cancel']);
   });
 
-  testWidgets(
-    'Reactive Interaction Hooks useHover and usePressed',
-    (tester) async {
+  testWidgets('Reactive Interaction Hooks useHover and usePressed', (
+    tester,
+  ) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(200, 200),
@@ -382,59 +420,71 @@ void main() {
     view.renderer.reconcile();
 
     print(formatFiberTree(view.renderer.reconciler.rootFiber));
-    print('Test: renderLogs hashCode=${renderLogs.hashCode}, '
-        'logs=$renderLogs');
+    print(
+      'Test: renderLogs hashCode=${renderLogs.hashCode}, '
+      'logs=$renderLogs',
+    );
     expect(renderLogs.last, 'btn: hover=false pressed=false');
     renderLogs.clear();
 
     // Hover on button
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.hover,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
     view.renderer.reconcile();
 
     expect(renderLogs.last, 'btn: hover=true pressed=false');
     renderLogs.clear();
 
     // Press on button
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
     view.renderer.reconcile();
 
     expect(renderLogs.last, 'btn: hover=true pressed=true');
     renderLogs.clear();
 
     // Release button
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.up,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.up,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
     view.renderer.reconcile();
 
     expect(renderLogs.last, 'btn: hover=true pressed=false');
   });
 
-  testWidgets(
-    'Stale Closure Prevention on Reconciler Bailout',
-    (tester) async {
+  testWidgets('Stale Closure Prevention on Reconciler Bailout', (tester) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(200, 200),
@@ -455,22 +505,26 @@ void main() {
     view.renderer.reconcile();
 
     // Trigger tap (initially value = 0)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.up,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
       ),
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.up,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      ),
-    ]));
+    );
     expect(tapLogs.last, 'tap: 0');
     tapLogs.clear();
 
@@ -480,22 +534,26 @@ void main() {
 
     // Trigger tap again (value should be 42, showing it uses the fresh closure
     // even though GestureDetector bailed out)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.up,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
       ),
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.up,
-        physicalX: 50,
-        physicalY: 50,
-        device: 1,
-      ),
-    ]));
+    );
     expect(tapLogs.last, 'tap: 42');
   });
 
@@ -531,24 +589,27 @@ void main() {
     view.renderer.reconcile();
 
     // Trigger pointer down event at (100, 100)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.down,
-        physicalX: 100,
-        physicalY: 100,
-        device: 1,
-        timeStamp: Duration.zero,
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 100,
+            physicalY: 100,
+            device: 1,
+            timeStamp: Duration.zero,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     // Should only hit the background since foreground is ignored
     expect(logs, ['background_down']);
   });
 
-  testWidgets(
-      'GestureDetector receives untransformed localPosition even when '
+  testWidgets('GestureDetector receives untransformed localPosition even when '
       'child is transformed', (tester) async {
     final view = TestView(
       viewId: 0,
@@ -579,17 +640,21 @@ void main() {
     view.renderer.reconcile();
 
     // Trigger pointer hover event at (50, 60)
-    host.onPointerDataPacket!(const ui.PointerDataPacket(data: [
-      ui.PointerData(
-        viewId: 0,
-        change: ui.PointerChange.hover,
-        physicalX: 50,
-        physicalY: 60,
-        device: 1,
-        timeStamp: Duration.zero,
-        kind: ui.PointerDeviceKind.mouse,
-      )
-    ]));
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.hover,
+            physicalX: 50,
+            physicalY: 60,
+            device: 1,
+            timeStamp: Duration.zero,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
 
     expect(hoverLocalPos, const ui.Offset(50, 60));
   });

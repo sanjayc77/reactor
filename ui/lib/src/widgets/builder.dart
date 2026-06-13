@@ -15,9 +15,9 @@ class Builder extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'builder': builder.toString(),
-      };
+    ...super.toDebugJSON(),
+    'builder': builder.toString(),
+  };
 
   @override
   Component? build() => builder();

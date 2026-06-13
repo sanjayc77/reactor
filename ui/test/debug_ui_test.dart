@@ -51,10 +51,12 @@ void main() {
       // 6. Border
       expect(
         Border.all(color: const ui.Color(0xFF0000FF), width: 2.0).toString(),
-        equals('Border(top: BorderSide(color: $blueStr, width: 2.0), '
-            'right: BorderSide(color: $blueStr, width: 2.0), '
-            'bottom: BorderSide(color: $blueStr, width: 2.0), '
-            'left: BorderSide(color: $blueStr, width: 2.0))'),
+        equals(
+          'Border(top: BorderSide(color: $blueStr, width: 2.0), '
+          'right: BorderSide(color: $blueStr, width: 2.0), '
+          'bottom: BorderSide(color: $blueStr, width: 2.0), '
+          'left: BorderSide(color: $blueStr, width: 2.0))',
+        ),
       );
 
       // 7. BoxDecoration
@@ -63,14 +65,16 @@ void main() {
           color: const ui.Color(0xFFFF0000),
           border: Border.all(color: const ui.Color(0xFF0000FF), width: 2.0),
         ).toString(),
-        equals('BoxDecoration(color: $redStr, '
-            'border: Border(top: BorderSide(color: $blueStr, width: 2.0), '
-            'right: BorderSide(color: $blueStr, width: 2.0), '
-            'bottom: BorderSide(color: $blueStr, width: 2.0), '
-            'left: BorderSide(color: $blueStr, width: 2.0)), '
-            'borderRadius: null, '
-            'boxShadow: null, '
-            'gradient: null)'),
+        equals(
+          'BoxDecoration(color: $redStr, '
+          'border: Border(top: BorderSide(color: $blueStr, width: 2.0), '
+          'right: BorderSide(color: $blueStr, width: 2.0), '
+          'bottom: BorderSide(color: $blueStr, width: 2.0), '
+          'left: BorderSide(color: $blueStr, width: 2.0)), '
+          'borderRadius: null, '
+          'boxShadow: null, '
+          'gradient: null)',
+        ),
       );
 
       // 8. TextStyle
@@ -109,8 +113,9 @@ void main() {
       );
     });
 
-    testWidgets('toDebugJSON widget implementations and snapshotting',
-        (tester) async {
+    testWidgets('toDebugJSON widget implementations and snapshotting', (
+      tester,
+    ) async {
       final redStr = const ui.Color(0xFFFF0000).toString();
 
       final root = Theme(

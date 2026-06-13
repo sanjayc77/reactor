@@ -241,8 +241,9 @@ class PlatformHost extends Host {
 
   @override
   Future<ByteData> loadStaticAsset(String key) {
-    final Uint8List encodedKey =
-        utf8.encode(Uri(path: Uri.encodeFull(key)).path);
+    final Uint8List encodedKey = utf8.encode(
+      Uri(path: Uri.encodeFull(key)).path,
+    );
     final ByteData messagePayload = ByteData.sublistView(encodedKey);
     final Completer<ByteData> completer = Completer<ByteData>();
 
@@ -251,8 +252,9 @@ class PlatformHost extends Host {
       messagePayload,
       (ByteData? reply) {
         if (reply == null) {
-          completer
-              .completeError(Exception("Asset '$key' not found or empty."));
+          completer.completeError(
+            Exception("Asset '$key' not found or empty."),
+          );
         } else {
           completer.complete(reply);
         }

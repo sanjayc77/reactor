@@ -31,12 +31,12 @@ class Image extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'source': source,
-        'width': width,
-        'height': height,
-        'fit': fit.toString(),
-      };
+    ...super.toDebugJSON(),
+    'source': source,
+    'width': width,
+    'height': height,
+    'fit': fit.toString(),
+  };
 
   @override
   Component? build() {
@@ -59,10 +59,7 @@ class Image extends StatelessWidget {
 
         final size = constraints.constrain(ui.Size(w ?? 0, h ?? 0));
 
-        return Layout(
-          size: size,
-          painter: ImagePainter(image),
-        );
+        return Layout(size: size, painter: ImagePainter(image));
       },
     );
   }
@@ -75,7 +72,11 @@ class ImagePainter extends Painter {
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
     if (image == null) return;
 
     final src = ui.Rect.fromLTWH(

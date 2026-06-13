@@ -36,6 +36,7 @@ export 'src/widgets/key.dart';
 export 'src/widgets/layer.dart';
 export 'src/widgets/motion.dart';
 export 'src/widgets/opacity.dart';
+export 'src/widgets/overlay.dart';
 export 'src/widgets/padding.dart';
 export 'src/widgets/render.dart';
 export 'src/widgets/repaint_boundary.dart';

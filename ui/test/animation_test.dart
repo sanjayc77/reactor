@@ -37,10 +37,7 @@ void main() {
     test('Custom BackOut and ElasticOut parameterizations', () {
       const defaultBack = Easing.back();
       const customBack = Easing.back(3.0);
-      expect(
-        defaultBack.solve(0.5),
-        isNot(equals(customBack.solve(0.5))),
-      );
+      expect(defaultBack.solve(0.5), isNot(equals(customBack.solve(0.5))));
 
       const defaultElastic = Easing.elastic();
       const customElastic = Easing.elastic(0.5);
@@ -118,7 +115,7 @@ void main() {
 
       expect(renderedLayout, isNotNull);
       expect(renderedLayout!.transform, isNotNull);
-      
+
       // Transform matrix has translation in storage [12, 13, 14] for (x, y, z)
       // Since it is 2D translation, x translation is in storage[12]
       expect(renderedLayout!.transform!.storage[12], closeTo(50.0, 1e-2));
@@ -141,15 +138,19 @@ void main() {
       final app = Render(
         child: Timeline(
           sequence: (tl) => tl
-              .add(const .local('box1'),
-                  x: 100.0,
-                  duration: const Duration(milliseconds: 100),
-                  easing: .linear)
-              .add(const .local('box2'),
-                  y: 200.0,
-                  duration: const Duration(milliseconds: 100),
-                  easing: .linear,
-                  offset: const .relative(-50)),
+              .add(
+                const .local('box1'),
+                x: 100.0,
+                duration: const Duration(milliseconds: 100),
+                easing: .linear,
+              )
+              .add(
+                const .local('box2'),
+                y: 200.0,
+                duration: const Duration(milliseconds: 100),
+                easing: .linear,
+                offset: const .relative(-50),
+              ),
           child: const Stack(
             children: [
               Motion(
@@ -208,8 +209,7 @@ void main() {
   });
 
   group('Shared Element Transition (SET) tests', () {
-    test(
-        'MotionRegistry saves snapshot and calculates inverse transform on '
+    test('MotionRegistry saves snapshot and calculates inverse transform on '
         'transition', () {
       final mockHost = MockHost();
       final view = mockHost.implicitView!;
@@ -267,18 +267,26 @@ void main() {
       // (20-200, 30-300) = (-180, -270)
       expect(renderedLayout!.size.width, equals(100.0));
       expect(renderedLayout!.children!.first.transform, isNotNull);
-      expect(renderedLayout!.children!.first.transform!.storage[12],
-          closeTo(-180.0, 1e-2));
-      expect(renderedLayout!.children!.first.transform!.storage[13],
-          closeTo(-270.0, 1e-2));
+      expect(
+        renderedLayout!.children!.first.transform!.storage[12],
+        closeTo(-180.0, 1e-2),
+      );
+      expect(
+        renderedLayout!.children!.first.transform!.storage[13],
+        closeTo(-270.0, 1e-2),
+      );
 
       // Tick 60ms (linear progress 0.5 => translation should be half)
       mockHost.pumpFrame(const Duration(milliseconds: 60));
       view.renderer.reconcile();
-      expect(renderedLayout!.children!.first.transform!.storage[12],
-          closeTo(-90.0, 1e-2));
-      expect(renderedLayout!.children!.first.transform!.storage[13],
-          closeTo(-135.0, 1e-2));
+      expect(
+        renderedLayout!.children!.first.transform!.storage[12],
+        closeTo(-90.0, 1e-2),
+      );
+      expect(
+        renderedLayout!.children!.first.transform!.storage[13],
+        closeTo(-135.0, 1e-2),
+      );
 
       // Tick 110ms (complete => transform should be identity/null)
       mockHost.pumpFrame(const Duration(milliseconds: 110));
@@ -494,7 +502,7 @@ void main() {
         target: const MotionProps(x: 100.0, y: 50.0),
         y: 60.0,
       );
-      
+
       final step = seq.steps.first as TimelineStep;
       expect(step.target.x, equals(100.0));
       // Individual parameter overrides target property
@@ -530,7 +538,7 @@ class _StatefulMotionWrapper extends Component {
           callback(setAnimate, renderedLayout);
           return children.first;
         },
-      )
+      ),
     ];
   }
 }
@@ -565,7 +573,7 @@ class _PageSwapWrapper extends Component {
             key: .global('shared-element'),
             child: SizedBox(width: 50, height: 50),
           ),
-        )
+        ),
       ];
     } else {
       return const [
@@ -573,10 +581,12 @@ class _PageSwapWrapper extends Component {
           child: Motion(
             key: .global('shared-element'),
             transition: Transition(
-                duration: Duration(milliseconds: 100), easing: .linear),
+              duration: Duration(milliseconds: 100),
+              easing: .linear,
+            ),
             child: SizedBox(width: 100, height: 100),
           ),
-        )
+        ),
       ];
     }
   }
@@ -589,9 +599,11 @@ class _StatefulLoopingMotionWrapper extends Component {
 
   @override
   Iterable<Component>? render() {
-    final (state, setState) = useState(
-      (const MotionProps(x: 0.0), false, false),
-    );
+    final (state, setState) = useState((
+      const MotionProps(x: 0.0),
+      false,
+      false,
+    ));
     Layout? renderedLayout;
 
     callback((props, loop, alternate) {
@@ -617,7 +629,7 @@ class _StatefulLoopingMotionWrapper extends Component {
           }, renderedLayout);
           return children.first;
         },
-      )
+      ),
     ];
   }
 }
@@ -655,8 +667,7 @@ class _TimelineLoopWrapper extends Component {
             return children.first;
           },
         ),
-      )
+      ),
     ];
   }
 }
-

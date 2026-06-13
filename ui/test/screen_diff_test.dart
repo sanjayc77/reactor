@@ -41,9 +41,7 @@ void main() {
     }
 
     final extraFonts = {
-      'MedievalSharp': [
-        'examples/gallery/assets/fonts/MedievalSharp.ttf',
-      ],
+      'MedievalSharp': ['examples/gallery/assets/fonts/MedievalSharp.ttf'],
       'Almendra': [
         'examples/gallery/assets/fonts/Almendra-Regular.ttf',
         'examples/gallery/assets/fonts/Almendra-Italic.ttf',
@@ -88,11 +86,13 @@ void main() {
           failureFile.writeAsBytesSync(bytes);
 
           final diffBytes = _createDiff(bytes, goldenBytes);
-          File('test/goldens/failures/${name}_diff.png')
-              .writeAsBytesSync(diffBytes);
+          File(
+            'test/goldens/failures/${name}_diff.png',
+          ).writeAsBytesSync(diffBytes);
 
           fail(
-              'Difference detected in $name. See test/goldens/failures/${name}_diff.png');
+            'Difference detected in $name. See test/goldens/failures/${name}_diff.png',
+          );
         }
       });
     }
@@ -205,8 +205,11 @@ Uint8List _createDiff(Uint8List actual, Uint8List golden) {
       } else {
         // Faded original for background
         final luminance = img.getLuminance(p1);
-        diff.setPixel(x, y,
-            img.ColorRgb8(luminance ~/ 4, luminance ~/ 4, luminance ~/ 4));
+        diff.setPixel(
+          x,
+          y,
+          img.ColorRgb8(luminance ~/ 4, luminance ~/ 4, luminance ~/ 4),
+        );
       }
     }
   }

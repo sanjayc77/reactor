@@ -13,9 +13,9 @@ class Padding extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'padding': padding.toString(),
-      };
+    ...super.toDebugJSON(),
+    'padding': padding.toString(),
+  };
 
   @override
   Component? build() {
@@ -37,7 +37,7 @@ class Padding extends StatelessWidget {
         return Layout(
           size: size,
           children: [
-            childLayout.copyWith(offset: ui.Offset(padding.left, padding.top))
+            childLayout.copyWith(offset: ui.Offset(padding.left, padding.top)),
           ],
         );
       },

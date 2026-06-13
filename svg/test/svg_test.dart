@@ -9,7 +9,6 @@ import 'package:reactor_svg/src/listener.dart';
 import 'package:test/test.dart';
 
 void main() {
-
   group('reactor_svg Listener & Decoder tests', () {
     test('Decodes basic SVG rect correctly', () {
       const svg = '''
@@ -81,7 +80,7 @@ void main() {
 
       int updateCount = 0;
       final reconciler = Reconciler(widget, (_) => updateCount++);
-      
+
       expect(() => reconciler.reconcile(), returnsNormally);
       expect(reconciler.needsReconcile, isFalse);
     });
@@ -99,7 +98,7 @@ void main() {
 
       expect(listener.size, isNotNull);
       expect(listener.paths, isNotEmpty);
-      
+
       final path = extractVectorPath(bytes);
       expect(path, isNotNull);
 
@@ -111,9 +110,9 @@ void main() {
     test('SvgPicture bails out of reconciliation when props are equal', () {
       LoggingSvgPicture.renderCount = 0;
       late void Function() triggerUpdate;
-      
+
       const svg = '<svg width="100" height="100"></svg>';
-      
+
       final parent = ParentTestWidget(
         registerTrigger: (trigger) => triggerUpdate = trigger,
         childBuilder: () => const LoggingSvgPicture(
@@ -125,7 +124,7 @@ void main() {
 
       final reconciler = Reconciler(parent, (_) {});
       reconciler.reconcile();
-      
+
       // Initially renders once
       expect(LoggingSvgPicture.renderCount, equals(1));
 
@@ -140,12 +139,12 @@ void main() {
     test('SvgPicture re-renders when props change', () {
       LoggingSvgPicture.renderCount = 0;
       late void Function() triggerUpdate;
-      
+
       const svg1 = '<svg width="100" height="100"></svg>';
       const svg2 = '<svg width="200" height="200"></svg>';
-      
+
       var currentSvg = svg1;
-      
+
       final parent = ParentTestWidget(
         registerTrigger: (trigger) => triggerUpdate = trigger,
         childBuilder: () => LoggingSvgPicture(
@@ -157,7 +156,7 @@ void main() {
 
       final reconciler = Reconciler(parent, (_) {});
       reconciler.reconcile();
-      
+
       expect(LoggingSvgPicture.renderCount, equals(1));
 
       // Change props and trigger parent update
@@ -169,10 +168,12 @@ void main() {
       expect(LoggingSvgPicture.renderCount, equals(2));
     });
 
-    test('VectorGraphic bails out of reconciliation when props are equal (stable bytes)', () {
+    test(
+        'VectorGraphic bails out of reconciliation when props are equal (stable bytes)',
+        () {
       LoggingVectorGraphic.renderCount = 0;
       late void Function() triggerUpdate;
-      
+
       final bytes = encodeSvg(
         xml: '<svg width="100" height="100"></svg>',
         debugName: 'test_bail',
@@ -180,7 +181,7 @@ void main() {
         enableClippingOptimizer: false,
         enableOverdrawOptimizer: false,
       );
-      
+
       final parent = ParentTestWidget(
         registerTrigger: (trigger) => triggerUpdate = trigger,
         childBuilder: () => LoggingVectorGraphic(
@@ -192,7 +193,7 @@ void main() {
 
       final reconciler = Reconciler(parent, (_) {});
       reconciler.reconcile();
-      
+
       expect(LoggingVectorGraphic.renderCount, equals(1));
 
       // Trigger parent update with same bytes reference and other identical props
@@ -206,7 +207,7 @@ void main() {
     test('VectorGraphic re-renders when other props change', () {
       LoggingVectorGraphic.renderCount = 0;
       late void Function() triggerUpdate;
-      
+
       final bytes = encodeSvg(
         xml: '<svg width="100" height="100"></svg>',
         debugName: 'test_rerender',
@@ -215,7 +216,7 @@ void main() {
         enableOverdrawOptimizer: false,
       );
       var width = 100.0;
-      
+
       final parent = ParentTestWidget(
         registerTrigger: (trigger) => triggerUpdate = trigger,
         childBuilder: () => LoggingVectorGraphic(
@@ -227,7 +228,7 @@ void main() {
 
       final reconciler = Reconciler(parent, (_) {});
       reconciler.reconcile();
-      
+
       expect(LoggingVectorGraphic.renderCount, equals(1));
 
       // Change width property and trigger update

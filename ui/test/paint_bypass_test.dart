@@ -8,11 +8,11 @@ class MockView extends View {
   int renderCount = 0;
 
   MockView()
-      : super(
-          viewId: 0,
-          physicalSize: const ui.Size(100, 100),
-          devicePixelRatio: 1.0,
-        );
+    : super(
+        viewId: 0,
+        physicalSize: const ui.Size(100, 100),
+        devicePixelRatio: 1.0,
+      );
 
   @override
   void renderPicture(ui.Picture picture) {
@@ -34,7 +34,7 @@ class TestBypassApp extends Component {
       const Padding(
         padding: EdgeInsets.all(10),
         child: SizedBox(width: 50, height: 50),
-      )
+      ),
     ];
   }
 }
@@ -43,10 +43,7 @@ void main() {
   test('LayoutSystem bypasses painting when layout tree is value-equal', () {
     final view = MockView();
 
-    final app = LayoutSystem(
-      view: view,
-      child: const TestBypassApp(1),
-    );
+    final app = LayoutSystem(view: view, child: const TestBypassApp(1));
 
     final reconciler = reconcile(app);
 

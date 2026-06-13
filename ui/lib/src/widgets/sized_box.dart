@@ -10,22 +10,20 @@ class SizedBox extends StatelessWidget {
   const SizedBox({super.key, this.width, this.height, this.child});
 
   const SizedBox.expand({super.key, this.child})
-      : width = double.infinity,
-        height = double.infinity;
+    : width = double.infinity,
+      height = double.infinity;
 
-  const SizedBox.shrink({super.key, this.child})
-      : width = 0.0,
-        height = 0.0;
+  const SizedBox.shrink({super.key, this.child}) : width = 0.0, height = 0.0;
 
   @override
   get props => (width, height, child);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'width': width,
-        'height': height,
-      };
+    ...super.toDebugJSON(),
+    'width': width,
+    'height': height,
+  };
 
   @override
   Component? build() {
@@ -33,13 +31,13 @@ class SizedBox extends StatelessWidget {
 
     final double? resolvedWidth = width == double.infinity
         ? (constraints.maxWidth == double.infinity
-            ? null
-            : constraints.maxWidth)
+              ? null
+              : constraints.maxWidth)
         : width;
     final double? resolvedHeight = height == double.infinity
         ? (constraints.maxHeight == double.infinity
-            ? null
-            : constraints.maxHeight)
+              ? null
+              : constraints.maxHeight)
         : height;
 
     final tightConstraints = BoxConstraints(

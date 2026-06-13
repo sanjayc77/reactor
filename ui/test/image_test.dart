@@ -77,16 +77,13 @@ class MockClient extends http.BaseClient {
     0xAE,
     0x42,
     0x60,
-    0x82
+    0x82,
   ]);
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     getCount++;
-    return http.StreamedResponse(
-      Stream.value(transparentImage),
-      200,
-    );
+    return http.StreamedResponse(Stream.value(transparentImage), 200);
   }
 }
 
@@ -134,9 +131,7 @@ void main() {
       context: constraintsContext,
       value: const BoxConstraints(maxWidth: 100, maxHeight: 100),
       child: Gather<Layout>(
-        children: const [
-          Image(source: url),
-        ],
+        children: const [Image(source: url)],
         then: (results) {
           if (results.isNotEmpty) {
             result = results.first;
@@ -151,9 +146,10 @@ void main() {
     final cache = ImageCache(loader);
 
     final view = View(
-        viewId: 0,
-        physicalSize: const ui.Size(800, 600),
-        devicePixelRatio: 1.0);
+      viewId: 0,
+      physicalSize: const ui.Size(800, 600),
+      devicePixelRatio: 1.0,
+    );
     final renderer = Renderer(
       const SizedBox(),
       view: view,
@@ -166,10 +162,7 @@ void main() {
       ContextProvider<ImageCache?>(
         context: imageCacheContext,
         value: cache,
-        child: LayoutSystem(
-          view: renderer.view,
-          child: app,
-        ),
+        child: LayoutSystem(view: renderer.view, child: app),
       ),
     );
     reconciler.reconcile();

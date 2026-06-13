@@ -6,23 +6,28 @@ class Spring {
   final double damping;
   final double mass;
 
-  const Spring({
-    this.stiffness = 100.0,
-    this.damping = 15.0,
-    this.mass = 1.0,
-  });
+  const Spring({this.stiffness = 100.0, this.damping = 15.0, this.mass = 1.0});
 
   /// A bouncy, wobbly spring preset.
-  static const Spring wobbly =
-      Spring(stiffness: 180.0, damping: 12.0, mass: 1.0);
+  static const Spring wobbly = Spring(
+    stiffness: 180.0,
+    damping: 12.0,
+    mass: 1.0,
+  );
 
   /// A gentle, smooth spring preset.
-  static const Spring gentle =
-      Spring(stiffness: 120.0, damping: 14.0, mass: 1.0);
+  static const Spring gentle = Spring(
+    stiffness: 120.0,
+    damping: 14.0,
+    mass: 1.0,
+  );
 
   /// A stiff spring preset that snaps quickly.
-  static const Spring stiff =
-      Spring(stiffness: 210.0, damping: 20.0, mass: 1.0);
+  static const Spring stiff = Spring(
+    stiffness: 210.0,
+    damping: 20.0,
+    mass: 1.0,
+  );
 
   /// A slow spring preset.
   static const Spring slow = Spring(stiffness: 80.0, damping: 16.0, mass: 1.0);
@@ -58,7 +63,8 @@ class Spring {
       final sinTerm = math.sin(omegaD * dt);
 
       final nextX = envelope * (a * cosTerm + b * sinTerm);
-      final nextV = -zeta * omega0 * nextX +
+      final nextV =
+          -zeta * omega0 * nextX +
           envelope * (omegaD * (-a * sinTerm + b * cosTerm));
 
       return (nextX + target, nextV);

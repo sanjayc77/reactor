@@ -15,8 +15,9 @@ import 'services/host.dart';
 /// no effect.
 Renderer render(Component app, [ui.FlutterView? view, bool debug = true]) {
   final host = PlatformHost.instance;
-  final targetView =
-      view != null ? host.wrapFlutterView(view) : host.implicitView;
+  final targetView = view != null
+      ? host.wrapFlutterView(view)
+      : host.implicitView;
   if (targetView == null) {
     throw StateError('No view available to render into.');
   }
@@ -43,8 +44,8 @@ class Renderer {
     ui.VoidCallback? onNeedUpdate,
     ui.VoidCallback? onDispose,
     bool debug = true,
-  })  : _onNeedUpdate = onNeedUpdate,
-        _onDispose = onDispose {
+  }) : _onNeedUpdate = onNeedUpdate,
+       _onDispose = onDispose {
     // Setup the render pipeline:
     // 1. HostSystem provides host interface (MockHost or PlatformHost).
     // 2. LayoutSystem provides constraint reductions and painting context.
@@ -54,8 +55,6 @@ class Renderer {
       debug: debug,
       debugName: 'View ${view.viewId}',
     );
-
-
   }
 
   /// Reassembles the application, forcing a full re-render.

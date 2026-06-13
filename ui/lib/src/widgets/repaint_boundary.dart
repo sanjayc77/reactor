@@ -14,10 +14,7 @@ import '../services/view.dart';
 class RepaintBoundary extends StatelessWidget {
   final Component child;
 
-  const RepaintBoundary({
-    super.key,
-    required this.child,
-  });
+  const RepaintBoundary({super.key, required this.child});
 
   @override
   get props => (child,);
@@ -101,7 +98,11 @@ class RepaintBoundaryPainter extends Painter {
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
     if (picture != null) {
       canvas.save();
       canvas.translate(offset.dx, offset.dy);

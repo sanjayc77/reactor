@@ -10,7 +10,7 @@ class TapGestureRecognizer implements GestureArenaMember {
   final void Function(PointerUpEvent)? onTapUp;
   final void Function()? onTapCancel;
   final GestureArenaManager arena;
-  
+
   final double touchSlop;
   bool _isAcceptedByArena = false;
   bool _isRejected = false;

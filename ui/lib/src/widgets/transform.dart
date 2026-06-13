@@ -36,20 +36,20 @@ class Transform extends StatelessWidget {
     super.key,
     required ui.Offset offset,
     required this.child,
-  })  : transform = Matrix4.translationValues(offset.dx, offset.dy, 0.0),
-        alignment = null,
-        origin = null;
+  }) : transform = Matrix4.translationValues(offset.dx, offset.dy, 0.0),
+       alignment = null,
+       origin = null;
 
   @override
   get props => (transform, child, alignment, origin);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'transform': transform.toString(),
-        'alignment': alignment.toString(),
-        'origin': origin.toString(),
-      };
+    ...super.toDebugJSON(),
+    'transform': transform.toString(),
+    'alignment': alignment.toString(),
+    'origin': origin.toString(),
+  };
 
   @override
   Component? build() {
@@ -64,9 +64,9 @@ class Transform extends StatelessWidget {
         if (alignment != null || origin != null) {
           final ui.Offset translation =
               (alignment?.resolve(childLayout.size) ?? ui.Offset.zero) +
-                  (origin ?? ui.Offset.zero);
-          effectiveTransform = Matrix4.translationValues(
-                  translation.dx, translation.dy, 0.0) *
+              (origin ?? ui.Offset.zero);
+          effectiveTransform =
+              Matrix4.translationValues(translation.dx, translation.dy, 0.0) *
               transform *
               Matrix4.translationValues(-translation.dx, -translation.dy, 0.0);
         }

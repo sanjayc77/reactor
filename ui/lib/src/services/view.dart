@@ -35,9 +35,9 @@ class View {
     required ui.Size physicalSize,
     required double devicePixelRatio,
     ui.FlutterView? flutterView,
-  })  : _physicalSize = physicalSize,
-        _devicePixelRatio = devicePixelRatio,
-        _flutterView = flutterView;
+  }) : _physicalSize = physicalSize,
+       _devicePixelRatio = devicePixelRatio,
+       _flutterView = flutterView;
 
   ui.Size get physicalSize => _flutterView?.physicalSize ?? _physicalSize;
 
@@ -104,9 +104,7 @@ class View {
             value: this,
             child: AnimationSystem(
               host: host,
-              child: OverlaySystem(
-                child: app,
-              ),
+              child: OverlaySystem(child: app),
             ),
           ),
         ),
@@ -157,8 +155,12 @@ class View {
     }
   }
 
-  static void paintNode(ui.Canvas canvas, ui.Offset accumulatedOffset,
-      Layout layout, ThemeData theme) {
+  static void paintNode(
+    ui.Canvas canvas,
+    ui.Offset accumulatedOffset,
+    Layout layout,
+    ThemeData theme,
+  ) {
     final currentOffset = accumulatedOffset + layout.offset;
 
     final opacity = layout.opacity;

@@ -5,28 +5,20 @@ class Theme extends StatelessWidget {
   final ThemeData data;
   final Component child;
 
-  const Theme({
-    super.key,
-    required this.data,
-    required this.child,
-  });
+  const Theme({super.key, required this.data, required this.child});
 
   @override
   get props => (data, child);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'theme': data.toString(),
-      };
+    ...super.toDebugJSON(),
+    'theme': data.toString(),
+  };
 
   @override
   Component? build() {
-    return ContextProvider(
-      context: themeContext,
-      value: data,
-      child: child,
-    );
+    return ContextProvider(context: themeContext, value: data, child: child);
   }
 
   /// Returns the [ThemeData] from the nearest [Theme] ancestor.

@@ -6,21 +6,17 @@ class Text extends StatelessWidget {
   final String text;
   final TextStyle? style;
 
-  const Text(
-    this.text, {
-    super.key,
-    this.style,
-  });
+  const Text(this.text, {super.key, this.style});
 
   @override
   get props => (text, style);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'text': text,
-        'style': style.toString(),
-      };
+    ...super.toDebugJSON(),
+    'text': text,
+    'style': style.toString(),
+  };
 
   @override
   Component? build() {
@@ -31,8 +27,9 @@ class Text extends StatelessWidget {
     final paragraph = useMemo(() {
       // 1. Resolve effective style
       // Priority: explicit style > DefaultTextStyle > Theme bodyMedium
-      final effectiveStyle =
-          theme.textTheme.bodyMedium.merge(defaultStyle).merge(style);
+      final effectiveStyle = theme.textTheme.bodyMedium
+          .merge(defaultStyle)
+          .merge(style);
 
       final resolvedColor = theme.resolve(effectiveStyle.color);
 
@@ -60,7 +57,11 @@ class TextPainter extends Painter {
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
     canvas.drawParagraph(paragraph, offset);
   }
 

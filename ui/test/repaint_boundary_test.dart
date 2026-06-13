@@ -9,13 +9,15 @@ late void Function(bool) toggleBake;
 class PaintLoggerPainter extends Painter {
   final ui.VoidCallback onDraw;
 
-  const PaintLoggerPainter({
-    required this.onDraw,
-  });
+  const PaintLoggerPainter({required this.onDraw});
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
     onDraw();
   }
 
@@ -92,7 +94,7 @@ class NonMemoizedBox extends Component {
             },
           ),
         ),
-      )
+      ),
     ];
   }
 }
@@ -105,11 +107,7 @@ class TestAppNonMemoized extends Component {
     final (count, setCount) = useState<int>(0);
     triggerRebuild = () => setCount(count + 1);
 
-    return const [
-      RepaintBoundary(
-        child: NonMemoizedBox(ui.Size(100, 100)),
-      )
-    ];
+    return const [RepaintBoundary(child: NonMemoizedBox(ui.Size(100, 100)))];
   }
 }
 
@@ -120,16 +118,13 @@ void main() {
     paintCount = 0;
   });
 
-  test(
-      'RepaintBoundary caches the picture and bypasses child paint on '
+  test('RepaintBoundary caches the picture and bypasses child paint on '
       'identical layout', () {
     Layout? result;
 
     final reconciler = reconcile(
       Gather<Layout>(
-        children: const [
-          TestApp(),
-        ],
+        children: const [TestApp()],
         then: (results) {
           if (results.isNotEmpty) {
             result = results.last;
@@ -161,46 +156,43 @@ void main() {
   });
 
   test(
-      'RepaintBoundary invalidates and re-records when child layout changes',
-      () {
-    Layout? result;
+    'RepaintBoundary invalidates and re-records when child layout changes',
+    () {
+      Layout? result;
 
-    final reconciler = reconcile(
-      Gather<Layout>(
-        children: const [
-          TestApp(),
-        ],
-        then: (results) {
-          if (results.isNotEmpty) {
-            result = results.last;
-          }
-          return null;
-        },
-      ),
-    );
+      final reconciler = reconcile(
+        Gather<Layout>(
+          children: const [TestApp()],
+          then: (results) {
+            if (results.isNotEmpty) {
+              result = results.last;
+            }
+            return null;
+          },
+        ),
+      );
 
-    // 1. Initial build
-    reconciler.reconcile();
-    expect(paintCount, 1);
-    expect(result!.size, const ui.Size(100, 100));
+      // 1. Initial build
+      reconciler.reconcile();
+      expect(paintCount, 1);
+      expect(result!.size, const ui.Size(100, 100));
 
-    // 2. Change child size (forces child layout reference change)
-    updateSize(const ui.Size(150, 150));
-    reconciler.reconcile();
+      // 2. Change child size (forces child layout reference change)
+      updateSize(const ui.Size(150, 150));
+      reconciler.reconcile();
 
-    // Verify paint count increased to 2 because we re-recorded the new layout
-    expect(paintCount, 2);
-    expect(result!.size, const ui.Size(150, 150));
-  });
+      // Verify paint count increased to 2 because we re-recorded the new layout
+      expect(paintCount, 2);
+      expect(result!.size, const ui.Size(150, 150));
+    },
+  );
 
   test('RepaintBoundary correct rendering layout geometry flow', () {
     Layout? result;
 
     final reconciler = reconcile(
       Gather<Layout>(
-        children: const [
-          TestApp(),
-        ],
+        children: const [TestApp()],
         then: (results) {
           if (results.isNotEmpty) {
             result = results.last;
@@ -216,37 +208,36 @@ void main() {
   });
 
   test(
-      'RepaintBoundary hits cache when child layout is new but value-equal',
-      () {
-    Layout? result;
+    'RepaintBoundary hits cache when child layout is new but value-equal',
+    () {
+      Layout? result;
 
-    final reconciler = reconcile(
-      Gather<Layout>(
-        children: const [
-          TestAppNonMemoized(),
-        ],
-        then: (results) {
-          if (results.isNotEmpty) {
-            result = results.last;
-          }
-          return null;
-        },
-      ),
-    );
+      final reconciler = reconcile(
+        Gather<Layout>(
+          children: const [TestAppNonMemoized()],
+          then: (results) {
+            if (results.isNotEmpty) {
+              result = results.last;
+            }
+            return null;
+          },
+        ),
+      );
 
-    // 1. Initial build and paint
-    reconciler.reconcile();
-    expect(paintCount, 1);
-    expect(result, isNotNull);
+      // 1. Initial build and paint
+      reconciler.reconcile();
+      expect(paintCount, 1);
+      expect(result, isNotNull);
 
-    // 2. Trigger parent rebuild (forces NonMemoizedBox to rebuild
-    //    and recreate layout)
-    triggerRebuild();
-    reconciler.reconcile();
+      // 2. Trigger parent rebuild (forces NonMemoizedBox to rebuild
+      //    and recreate layout)
+      triggerRebuild();
+      reconciler.reconcile();
 
-    // Paint count should still be 1 because the new layout is value-equal
-    expect(paintCount, 1);
-  });
+      // Paint count should still be 1 because the new layout is value-equal
+      expect(paintCount, 1);
+    },
+  );
 
   test('RepaintBoundary preserves children and allows hit-testing', () {
     Layout? result;
@@ -254,9 +245,7 @@ void main() {
     final reconciler = reconcile(
       Gather<Layout>(
         children: const [
-          RepaintBoundary(
-            child: PaintLoggerBox(ui.Size(100, 100)),
-          ),
+          RepaintBoundary(child: PaintLoggerBox(ui.Size(100, 100))),
         ],
         then: (results) {
           if (results.isNotEmpty) {
@@ -286,8 +275,7 @@ void main() {
     expect(path[1].layout.painter, isA<RepaintBoundaryPainter>());
   });
 
-  test(
-      'RepaintBoundary preserves children for global offset '
+  test('RepaintBoundary preserves children for global offset '
       'coordinate tracking', () {
     Layout? result;
     late Fiber appFiber;
@@ -296,10 +284,8 @@ void main() {
       Gather<Layout>(
         children: [
           Render(
-            measure: (results) => Layout(
-              size: const ui.Size(500, 500),
-              children: results,
-            ),
+            measure: (results) =>
+                Layout(size: const ui.Size(500, 500), children: results),
             child: RepaintBoundary(
               child: Builder(
                 builder: () {

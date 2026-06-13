@@ -10,20 +10,16 @@ class Layer extends StatelessWidget {
   final double opacity;
   final Component child;
 
-  const Layer({
-    super.key,
-    this.opacity = 1.0,
-    required this.child,
-  });
+  const Layer({super.key, this.opacity = 1.0, required this.child});
 
   @override
   get props => (opacity, child);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'opacity': opacity,
-      };
+    ...super.toDebugJSON(),
+    'opacity': opacity,
+  };
 
   @override
   Component? build() {

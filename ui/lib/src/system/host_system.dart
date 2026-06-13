@@ -4,10 +4,7 @@ import '../services/asset_loader.dart';
 import '../services/image_cache.dart';
 
 /// Context for accessing the [Host] provider.
-final hostContext = createContext<Host>(
-  PlatformHost.instance,
-  'Host',
-);
+final hostContext = createContext<Host>(PlatformHost.instance, 'Host');
 
 /// A system that manages and provides a [Host] instance to the component tree.
 class HostSystem extends Component {

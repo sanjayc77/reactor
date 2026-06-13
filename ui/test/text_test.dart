@@ -35,7 +35,9 @@ void main() {
     reconciler2.reconcile();
 
     expect(
-        tallLayout!.size.height, closeTo(normalLayout!.size.height * 2, 5.0));
+      tallLayout!.size.height,
+      closeTo(normalLayout!.size.height * 2, 5.0),
+    );
   });
 
   testWidgets('letterSpacing affects paragraph width', (tester) async {
@@ -72,6 +74,8 @@ void main() {
 
     // ABC has 3 characters. 2 gaps between them.
     expect(
-        spacedLayout!.size.width, greaterThan(normalLayout!.size.width + 10));
+      spacedLayout!.size.width,
+      greaterThan(normalLayout!.size.width + 10),
+    );
   });
 }

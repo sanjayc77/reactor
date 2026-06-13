@@ -81,10 +81,7 @@ class MotionDriver {
 }
 
 /// Context provider key for retrieving the active [MotionDriver].
-final motionDriverContext = createContext<MotionDriver?>(
-  null,
-  'MotionDriver',
-);
+final motionDriverContext = createContext<MotionDriver?>(null, 'MotionDriver');
 
 /// A hook that invokes a callback on every frame tick of the [MotionDriver].
 /// Auto-registers and cleans up the ticker when the component unmounts.
@@ -96,18 +93,22 @@ void useFrame(void Function(Duration) callback, {bool active = true}) {
   final callbackRef = useRef(callback);
   callbackRef.value = callback;
 
-  useResource((dispose) {
-    if (!active) return null;
+  useResource(
+    (dispose) {
+      if (!active) return null;
 
-    final ticker = _HookTicker((elapsed) {
-      callbackRef.value(elapsed);
-      fiber.markAsDirty();
-    });
-    driver.addTicker(ticker);
-    dispose(() {
-      driver.removeTicker(ticker);
-    });
-  }, [driver, active], 'useFrame');
+      final ticker = _HookTicker((elapsed) {
+        callbackRef.value(elapsed);
+        fiber.markAsDirty();
+      });
+      driver.addTicker(ticker);
+      dispose(() {
+        driver.removeTicker(ticker);
+      });
+    },
+    [driver, active],
+    'useFrame',
+  );
 }
 
 class _HookTicker implements MotionTicker {

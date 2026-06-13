@@ -16,15 +16,14 @@ class GalleryApp extends StatelessWidget {
   @override
   Component? build() {
     // Read view from environment: --dart-define=VIEW=layout_basics
-    final viewName =
-        const String.fromEnvironment('VIEW', defaultValue: 'layout_basics');
+    final viewName = const String.fromEnvironment(
+      'VIEW',
+      defaultValue: 'layout_basics',
+    );
 
     final component = viewRegistry[viewName] ?? _NotFoundView(viewName);
 
-    return Theme(
-      data: ThemeData.dark(),
-      child: component,
-    );
+    return Theme(data: ThemeData.dark(), child: component);
   }
 }
 
@@ -38,13 +37,17 @@ class _NotFoundView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('404',
-              style: TextStyle(fontSize: 64, fontWeight: ui.FontWeight.bold)),
+          const Text(
+            '404',
+            style: TextStyle(fontSize: 64, fontWeight: ui.FontWeight.bold),
+          ),
           const SizedBox(height: 20),
           Text('View "$name" not found', style: const TextStyle(fontSize: 20)),
           const SizedBox(height: 40),
-          Text('Available: ${viewRegistry.keys.join(", ")}',
-              style: const TextStyle(color: ui.Color(0xFF888888))),
+          Text(
+            'Available: ${viewRegistry.keys.join(", ")}',
+            style: const TextStyle(color: ui.Color(0xFF888888)),
+          ),
         ],
       ),
     );

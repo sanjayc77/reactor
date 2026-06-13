@@ -43,10 +43,12 @@ void main() {
     final root = Theme(
       data: customTheme,
       child: Fragment([
-        HookBuilder(builder: () {
-          capturedTheme = Theme.of();
-          return null;
-        }),
+        HookBuilder(
+          builder: () {
+            capturedTheme = Theme.of();
+            return null;
+          },
+        ),
       ]),
     );
 
@@ -65,10 +67,12 @@ void main() {
       style: rootStyle,
       child: DefaultTextStyle(
         style: childStyle,
-        child: HookBuilder(builder: () {
-          capturedStyle = DefaultTextStyle.of();
-          return null;
-        }),
+        child: HookBuilder(
+          builder: () {
+            capturedStyle = DefaultTextStyle.of();
+            return null;
+          },
+        ),
       ),
     );
 
@@ -161,7 +165,11 @@ class TestThemePainter extends Painter {
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {}
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {}
 
   @override
   bool operator ==(Object other) => other is TestThemePainter;

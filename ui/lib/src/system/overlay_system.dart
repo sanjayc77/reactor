@@ -3,32 +3,41 @@ import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'layout_traversal.dart';
 
-/// Context key used to lookup the active OverlayRegistry.
-final overlayRegistryContext =
-    createContext<OverlayRegistry?>(null, 'overlayRegistryContext');
-
+/// The behavior of an overlay when it collides with viewport boundaries.
 enum CollisionBehavior {
+  /// Do not adjust position on collision; overlay may overflow the screen.
   none,
+
+  /// Shift the overlay to fit inside the viewport boundaries.
   shift,
+
+  /// Flip the overlay direction relative to its anchor if it overflows.
   flip,
+
+  /// Flip the overlay direction first; if it still overflows, shift it to fit.
   flipFit,
 }
 
+/// A sealed base class representing different overlay positioning strategies.
 sealed class OverlayPosition {
+  /// Default const constructor for sub-classes.
   const OverlayPosition();
 
+  /// Positions the overlay relative to the viewport.
   const factory OverlayPosition.viewport({
     Alignment alignment,
     ui.Offset offset,
     CollisionBehavior collisionBehavior,
   }) = ViewportPosition;
 
+  /// Positions the overlay at a specific absolute global screen position.
   const factory OverlayPosition.absolute({
     required ui.Offset globalPosition,
     Alignment overlayAlignment,
     CollisionBehavior collisionBehavior,
   }) = AbsolutePosition;
 
+  /// Positions the overlay anchored to another component (its parent fiber).
   const factory OverlayPosition.anchored({
     Alignment anchorAlignment,
     Alignment overlayAlignment,
@@ -36,6 +45,7 @@ sealed class OverlayPosition {
     CollisionBehavior collisionBehavior,
   }) = AnchoredPosition;
 
+  /// Positions the overlay at a local offset relative to its anchor component.
   const factory OverlayPosition.relative({
     required ui.Offset localOffset,
     Alignment overlayAlignment,
@@ -44,11 +54,19 @@ sealed class OverlayPosition {
   }) = RelativeOffsetPosition;
 }
 
+/// Positioning strategy that places the overlay relative to the screen
+/// viewport.
 class ViewportPosition extends OverlayPosition {
+  /// The alignment of the overlay within the viewport.
   final Alignment alignment;
+
+  /// The offset distance from the aligned position.
   final ui.Offset offset;
+
+  /// The bounds collision fitting strategy.
   final CollisionBehavior collisionBehavior;
 
+  /// Creates a new [ViewportPosition] configuration.
   const ViewportPosition({
     this.alignment = Alignment.center,
     this.offset = ui.Offset.zero,
@@ -56,11 +74,19 @@ class ViewportPosition extends OverlayPosition {
   });
 }
 
+/// Positioning strategy that places the overlay at a specific absolute global
+/// screen coordinate.
 class AbsolutePosition extends OverlayPosition {
+  /// The absolute global coordinate on the screen.
   final ui.Offset globalPosition;
+
+  /// The alignment point of the overlay placed at [globalPosition].
   final Alignment overlayAlignment;
+
+  /// The bounds collision fitting strategy.
   final CollisionBehavior collisionBehavior;
 
+  /// Creates a new [AbsolutePosition] configuration.
   const AbsolutePosition({
     required this.globalPosition,
     this.overlayAlignment = Alignment.topLeft,
@@ -68,12 +94,23 @@ class AbsolutePosition extends OverlayPosition {
   });
 }
 
+/// Positioning strategy that places the overlay anchored relative to another
+/// component.
 class AnchoredPosition extends OverlayPosition {
+  /// The alignment point of the anchor component.
   final Alignment anchorAlignment;
+
+  /// The alignment point of the overlay relative to the anchor's alignment
+  /// point.
   final Alignment overlayAlignment;
+
+  /// Additional offset to apply to the positioned overlay.
   final ui.Offset offset;
+
+  /// The bounds collision fitting strategy.
   final CollisionBehavior collisionBehavior;
 
+  /// Creates a new [AnchoredPosition] configuration.
   const AnchoredPosition({
     this.anchorAlignment = Alignment.bottomLeft,
     this.overlayAlignment = Alignment.topLeft,
@@ -82,12 +119,22 @@ class AnchoredPosition extends OverlayPosition {
   });
 }
 
+/// Positioning strategy that places the overlay relative to a specific local
+/// offset of the anchor.
 class RelativeOffsetPosition extends OverlayPosition {
+  /// The local coordinate offset relative to the anchor component.
   final ui.Offset localOffset;
+
+  /// The alignment point of the overlay positioned at [localOffset].
   final Alignment overlayAlignment;
+
+  /// Additional offset to apply to the positioned overlay.
   final ui.Offset offset;
+
+  /// The bounds collision fitting strategy.
   final CollisionBehavior collisionBehavior;
 
+  /// Creates a new [RelativeOffsetPosition] configuration.
   const RelativeOffsetPosition({
     required this.localOffset,
     this.overlayAlignment = Alignment.topLeft,
@@ -96,192 +143,63 @@ class RelativeOffsetPosition extends OverlayPosition {
   });
 }
 
-/// A component that declaratively spawns an overlay child.
-class Overlay extends Component {
-  final Component child;
-  final OverlayPosition position;
+/// The global portal instance for routing overlays.
+const overlayPortal = Portal('overlayPortal');
 
-  const Overlay({
-    Key? key,
-    required this.child,
-    this.position = const ViewportPosition(alignment: Alignment.topLeft),
-  }) : super(key: key);
-
-  @override
-  get props => (child, position);
-
-  @override
-  Iterable<Component>? render() {
-    final fiber = useFiber() as Fiber;
-    final parentFiber = fiber.parent!;
-    final registry = useContext(overlayRegistryContext);
-
-    if (registry == null) {
-      throw StateError('No OverlaySystem found in the component tree.');
-    }
-
-    useResource((dispose) {
-      dispose(() {
-        registry.remove(fiber);
-      });
-      return null;
-    }, [registry], 'Overlay');
-
-    registry.add(
-      fiber,
-      OverlayEntry(
-        anchorFiber: parentFiber,
-        child: child,
-        position: position,
-      ),
-    );
-
-    return null;
-  }
-}
+/// Context key used to share viewport constraints with floating overlays.
+final overlayViewportConstraintsContext = createContext<BoxConstraints>(
+  const BoxConstraints(),
+  'OverlayViewportConstraintsContext',
+);
 
 /// A system component that manages and coordinates overlay rendering.
 class OverlaySystem extends Component {
+  /// The child component tree to overlay on top of.
   final Component child;
 
-  const OverlaySystem({
-    super.key,
-    required this.child,
-  });
+  /// Creates a new [OverlaySystem] to coordinate overlays.
+  const OverlaySystem({super.key, required this.child});
 
   @override
   get props => (child,);
 
   @override
   Iterable<Component>? render() {
-    final (entries, setEntries) = useState<List<OverlayEntry>>([]);
-
-    final registry = useResource(
-      (dispose) => OverlayRegistry(setEntries),
-      [],
-      'OverlaySystemRegistry',
-    );
-
+    final viewportConstraints = useContext(constraintsContext);
     return [
-      ContextProvider<OverlayRegistry?>(
-        context: overlayRegistryContext,
-        value: registry,
-        child: _OverlayCoordinator(
-          app: child,
-          entries: entries,
-        ),
-      ),
-    ];
-  }
-}
+      ContextProvider<BoxConstraints>(
+        context: overlayViewportConstraintsContext,
+        value: viewportConstraints,
+        child: Render(
+          child: Unquote(portal: overlayPortal, children: [child]),
+          measure: (results) {
+            if (results.isEmpty) return const Layout(size: ui.Size.zero);
 
-/// An internal entry representing an active overlay child paired with the
-/// fiber reference of its trigger/anchor.
-class OverlayEntry {
-  final IFiber anchorFiber;
-  final Component child;
-  final OverlayPosition position;
+            final appLayout = results.first;
+            final overlayLayouts = results
+                .where((r) => r.data is OverlayLayoutData)
+                .toList();
 
-  const OverlayEntry({
-    required this.anchorFiber,
-    required this.child,
-    this.position = const ViewportPosition(alignment: Alignment.topLeft),
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is OverlayEntry &&
-          anchorFiber == other.anchorFiber &&
-          child == other.child &&
-          position == other.position;
-
-  @override
-  int get hashCode => Object.hash(anchorFiber, child, position);
-}
-
-/// The registry manager that holds the state of active overlays.
-class OverlayRegistry {
-  final Map<IFiber, OverlayEntry> _map = {};
-  final void Function(List<OverlayEntry>) _onChanged;
-
-  OverlayRegistry(this._onChanged);
-
-  void add(IFiber fiber, OverlayEntry entry) {
-    if (_map[fiber] != entry) {
-      _map[fiber] = entry;
-      _onChanged(_map.values.toList());
-    }
-  }
-
-  void remove(IFiber fiber) {
-    if (_map.containsKey(fiber)) {
-      _map.remove(fiber);
-      _onChanged(_map.values.toList());
-    }
-  }
-}
-
-/// Computes the global offset of the [anchorFiber] within [rootLayout]
-/// using stateless geometry traversal. Keep signature for test compatibility.
-ui.Offset getAnchorOffset(Layout rootLayout, IFiber anchorFiber) {
-  return LayoutTraversal.getGeometry(anchorFiber)?.globalOffset ??
-      ui.Offset.zero;
-}
-
-double _getVisibleAmount(double pos, double size, double viewportSize) {
-  final start = pos.clamp(0.0, viewportSize);
-  final end = (pos + size).clamp(0.0, viewportSize);
-  return end - start;
-}
-
-/// Coordinates layout positioning for the application and all active overlays.
-class _OverlayCoordinator extends Component {
-  final Component app;
-  final List<OverlayEntry> entries;
-
-  const _OverlayCoordinator({
-    required this.app,
-    required this.entries,
-  });
-
-  @override
-  get props => (app, entries);
-
-  @override
-  Iterable<Component>? render() {
-    return [
-      Render(
-        child: _OverlayGroup(
-          app: app,
-          entries: entries,
-        ),
-        measure: (results) {
-          if (results.isEmpty) return const Layout(size: ui.Size.zero);
-
-          final appLayout = results.first;
-          final overlayLayouts = results.skip(1).toList();
-
-          final positionedOverlays = <Layout>[];
-          if (overlayLayouts.isNotEmpty) {
+            final positionedOverlays = <Layout>[];
             final viewportSize = appLayout.size;
 
-            for (int i = 0; i < overlayLayouts.length; i++) {
-              final entry = entries[i];
-              final layout = overlayLayouts[i];
+            for (final layout in overlayLayouts) {
+              final data = layout.data as OverlayLayoutData;
+              final anchorFiber = data.anchorFiber;
+              final position = data.position;
               final overlaySize = layout.size;
-              final position = entry.position;
 
               double targetX = 0;
               double targetY = 0;
 
               switch (position) {
                 case ViewportPosition(
-                    :final alignment,
-                    :final offset,
-                    :final collisionBehavior
-                  ):
-                  final targetOffset = alignment.resolve(viewportSize) -
+                  :final alignment,
+                  :final offset,
+                  :final collisionBehavior,
+                ):
+                  final targetOffset =
+                      alignment.resolve(viewportSize) -
                       alignment.resolve(overlaySize) +
                       offset;
                   targetX = targetOffset.dx;
@@ -299,10 +217,10 @@ class _OverlayCoordinator extends Component {
                   }
 
                 case AbsolutePosition(
-                    :final globalPosition,
-                    :final overlayAlignment,
-                    :final collisionBehavior
-                  ):
+                  :final globalPosition,
+                  :final overlayAlignment,
+                  :final collisionBehavior,
+                ):
                   final overlayPoint = overlayAlignment.resolve(overlaySize);
                   targetX = globalPosition.dx - overlayPoint.dx;
                   targetY = globalPosition.dy - overlayPoint.dy;
@@ -319,13 +237,12 @@ class _OverlayCoordinator extends Component {
                   }
 
                 case AnchoredPosition(
-                    :final anchorAlignment,
-                    :final overlayAlignment,
-                    :final offset,
-                    :final collisionBehavior,
-                  ):
-                  final anchorGeom =
-                      LayoutTraversal.getGeometry(entry.anchorFiber);
+                  :final anchorAlignment,
+                  :final overlayAlignment,
+                  :final offset,
+                  :final collisionBehavior,
+                ):
+                  final anchorGeom = LayoutTraversal.getGeometry(anchorFiber);
                   final anchorOffset =
                       anchorGeom?.globalOffset ?? ui.Offset.zero;
                   final anchorSize = anchorGeom?.size ?? ui.Size.zero;
@@ -348,21 +265,32 @@ class _OverlayCoordinator extends Component {
                     final offRight =
                         originalX + overlaySize.width > viewportSize.width;
                     if (offLeft || offRight) {
-                      final flippedAnchorAlign =
-                          Alignment(1.0 - anchorAlignment.x, anchorAlignment.y);
+                      final flippedAnchorAlign = Alignment(
+                        1.0 - anchorAlignment.x,
+                        anchorAlignment.y,
+                      );
                       final flippedOverlayAlign = Alignment(
-                          1.0 - overlayAlignment.x, overlayAlignment.y);
+                        1.0 - overlayAlignment.x,
+                        overlayAlignment.y,
+                      );
                       final flippedAnchorPt =
                           anchorOffset + flippedAnchorAlign.resolve(anchorSize);
-                      final flippedOverlayPt =
-                          flippedOverlayAlign.resolve(overlaySize);
+                      final flippedOverlayPt = flippedOverlayAlign.resolve(
+                        overlaySize,
+                      );
                       final flippedX =
                           flippedAnchorPt.dx - flippedOverlayPt.dx + offset.dx;
 
                       if (_getVisibleAmount(
-                              flippedX, overlaySize.width, viewportSize.width) >
-                          _getVisibleAmount(originalX, overlaySize.width,
-                              viewportSize.width)) {
+                            flippedX,
+                            overlaySize.width,
+                            viewportSize.width,
+                          ) >
+                          _getVisibleAmount(
+                            originalX,
+                            overlaySize.width,
+                            viewportSize.width,
+                          )) {
                         targetX = flippedX;
                       }
                     }
@@ -371,21 +299,32 @@ class _OverlayCoordinator extends Component {
                     final offBottom =
                         originalY + overlaySize.height > viewportSize.height;
                     if (offTop || offBottom) {
-                      final flippedAnchorAlign =
-                          Alignment(anchorAlignment.x, 1.0 - anchorAlignment.y);
+                      final flippedAnchorAlign = Alignment(
+                        anchorAlignment.x,
+                        1.0 - anchorAlignment.y,
+                      );
                       final flippedOverlayAlign = Alignment(
-                          overlayAlignment.x, 1.0 - overlayAlignment.y);
+                        overlayAlignment.x,
+                        1.0 - overlayAlignment.y,
+                      );
                       final flippedAnchorPt =
                           anchorOffset + flippedAnchorAlign.resolve(anchorSize);
-                      final flippedOverlayPt =
-                          flippedOverlayAlign.resolve(overlaySize);
+                      final flippedOverlayPt = flippedOverlayAlign.resolve(
+                        overlaySize,
+                      );
                       final flippedY =
                           flippedAnchorPt.dy - flippedOverlayPt.dy + offset.dy;
 
-                      if (_getVisibleAmount(flippedY, overlaySize.height,
-                              viewportSize.height) >
-                          _getVisibleAmount(originalY, overlaySize.height,
-                              viewportSize.height)) {
+                      if (_getVisibleAmount(
+                            flippedY,
+                            overlaySize.height,
+                            viewportSize.height,
+                          ) >
+                          _getVisibleAmount(
+                            originalY,
+                            overlaySize.height,
+                            viewportSize.height,
+                          )) {
                         targetY = flippedY;
                       }
                     }
@@ -404,16 +343,14 @@ class _OverlayCoordinator extends Component {
                   }
 
                 case RelativeOffsetPosition(
-                    :final localOffset,
-                    :final overlayAlignment,
-                    :final offset,
-                    :final collisionBehavior,
-                  ):
-                  final anchorGeom =
-                      LayoutTraversal.getGeometry(entry.anchorFiber);
+                  :final localOffset,
+                  :final overlayAlignment,
+                  :final offset,
+                  :final collisionBehavior,
+                ):
+                  final anchorGeom = LayoutTraversal.getGeometry(anchorFiber);
                   final anchorOffset =
                       anchorGeom?.globalOffset ?? ui.Offset.zero;
-
                   final anchorPoint = anchorOffset + localOffset;
                   final overlayPoint = overlayAlignment.resolve(overlaySize);
 
@@ -436,48 +373,27 @@ class _OverlayCoordinator extends Component {
                 layout.copyWith(offset: ui.Offset(targetX, targetY)),
               );
             }
-          }
 
-          return Layout(
-            size: appLayout.size,
-            children: [
-              appLayout,
-              ...positionedOverlays,
-            ],
-          );
-        },
+            return Layout(
+              size: appLayout.size,
+              children: [appLayout, ...positionedOverlays],
+            );
+          },
+        ),
       ),
     ];
   }
 }
 
-/// Renders the app subtree and active overlays side-by-side.
-class _OverlayGroup extends Component {
-  final Component app;
-  final List<OverlayEntry> entries;
+/// Computes the global offset of the [anchorFiber] within [rootLayout]
+/// using stateless geometry traversal. Keep signature for test compatibility.
+ui.Offset getAnchorOffset(Layout rootLayout, IFiber anchorFiber) {
+  return LayoutTraversal.getGeometry(anchorFiber)?.globalOffset ??
+      ui.Offset.zero;
+}
 
-  const _OverlayGroup({
-    required this.app,
-    required this.entries,
-  });
-
-  @override
-  get props => (app, entries);
-
-  @override
-  Iterable<Component>? render() {
-    final parentConstraints = useContext(constraintsContext);
-    final looseConstraints = parentConstraints.loosen();
-
-    return [
-      app,
-      ...entries.map(
-        (entry) => ContextProvider<BoxConstraints>(
-          context: constraintsContext,
-          value: looseConstraints,
-          child: entry.child,
-        ),
-      ),
-    ];
-  }
+double _getVisibleAmount(double pos, double size, double viewportSize) {
+  final start = pos.clamp(0.0, viewportSize);
+  final end = (pos + size).clamp(0.0, viewportSize);
+  return end - start;
 }

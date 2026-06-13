@@ -45,11 +45,7 @@ class LayoutBasicsView extends StatelessWidget {
                 Stack(
                   children: [
                     const _Box(color: ui.Color(0xFF5555FF), size: 120),
-                    const Positioned(
-                      top: 20,
-                      left: 20,
-                      child: _PressBox(),
-                    ),
+                    const Positioned(top: 20, left: 20, child: _PressBox()),
                   ],
                 ),
                 const _CycleBox(),
@@ -70,21 +66,27 @@ class LayoutBasicsView extends StatelessWidget {
                       alignment: Alignment.topLeft,
                       child: Padding(
                         padding: const EdgeInsets.all(10),
-                        child: Text('TL',
-                            style: TextStyle(color: ThemeColor.onSurface)),
+                        child: Text(
+                          'TL',
+                          style: TextStyle(color: ThemeColor.onSurface),
+                        ),
                       ),
                     ),
                     const Align(
                       alignment: Alignment.center,
-                      child: Text('CENTER',
-                          style: TextStyle(color: ThemeColor.onSurface)),
+                      child: Text(
+                        'CENTER',
+                        style: TextStyle(color: ThemeColor.onSurface),
+                      ),
                     ),
                     Align(
                       alignment: Alignment.bottomRight,
                       child: Padding(
                         padding: const EdgeInsets.all(10),
-                        child: Text('BR',
-                            style: TextStyle(color: ThemeColor.onSurface)),
+                        child: Text(
+                          'BR',
+                          style: TextStyle(color: ThemeColor.onSurface),
+                        ),
                       ),
                     ),
                   ],
@@ -151,14 +153,8 @@ class _HoverBox extends Component {
           animate: .rotateZ(hover ? 2.0 * math.pi : 0.0),
           loop: hover,
           transition: hover
-              ? Transition(
-                  duration: 2.seconds,
-                  easing: .linear,
-                )
-              : Transition(
-                  duration: 500.ms,
-                  easing: .cubicOut,
-                ),
+              ? Transition(duration: 2.seconds, easing: .linear)
+              : Transition(duration: 500.ms, easing: .cubicOut),
           child: _Box(
             color: hover
                 ? const ui.Color(0xFFFF8888)
@@ -174,9 +170,7 @@ class _HoverBox extends Component {
             overlayAlignment: .topLeft,
             offset: const ui.Offset(12, 12),
           ),
-          child: const IgnorePointer(
-            child: _TooltipCard(),
-          ),
+          child: const IgnorePointer(child: _TooltipCard()),
         ),
     ];
   }
@@ -207,10 +201,7 @@ class _TooltipCard extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
             child: Text(
               'tooltip',
-              style: TextStyle(
-                color: ui.Color(0xFF000000),
-                fontSize: 12.0,
-              ),
+              style: TextStyle(color: ui.Color(0xFF000000), fontSize: 12.0),
             ),
           ),
         ),
@@ -306,10 +297,7 @@ class _CycleBox extends Component {
           setIndex((index + 1) % colors.length);
           setShowDropdown(!showDropdown);
         },
-        child: _Box(
-          color: colors[index],
-          size: 80,
-        ),
+        child: _Box(color: colors[index], size: 80),
       ),
       if (showDropdown) ...[
         Overlay(

@@ -271,8 +271,7 @@ class DragonPainter extends Painter {
     canvas.drawPath(
       path.shift(offset - bounds.topLeft),
       ui.Paint()
-        ..color =
-            theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
+        ..color = theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
     );
   }
 

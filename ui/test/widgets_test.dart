@@ -116,7 +116,7 @@ void main() {
       'App render started',
       'Step changed from 1 to 5',
       'Count: 0',
-      'appSetState done'
+      'appSetState done',
     ]);
     logs.clear();
 
@@ -132,7 +132,7 @@ void main() {
       'App render started',
       'Counter widget destroyed!',
       'Greeting: Cleanup',
-      'appSetState done'
+      'appSetState done',
     ]);
   });
 }

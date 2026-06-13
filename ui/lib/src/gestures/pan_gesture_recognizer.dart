@@ -38,9 +38,9 @@ class PanGestureRecognizer implements GestureArenaMember {
 
   void handlePointerMove(PointerMoveEvent event) {
     if (_isRejected) return;
-    
+
     final currentLocalPos = event.localPosition;
-    
+
     if (!_isAccepted && _startPosition != null) {
       final delta = currentLocalPos - _startPosition!;
       if (delta.distance > touchSlop) {

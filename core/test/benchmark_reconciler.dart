@@ -258,8 +258,9 @@ void main(List<String> args) {
     final nameCol = result.name.padRight(25);
     final initCol = "${result.initialMs.toStringAsFixed(2)}ms".padLeft(10);
     final updCol = "${result.updateMs.toStringAsFixed(2)}ms".padLeft(10);
-    final identicalCol =
-        "${result.identicalMs.toStringAsFixed(2)}ms".padLeft(10);
+    final identicalCol = "${result.identicalMs.toStringAsFixed(2)}ms".padLeft(
+      10,
+    );
 
     if (baseline != null) {
       final b = baseline[result.name];
@@ -280,8 +281,7 @@ void main(List<String> args) {
 
         final color = avgDelta > threshold ? "\x1B[31m" : "\x1B[32m";
         // adjust for ANSI escape sequence lengths
-        deltaStr =
-            "$color${avgDelta.toStringAsFixed(1)}%\x1B[0m".padLeft(17);
+        deltaStr = "$color${avgDelta.toStringAsFixed(1)}%\x1B[0m".padLeft(17);
 
         if (avgDelta > threshold) hasRegression = true;
       } else {

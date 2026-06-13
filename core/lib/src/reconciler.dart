@@ -208,7 +208,7 @@ class Reconciler {
     // 1. Initialize the Resume continuation if it doesn't exist
     if (fiber.next == null) {
       fiber.next = Fiber(
-        id: _generateId(),
+        id: generateId(),
         component: const Resume(),
         parent: fiber,
         yeets: fiber.yeets, // Inherit outer scope
@@ -351,7 +351,7 @@ class Reconciler {
         matchedFiber?.dispose();
 
         final newFiber = Fiber(
-          id: _generateId(),
+          id: generateId(),
           component: newComponent,
           parent: parent,
         );
@@ -390,7 +390,9 @@ class Reconciler {
   }
 
   int _nextId = 1;
-  int _generateId() => _nextId++;
+
+  /// Generates a unique identifier for constructing new Fiber nodes.
+  int generateId() => _nextId++;
 
   /// The current fiber executing.
   Fiber get currentFiber {
@@ -449,8 +451,11 @@ class Reconciler {
 
     bool hasChanged = true;
 
-    if (hook.dependencies != null && dependencies != null) {
-      hasChanged = !_areDependenciesEqual(hook.dependencies!, dependencies);
+    if (hook.dependencies is List<Object?> && dependencies != null) {
+      hasChanged = !_areDependenciesEqual(
+        hook.dependencies as List<Object?>,
+        dependencies,
+      );
     }
 
     if (hasChanged) {
@@ -550,8 +555,11 @@ class Reconciler {
     hook.debugType = debugLabel ?? debugType ?? 'useResource';
 
     bool hasChanged = true;
-    if (hook.dependencies != null) {
-      hasChanged = !_areDependenciesEqual(hook.dependencies!, dependencies);
+    if (hook.dependencies is List<Object?>) {
+      hasChanged = !_areDependenciesEqual(
+        hook.dependencies as List<Object?>,
+        dependencies,
+      );
     }
 
     if (hasChanged) {
@@ -586,6 +594,46 @@ class Reconciler {
     final hook = currentFiber.currentHook;
     hook.debugType = debugLabel ?? hook.debugType ?? 'useHook';
     return hook;
+  }
+
+  /// A sentinel object used to represent `null` hook dependencies or values in
+  /// single-dependency hooks ([useOne], [useVersion]) to avoid ambiguous
+  /// comparison with uninitialized hook states.
+  static const Object _nullSentinel = Object();
+
+  /// Internal hook implementation for [useOne].
+  T useOne<T>(T Function() factory, Object? dependency, [String? debugLabel]) {
+    final hook = currentFiber.currentHook;
+    hook.debugType = debugLabel ?? 'useOne';
+    final storedDep = dependency ?? _nullSentinel;
+    bool hasChanged = true;
+    if (hook.dependencies != null && hook.dependencies is! List) {
+      final cachedDep = hook.dependencies;
+      hasChanged = !identical(cachedDep, storedDep) && cachedDep != storedDep;
+    }
+    if (hasChanged) {
+      hook.memoizedState = factory();
+      hook.dependencies = storedDep;
+    }
+    return hook.memoizedState as T;
+  }
+
+  /// Internal hook implementation for [useVersion].
+  int useVersion<T>(T value, [String? debugLabel]) {
+    final hook = currentFiber.currentHook;
+    hook.debugType = debugLabel ?? 'useVersion';
+    final storedVal = value ?? _nullSentinel;
+    if (hook.dependencies == null || hook.dependencies is List) {
+      hook.memoizedState = 0;
+      hook.dependencies = storedVal;
+    } else {
+      final cachedValue = hook.dependencies;
+      if (!identical(cachedValue, storedVal) && cachedValue != storedVal) {
+        hook.memoizedState = (hook.memoizedState as int) + 1;
+        hook.dependencies = storedVal;
+      }
+    }
+    return hook.memoizedState as int;
   }
 
   /// Compares dependency lists for equality to determine if an effect should

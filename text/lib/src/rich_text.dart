@@ -279,7 +279,7 @@ class RichTextPainter extends Painter {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RichTextPainter &&
-       Object.hashAll(paragraphs) == Object.hashAll(other.paragraphs));
+          Object.hashAll(paragraphs) == Object.hashAll(other.paragraphs));
 
   @override
   int get hashCode => Object.hashAll(paragraphs);

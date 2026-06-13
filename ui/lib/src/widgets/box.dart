@@ -13,10 +13,10 @@ class Box extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'color': color.toString(),
-        'size': size.toString(),
-      };
+    ...super.toDebugJSON(),
+    'color': color.toString(),
+    'size': size.toString(),
+  };
 
   @override
   Component? build() {

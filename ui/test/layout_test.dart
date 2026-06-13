@@ -17,10 +17,7 @@ class StaticBox extends StatelessWidget {
     return Render(
       child: child,
       constraints: BoxConstraints.tight(finalSize),
-      measure: (children) => Layout(
-        size: finalSize,
-        children: children,
-      ),
+      measure: (children) => Layout(size: finalSize, children: children),
     );
   }
 }
@@ -85,7 +82,9 @@ void main() {
     final childResult = result!.children!.first;
     expect(childResult, isNotNull);
     expect(
-        childResult.size, const Size(100, 100)); // tight constraints from Box
+      childResult.size,
+      const Size(100, 100),
+    ); // tight constraints from Box
   });
 
   test('Flex correctly layouts children', () {

@@ -21,11 +21,11 @@ class Align extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'alignment': alignment.toString(),
-        'widthFactor': widthFactor,
-        'heightFactor': heightFactor,
-      };
+    ...super.toDebugJSON(),
+    'alignment': alignment.toString(),
+    'widthFactor': widthFactor,
+    'heightFactor': heightFactor,
+  };
 
   @override
   Component? build() {
@@ -37,31 +37,37 @@ class Align extends StatelessWidget {
       measure: (children) {
         if (children.isEmpty) {
           return Layout(
-            size: constraints.constrain(Size(
-              widthFactor != null ? 0 : double.infinity,
-              heightFactor != null ? 0 : double.infinity,
-            )),
+            size: constraints.constrain(
+              Size(
+                widthFactor != null ? 0 : double.infinity,
+                heightFactor != null ? 0 : double.infinity,
+              ),
+            ),
           );
         }
 
         final childLayout = children.first;
-        final size = constraints.constrain(Size(
-          widthFactor != null
-              ? childLayout.size.width * widthFactor!
-              : (constraints.maxWidth == double.infinity
-                  ? childLayout.size.width
-                  : constraints.maxWidth),
-          heightFactor != null
-              ? childLayout.size.height * heightFactor!
-              : (constraints.maxHeight == double.infinity
-                  ? childLayout.size.height
-                  : constraints.maxHeight),
-        ));
+        final size = constraints.constrain(
+          Size(
+            widthFactor != null
+                ? childLayout.size.width * widthFactor!
+                : (constraints.maxWidth == double.infinity
+                      ? childLayout.size.width
+                      : constraints.maxWidth),
+            heightFactor != null
+                ? childLayout.size.height * heightFactor!
+                : (constraints.maxHeight == double.infinity
+                      ? childLayout.size.height
+                      : constraints.maxHeight),
+          ),
+        );
 
-        final offset = alignment.resolve(Size(
-          size.width - childLayout.size.width,
-          size.height - childLayout.size.height,
-        ));
+        final offset = alignment.resolve(
+          Size(
+            size.width - childLayout.size.width,
+            size.height - childLayout.size.height,
+          ),
+        );
 
         return Layout(
           size: size,
@@ -74,5 +80,5 @@ class Align extends StatelessWidget {
 
 class Center extends Align {
   const Center({super.key, super.widthFactor, super.heightFactor, super.child})
-      : super(alignment: Alignment.center);
+    : super(alignment: Alignment.center);
 }

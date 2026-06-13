@@ -15,10 +15,7 @@ class StaticBox extends StatelessWidget {
     return Render(
       child: child,
       constraints: BoxConstraints.tight(finalSize),
-      measure: (children) => Layout(
-        size: finalSize,
-        children: children,
-      ),
+      measure: (children) => Layout(size: finalSize, children: children),
     );
   }
 }
@@ -35,11 +32,7 @@ void main() {
           Stack(
             children: [
               StaticBox(Size(50, 50)),
-              Positioned(
-                right: 10,
-                bottom: 10,
-                child: StaticBox(Size(20, 20)),
-              ),
+              Positioned(right: 10, bottom: 10, child: StaticBox(Size(20, 20))),
             ],
           ),
         ],
@@ -103,10 +96,7 @@ void main() {
 
     final root = Gather<Layout>(
       children: [
-        Transform.rotate(
-          angle: 1.0,
-          child: const StaticBox(Size(50, 50)),
-        ),
+        Transform.rotate(angle: 1.0, child: const StaticBox(Size(50, 50))),
       ],
       then: (results) {
         if (results.isNotEmpty) result = results.last;
@@ -126,12 +116,7 @@ void main() {
     Layout? result;
 
     final root = Gather<Layout>(
-      children: const [
-        Opacity(
-          opacity: 0.5,
-          child: StaticBox(Size(50, 50)),
-        ),
-      ],
+      children: const [Opacity(opacity: 0.5, child: StaticBox(Size(50, 50)))],
       then: (results) {
         if (results.isNotEmpty) result = results.last;
         return null;

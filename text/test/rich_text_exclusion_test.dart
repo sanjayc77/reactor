@@ -36,8 +36,15 @@ void main() {
     final renderer = view.renderer;
     renderer.reconcile();
 
-    final richTextLayout = view.lastRenderedLayout;
+    var richTextLayout = view.lastRenderedLayout;
     expect(richTextLayout, isNotNull);
+
+    // If the root layout is from OverlaySystem, walk down to the actual app layout.
+    if (richTextLayout!.painter == null &&
+        richTextLayout.children != null &&
+        richTextLayout.children!.isNotEmpty) {
+      richTextLayout = richTextLayout.children!.first;
+    }
 
     // The layout contains the paragraphs directly
     final paragraphs = (richTextLayout!.painter as RichTextPainter).paragraphs;

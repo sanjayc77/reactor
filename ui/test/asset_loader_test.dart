@@ -95,10 +95,7 @@ void main() {
 
       int updateCount = 0;
       final reconciler = Reconciler(
-        HostSystem(
-          host: mockHost,
-          child: component,
-        ),
+        HostSystem(host: mockHost, child: component),
         (_) => updateCount++,
       );
 

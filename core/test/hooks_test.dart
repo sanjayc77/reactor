@@ -242,6 +242,86 @@ void main() {
     // after Decrement.
     expect(stateLogs, [0, 1, 1, 0]);
   });
+
+  group('useOne hook', () {
+    test('memoizes values and re-evaluates only when dependency changes', () {
+      final reconciler = reconcile(
+        // ignore: prefer_const_constructors
+        UseOneTestComponent(
+          dependency: 'A',
+          hookCaller: <T>(factory, dep) => useOne<T>(factory, dep),
+        ),
+      );
+
+      expect(logs, ['Factory run', 'Render: val-A', 'Leaf: val-A']);
+      logs.clear();
+
+      // Update with same dependency (hook memoizes, but render runs because
+      // component is not const/props-equal)
+      reconciler.update(
+        // ignore: prefer_const_constructors
+        UseOneTestComponent(
+          dependency: 'A',
+          hookCaller: <T>(factory, dep) => useOne<T>(factory, dep),
+        ),
+      );
+      reconciler.reconcile();
+
+      // No factory runs. Render runs, but Leaf is bailed out because
+      // its prop (val-A) is equal.
+      expect(logs, ['Render: val-A']);
+      logs.clear();
+
+      // Update with new dependency
+      reconciler.update(
+        // ignore: prefer_const_constructors
+        UseOneTestComponent(
+          dependency: 'B',
+          hookCaller: <T>(factory, dep) => useOne<T>(factory, dep),
+        ),
+      );
+      reconciler.reconcile();
+
+      // Factory runs, render runs, and Leaf runs because its prop changed
+      // to val-B.
+      expect(logs, ['Factory run', 'Render: val-B', 'Leaf: val-B']);
+    });
+  });
+
+  group('useVersion hook', () {
+    test('increments version only when value changes', () {
+      final reconciler = reconcile(
+        // ignore: prefer_const_constructors
+        UseVersionTestComponent(value: 'A'),
+      );
+
+      expect(logs, ['Render: 0', 'Leaf: 0']);
+      logs.clear();
+
+      // Update with same value (not const component)
+      reconciler.update(
+        // ignore: prefer_const_constructors
+        UseVersionTestComponent(value: 'A'),
+      );
+      reconciler.reconcile();
+
+      // Render runs, version remains 0. Leaf is bailed out because
+      // its prop is still 0.
+      expect(logs, ['Render: 0']);
+      logs.clear();
+
+      // Update with new value
+      reconciler.update(
+        // ignore: prefer_const_constructors
+        UseVersionTestComponent(value: 'B'),
+      );
+      reconciler.reconcile();
+
+      // Version increments to 1. Render runs, Leaf runs because
+      // its prop changed to 1.
+      expect(logs, ['Render: 1', 'Leaf: 1']);
+    });
+  });
 }
 
 sealed class CounterAction {}
@@ -270,5 +350,56 @@ class ReducerCounterApp extends Component {
 
     onRender(state, dispatch);
     return Leaf(state);
+  }
+}
+
+class LogLeaf extends Component {
+  final dynamic value;
+  const LogLeaf(this.value);
+
+  @override
+  get props => (value,);
+
+  @override
+  render() {
+    logs.add('Leaf: $value');
+    return null;
+  }
+}
+
+// We do NOT override props here so that it always re-renders when updated
+// from the outside, allowing us to test hook changes.
+class UseOneTestComponent extends Component {
+  final Object dependency;
+  final T Function<T>(T Function() factory, Object? dep) hookCaller;
+
+  const UseOneTestComponent({
+    required this.dependency,
+    required this.hookCaller,
+  });
+
+  @override
+  Iterable<Component>? render() {
+    final value = hookCaller(() {
+      logs.add('Factory run');
+      return 'val-${dependency.toString()}';
+    }, dependency);
+
+    logs.add('Render: $value');
+    return LogLeaf(value);
+  }
+}
+
+// We do NOT override props here so that it always re-renders on update.
+class UseVersionTestComponent extends Component {
+  final Object value;
+
+  const UseVersionTestComponent({required this.value});
+
+  @override
+  Iterable<Component>? render() {
+    final version = useVersion(value);
+    logs.add('Render: $version');
+    return LogLeaf(version);
   }
 }

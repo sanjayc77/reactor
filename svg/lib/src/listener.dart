@@ -180,7 +180,8 @@ class ReactorVectorGraphicsListener extends VectorGraphicsCodecListener {
       vertices.buffer.asByteData().buffer.asOffsetList(vertices.length),
       indices: indices,
     );
-    canvas?.drawVertices(rawVertices, ui.BlendMode.srcOver, paint ?? ui.Paint());
+    canvas?.drawVertices(
+        rawVertices, ui.BlendMode.srcOver, paint ?? ui.Paint());
   }
 
   @override
@@ -273,7 +274,8 @@ class ReactorVectorGraphicsListener extends VectorGraphicsCodecListener {
       final double dy = _currentTextPosition!.dy ?? 0.0;
 
       // Adjust anchor multiplier (e.g. for alignment).
-      final double xOffset = paragraph.maxIntrinsicWidth * config.xAnchorMultiplier;
+      final double xOffset =
+          paragraph.maxIntrinsicWidth * config.xAnchorMultiplier;
       canvas?.drawParagraph(paragraph, ui.Offset(x + dx - xOffset, y + dy));
     } else {
       canvas?.drawParagraph(paragraph, ui.Offset.zero);

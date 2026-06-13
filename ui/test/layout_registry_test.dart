@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/system/layout_traversal.dart';
 
-
 class OffsetTrigger extends Component {
   final Component overlayChild;
   final void Function(void Function(bool)) onSetShowExposed;
@@ -42,9 +41,9 @@ class OffsetTrigger extends Component {
 }
 
 void main() {
-  testWidgets(
-      'Layout Registry - Coordinate Traversal and Frame Cleanup',
-      (tester) async {
+  testWidgets('Layout Registry - Coordinate Traversal and Frame Cleanup', (
+    tester,
+  ) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(400, 400),
@@ -111,9 +110,9 @@ void main() {
     expect(view.layout!.children!.length, 1);
   });
 
-  testWidgets(
-      'Layout Registry - Manual Population and Traversal',
-      (tester) async {
+  testWidgets('Layout Registry - Manual Population and Traversal', (
+    tester,
+  ) async {
     final view = TestView(
       viewId: 0,
       physicalSize: const ui.Size(200, 200),
@@ -147,41 +146,42 @@ void main() {
     expect(offset, const ui.Offset(25, 25));
   });
   testWidgets(
-      'Layout Registry - Offset computation is cached/memoized on identical Layout',
-      (tester) async {
-    final view = TestView(
-      viewId: 0,
-      physicalSize: const ui.Size(200, 200),
-      devicePixelRatio: 1.0,
-    );
-    final host = MockHost(view);
+    'Layout Registry - Offset computation is cached/memoized on identical Layout',
+    (tester) async {
+      final view = TestView(
+        viewId: 0,
+        physicalSize: const ui.Size(200, 200),
+        devicePixelRatio: 1.0,
+      );
+      final host = MockHost(view);
 
-    IFiber? exposedFiber;
-    final app = Padding(
-      padding: const EdgeInsets.all(25.0),
-      child: Render(
-        measure: (results) {
-          exposedFiber = useFiber();
-          return const Layout(size: ui.Size(50, 50));
-        },
-      ),
-    );
+      IFiber? exposedFiber;
+      final app = Padding(
+        padding: const EdgeInsets.all(25.0),
+        child: Render(
+          measure: (results) {
+            exposedFiber = useFiber();
+            return const Layout(size: ui.Size(50, 50));
+          },
+        ),
+      );
 
-    view.mount(app, host: host);
-    view.renderer.reconcile();
+      view.mount(app, host: host);
+      view.renderer.reconcile();
 
-    expect(exposedFiber, isNotNull);
-    final fiber = exposedFiber!;
+      expect(exposedFiber, isNotNull);
+      final fiber = exposedFiber!;
 
-    // First call computes and caches offsets
-    final geom1 = LayoutTraversal.getGeometry(fiber);
-    expect(geom1, isNotNull);
-    expect(geom1!.globalOffset, const ui.Offset(25, 25));
-    expect(geom1.size, const ui.Size(50, 50));
+      // First call computes and caches offsets
+      final geom1 = LayoutTraversal.getGeometry(fiber);
+      expect(geom1, isNotNull);
+      expect(geom1!.globalOffset, const ui.Offset(25, 25));
+      expect(geom1.size, const ui.Size(50, 50));
 
-    // Second call on the identical layout should retrieve the identical
-    // cached object
-    final geom2 = LayoutTraversal.getGeometry(fiber);
-    expect(geom2, same(geom1));
-  });
+      // Second call on the identical layout should retrieve the identical
+      // cached object
+      final geom2 = LayoutTraversal.getGeometry(fiber);
+      expect(geom2, same(geom1));
+    },
+  );
 }

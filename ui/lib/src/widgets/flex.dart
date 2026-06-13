@@ -6,21 +6,22 @@ class Flexible extends StatelessWidget {
   final int flex;
   final FlexFit fit;
   final Component child;
-  const Flexible(
-      {super.key,
-      this.flex = 1,
-      this.fit = FlexFit.loose,
-      required this.child});
+  const Flexible({
+    super.key,
+    this.flex = 1,
+    this.fit = FlexFit.loose,
+    required this.child,
+  });
 
   @override
   get props => (flex, fit, child);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'flex': flex,
-        'fit': fit.toString(),
-      };
+    ...super.toDebugJSON(),
+    'flex': flex,
+    'fit': fit.toString(),
+  };
 
   @override
   Component? build() {
@@ -31,7 +32,9 @@ class Flexible extends StatelessWidget {
           return const Layout(size: Size.zero);
         }
         final res = children.first;
-        return res.copyWith(data: FlexLayoutData(flex: flex, fit: fit));
+        return res.copyWith(
+          data: FlexLayoutData(flex: flex, fit: fit),
+        );
       },
     );
   }
@@ -39,7 +42,7 @@ class Flexible extends StatelessWidget {
 
 class Expanded extends Flexible {
   const Expanded({super.key, super.flex = 1, required super.child})
-      : super(fit: FlexFit.tight);
+    : super(fit: FlexFit.tight);
 }
 
 class Flex extends StatelessWidget {
@@ -60,21 +63,21 @@ class Flex extends StatelessWidget {
 
   @override
   get props => (
-        direction,
-        Fragment(children),
-        mainAxisAlignment,
-        crossAxisAlignment,
-        gap,
-      );
+    direction,
+    Fragment(children),
+    mainAxisAlignment,
+    crossAxisAlignment,
+    gap,
+  );
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'direction': direction.toString(),
-        'mainAxisAlignment': mainAxisAlignment.toString(),
-        'crossAxisAlignment': crossAxisAlignment.toString(),
-        'gap': gap,
-      };
+    ...super.toDebugJSON(),
+    'direction': direction.toString(),
+    'mainAxisAlignment': mainAxisAlignment.toString(),
+    'crossAxisAlignment': crossAxisAlignment.toString(),
+    'gap': gap,
+  };
 
   @override
   Component? build() {
@@ -115,22 +118,26 @@ class Flex extends StatelessWidget {
 
         for (final res in results) {
           final data = res.data;
-          final size =
-              direction == Axis.horizontal ? res.size.width : res.size.height;
+          final size = direction == Axis.horizontal
+              ? res.size.width
+              : res.size.height;
           if (data case FlexLayoutData(:final flex) when flex > 0) {
             totalFlex += flex;
           } else {
             usedMainSpace += size;
           }
-          final crossSize =
-              direction == Axis.horizontal ? res.size.height : res.size.width;
+          final crossSize = direction == Axis.horizontal
+              ? res.size.height
+              : res.size.width;
           if (crossSize > maxCrossSize) maxCrossSize = crossSize;
         }
 
         // 2. Main-Axis Space Distribution
         final totalGap = results.length > 1 ? (results.length - 1) * gap : 0.0;
-        final remainingSpace =
-            (mainMax - usedMainSpace - totalGap).clamp(0.0, mainMax);
+        final remainingSpace = (mainMax - usedMainSpace - totalGap).clamp(
+          0.0,
+          mainMax,
+        );
         final flexShare = totalFlex > 0 ? remainingSpace / totalFlex : 0.0;
 
         double spacing = 0;
@@ -166,10 +173,12 @@ class Flex extends StatelessWidget {
         final List<Layout> positionedChildren = [];
         for (final res in results) {
           final data = res.data;
-          double mainSize =
-              direction == Axis.horizontal ? res.size.width : res.size.height;
-          double crossSize =
-              direction == Axis.horizontal ? res.size.height : res.size.width;
+          double mainSize = direction == Axis.horizontal
+              ? res.size.width
+              : res.size.height;
+          double crossSize = direction == Axis.horizontal
+              ? res.size.height
+              : res.size.width;
 
           if (data case FlexLayoutData(:final flex) when flex > 0) {
             mainSize = flexShare * flex;
@@ -191,14 +200,16 @@ class Flex extends StatelessWidget {
               break;
           }
 
-          positionedChildren.add(res.copyWith(
-            offset: direction == Axis.horizontal
-                ? Offset(currentPos, crossOffset)
-                : Offset(crossOffset, currentPos),
-            size: direction == Axis.horizontal
-                ? Size(mainSize, crossSize)
-                : Size(crossSize, mainSize),
-          ));
+          positionedChildren.add(
+            res.copyWith(
+              offset: direction == Axis.horizontal
+                  ? Offset(currentPos, crossOffset)
+                  : Offset(crossOffset, currentPos),
+              size: direction == Axis.horizontal
+                  ? Size(mainSize, crossSize)
+                  : Size(crossSize, mainSize),
+            ),
+          );
 
           currentPos += mainSize + spacing + gap;
         }

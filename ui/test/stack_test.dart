@@ -27,16 +27,8 @@ void main() {
           Stack(
             children: [
               StaticBox(Size(100, 100)),
-              Positioned(
-                right: 10,
-                bottom: 10,
-                child: StaticBox(Size(50, 50)),
-              ),
-              Positioned(
-                left: 20,
-                top: 20,
-                child: StaticBox(Size(30, 30)),
-              ),
+              Positioned(right: 10, bottom: 10, child: StaticBox(Size(50, 50))),
+              Positioned(left: 20, top: 20, child: StaticBox(Size(30, 30))),
             ],
           ),
         ],
@@ -80,10 +72,7 @@ void main() {
         children: const [
           Stack(
             alignment: Alignment.center,
-            children: [
-              StaticBox(Size(100, 100)),
-              StaticBox(Size(50, 50)),
-            ],
+            children: [StaticBox(Size(100, 100)), StaticBox(Size(50, 50))],
           ),
         ],
         then: (results) {
@@ -103,6 +92,8 @@ void main() {
     final children = result!.children!;
     expect(children[0].offset, Offset.zero); // 100x100 in 100x100 centered
     expect(
-        children[1].offset, const Offset(25, 25)); // 50x50 in 100x100 centered
+      children[1].offset,
+      const Offset(25, 25),
+    ); // 50x50 in 100x100 centered
   });
 }

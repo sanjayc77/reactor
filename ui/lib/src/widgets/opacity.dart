@@ -23,10 +23,10 @@ class Opacity extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'opacity': opacity,
-        'useLayer': useLayer,
-      };
+    ...super.toDebugJSON(),
+    'opacity': opacity,
+    'useLayer': useLayer,
+  };
 
   @override
   Component? build() {
@@ -35,10 +35,7 @@ class Opacity extends StatelessWidget {
 
     if (useLayer) {
       // Delegate to the Layer widget for compositor-based transparency.
-      return Layer(
-        opacity: effectiveOpacity,
-        child: child,
-      );
+      return Layer(opacity: effectiveOpacity, child: child);
     }
 
     // Default "cheap" path: just propagate the alpha via context.

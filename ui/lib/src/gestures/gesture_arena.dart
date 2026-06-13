@@ -32,17 +32,17 @@ class GestureArenaManager {
   void win(int pointer, GestureArenaMember member) {
     final state = _arenas[pointer];
     if (state == null) return;
-    
+
     // Accept the winner
     member.acceptGesture(pointer);
-    
+
     // Reject all other members
     for (final other in [...state.members]) {
       if (other != member) {
         other.rejectGesture(pointer);
       }
     }
-    
+
     _arenas.remove(pointer);
   }
 
@@ -50,10 +50,10 @@ class GestureArenaManager {
   void reject(int pointer, GestureArenaMember member) {
     final state = _arenas[pointer];
     if (state == null) return;
-    
+
     state.members.remove(member);
     member.rejectGesture(pointer);
-    
+
     _tryResolve(pointer, state);
   }
 
@@ -61,7 +61,7 @@ class GestureArenaManager {
   void sweep(int pointer) {
     final state = _arenas[pointer];
     if (state == null) return;
-    
+
     // If no one won, resolve by default (e.g. first member wins)
     if (state.members.isNotEmpty) {
       final defaultWinner = state.members.first;
@@ -73,7 +73,7 @@ class GestureArenaManager {
 
   void _tryResolve(int pointer, _GestureArenaState state) {
     if (state.isOpen) return;
-    
+
     // If only one member remains, it automatically wins
     if (state.members.length == 1) {
       final winner = state.members.first;

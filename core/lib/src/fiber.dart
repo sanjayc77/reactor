@@ -275,8 +275,8 @@ class HookState {
   /// For useResource: the onDispose callback.
   Function? cleanup;
 
-  /// The dependencies array from the last render (specific to useEffect/useMemo)
-  List<Object?>? dependencies;
+  /// The dependencies from the last render (List for useEffect/useMemo, Object for useOne/useVersion)
+  dynamic dependencies;
 
   /// The new effect function waiting to run (specific to useEffect)
   Function? pendingEffect;

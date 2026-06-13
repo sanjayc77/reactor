@@ -13,30 +13,27 @@ enum MainAxisAlignment {
   spaceEvenly,
 }
 
-enum CrossAxisAlignment {
-  start,
-  end,
-  center,
-  stretch,
-}
+enum CrossAxisAlignment { start, end, center, stretch }
 
-enum FlexFit {
-  tight,
-  loose,
-}
+enum FlexFit { tight, loose }
 
-enum BoxFit {
-  fill,
-  contain,
-  cover,
-  fitWidth,
-  fitHeight,
-  none,
-  scaleDown,
-}
+enum BoxFit { fill, contain, cover, fitWidth, fitHeight, none, scaleDown }
 
 sealed class LayoutData {
   const LayoutData();
+}
+
+/// Layout data used to associate positioning constraints with an overlay.
+class OverlayLayoutData extends LayoutData {
+  /// The anchor fiber that this overlay layout is anchored to.
+  final IFiber anchorFiber;
+
+  /// The overlay positioning strategy (typically an instance of
+  /// [OverlayPosition]).
+  final dynamic position;
+
+  /// Creates a new [OverlayLayoutData].
+  const OverlayLayoutData({required this.anchorFiber, required this.position});
 }
 
 class StackLayoutData extends LayoutData {
@@ -56,7 +53,8 @@ class StackLayoutData extends LayoutData {
   });
 
   @override
-  String toString() => 'StackLayoutData(l: $left, t: $top, r: $right, '
+  String toString() =>
+      'StackLayoutData(l: $left, t: $top, r: $right, '
       'b: $bottom, w: $width, h: $height)';
 
   @override
@@ -106,10 +104,10 @@ class BoxConstraints {
   });
 
   BoxConstraints.tight(ui.Size size)
-      : minWidth = size.width,
-        maxWidth = size.width,
-        minHeight = size.height,
-        maxHeight = size.height;
+    : minWidth = size.width,
+      maxWidth = size.width,
+      minHeight = size.height,
+      maxHeight = size.height;
 
   ui.Size constrain(ui.Size size) {
     return ui.Size(
@@ -166,16 +164,16 @@ class EdgeInsets {
   const EdgeInsets.fromLTRB(this.left, this.top, this.right, this.bottom);
 
   const EdgeInsets.all(double value)
-      : left = value,
-        top = value,
-        right = value,
-        bottom = value;
+    : left = value,
+      top = value,
+      right = value,
+      bottom = value;
 
   const EdgeInsets.symmetric({double vertical = 0.0, double horizontal = 0.0})
-      : left = horizontal,
-        top = vertical,
-        right = horizontal,
-        bottom = vertical;
+    : left = horizontal,
+      top = vertical,
+      right = horizontal,
+      bottom = vertical;
 
   const EdgeInsets.only({
     this.left = 0.0,
@@ -223,10 +221,7 @@ class Alignment {
   }
 
   ui.Offset withinRect(ui.Rect rect) {
-    return ui.Offset(
-      rect.left + x * rect.width,
-      rect.top + y * rect.height,
-    );
+    return ui.Offset(rect.left + x * rect.width, rect.top + y * rect.height);
   }
 
   @override
@@ -248,10 +243,10 @@ class BorderRadius {
   final double bottomRight;
 
   const BorderRadius.all(double radius)
-      : topLeft = radius,
-        topRight = radius,
-        bottomLeft = radius,
-        bottomRight = radius;
+    : topLeft = radius,
+      topRight = radius,
+      bottomLeft = radius,
+      bottomRight = radius;
 
   const BorderRadius.only({
     this.topLeft = 0.0,
@@ -311,7 +306,8 @@ class BoxShadow {
   }
 
   @override
-  String toString() => 'BoxShadow(color: $color, offset: $offset, '
+  String toString() =>
+      'BoxShadow(color: $color, offset: $offset, '
       'blur: $blurRadius, spread: $spreadRadius)';
 
   @override
@@ -376,7 +372,8 @@ class BoxDecoration {
   });
 
   @override
-  String toString() => 'BoxDecoration(color: $color, border: $border, '
+  String toString() =>
+      'BoxDecoration(color: $color, border: $border, '
       'borderRadius: $borderRadius, boxShadow: $boxShadow, '
       'gradient: $gradient)';
 
@@ -393,17 +390,19 @@ class BoxDecoration {
 
   @override
   int get hashCode => Object.hash(
-      color, gradient, borderRadius, Object.hashAll(boxShadow ?? []), border);
+    color,
+    gradient,
+    borderRadius,
+    Object.hashAll(boxShadow ?? []),
+    border,
+  );
 }
 
 class BorderSide {
   final ui.Color color;
   final double width;
 
-  const BorderSide({
-    this.color = const ui.Color(0xFF000000),
-    this.width = 0.0,
-  });
+  const BorderSide({this.color = const ui.Color(0xFF000000), this.width = 0.0});
 
   static const none = BorderSide(width: 0.0);
 
@@ -434,21 +433,19 @@ class Border {
     this.left = BorderSide.none,
   });
 
-  Border.all({
-    ui.Color color = const ui.Color(0xFF000000),
-    double width = 1.0,
-  })  : top = BorderSide(color: color, width: width),
-        right = BorderSide(color: color, width: width),
-        bottom = BorderSide(color: color, width: width),
-        left = BorderSide(color: color, width: width);
+  Border.all({ui.Color color = const ui.Color(0xFF000000), double width = 1.0})
+    : top = BorderSide(color: color, width: width),
+      right = BorderSide(color: color, width: width),
+      bottom = BorderSide(color: color, width: width),
+      left = BorderSide(color: color, width: width);
 
   const Border.symmetric({
     BorderSide vertical = BorderSide.none,
     BorderSide horizontal = BorderSide.none,
-  })  : top = vertical,
-        bottom = vertical,
-        left = horizontal,
-        right = horizontal;
+  }) : top = vertical,
+       bottom = vertical,
+       left = horizontal,
+       right = horizontal;
 
   const Border.only({
     this.top = BorderSide.none,
@@ -470,8 +467,13 @@ class Border {
       'Border(top: $top, right: $right, bottom: $bottom, left: $left)';
 }
 
-typedef DrawCallback = void Function(
-    ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme);
+typedef DrawCallback =
+    void Function(
+      ui.Canvas canvas,
+      ui.Offset offset,
+      Layout layout,
+      ThemeData theme,
+    );
 
 typedef LayoutCallback = Layout Function(List<Layout> children);
 
@@ -499,8 +501,7 @@ class HitEntry {
     this.layout,
     this.localPosition, {
     ui.Offset? untransformedLocalPosition,
-  }) : untransformedLocalPosition =
-            untransformedLocalPosition ?? localPosition;
+  }) : untransformedLocalPosition = untransformedLocalPosition ?? localPosition;
 }
 
 /// The result of a layout pass.
@@ -535,7 +536,11 @@ class Layout {
   });
 
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+    ui.Canvas canvas,
+    ui.Offset offset,
+    Layout layout,
+    ThemeData theme,
+  ) {
     painter?.draw(canvas, offset, layout, theme);
   }
 
@@ -577,11 +582,13 @@ class Layout {
     }
 
     // 5. Add current node to path
-    path.add(HitEntry(
-      this,
-      localPoint,
-      untransformedLocalPosition: untransformedPoint,
-    ));
+    path.add(
+      HitEntry(
+        this,
+        localPoint,
+        untransformedLocalPosition: untransformedPoint,
+      ),
+    );
     return true;
   }
 
@@ -605,22 +612,23 @@ class Layout {
 
   @override
   int get hashCode => Object.hash(
-        size,
-        offset,
-        Object.hashAll(children ?? const []),
-        data,
-        transform,
-        opacity,
-        isLayer,
-        theme,
-        painter,
-        fiber,
-        paintChildren,
-        hitTestable,
-      );
+    size,
+    offset,
+    Object.hashAll(children ?? const []),
+    data,
+    transform,
+    opacity,
+    isLayer,
+    theme,
+    painter,
+    fiber,
+    paintChildren,
+    hitTestable,
+  );
 
   @override
-  String toString() => 'Layout(size: $size, offset: $offset, '
+  String toString() =>
+      'Layout(size: $size, offset: $offset, '
       'children: ${children?.length ?? 0})';
 
   Layout copyWith({
@@ -653,8 +661,10 @@ class Layout {
   }
 }
 
-const _defaultFont =
-    String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial');
+const _defaultFont = String.fromEnvironment(
+  'DEFAULT_FONT_FAMILY',
+  defaultValue: 'Arial',
+);
 
 /// A style that defines how text should be rendered.
 class TextStyle {
@@ -678,11 +688,11 @@ class TextStyle {
 
   /// Sensible defaults for text styling that automatically adapt to themes.
   factory TextStyle.fallback() => const TextStyle(
-        color: ThemeColor.onBackground,
-        fontSize: 14.0,
-        fontWeight: ui.FontWeight.w400,
-        fontFamily: _defaultFont,
-      );
+    color: ThemeColor.onBackground,
+    fontSize: 14.0,
+    fontWeight: ui.FontWeight.w400,
+    fontFamily: _defaultFont,
+  );
 
   TextStyle copyWith({
     ui.Color? color,
@@ -718,7 +728,8 @@ class TextStyle {
   }
 
   @override
-  String toString() => 'TextStyle(color: $color, fontSize: $fontSize, '
+  String toString() =>
+      'TextStyle(color: $color, fontSize: $fontSize, '
       'fontWeight: $fontWeight, fontFamily: $fontFamily)';
 
   @override
@@ -735,14 +746,14 @@ class TextStyle {
 
   @override
   int get hashCode => Object.hash(
-        color,
-        fontFamily,
-        fontSize,
-        fontWeight,
-        fontStyle,
-        height,
-        letterSpacing,
-      );
+    color,
+    fontFamily,
+    fontSize,
+    fontWeight,
+    fontStyle,
+    height,
+    letterSpacing,
+  );
 }
 
 /// Extension to convert [TextStyle] to `dart:ui` types.
@@ -805,37 +816,38 @@ class ColorScheme {
   });
 
   factory ColorScheme.light() => const ColorScheme(
-        primary: ui.Color(0xFF5E6AD2),
-        onPrimary: ui.Color(0xFFF2EAE1),
-        secondary: ui.Color(0xFF5E6AD2),
-        onSecondary: ui.Color(0xFFFFFFFF),
-        accent: ui.Color(0xFF5E6AD2),
-        onAccent: ui.Color(0xFFFFFFFF),
-        background: ui.Color(0xFFF2EAE1),
-        onBackground: ui.Color(0xFF1A1A1A),
-        surface: ui.Color(0xFFF2EAE1),
-        onSurface: ui.Color(0xFF1A1A1A),
-        error: ui.Color(0xFFBA1A1A),
-        onError: ui.Color(0xFFFFFFFF),
-      );
+    primary: ui.Color(0xFF5E6AD2),
+    onPrimary: ui.Color(0xFFF2EAE1),
+    secondary: ui.Color(0xFF5E6AD2),
+    onSecondary: ui.Color(0xFFFFFFFF),
+    accent: ui.Color(0xFF5E6AD2),
+    onAccent: ui.Color(0xFFFFFFFF),
+    background: ui.Color(0xFFF2EAE1),
+    onBackground: ui.Color(0xFF1A1A1A),
+    surface: ui.Color(0xFFF2EAE1),
+    onSurface: ui.Color(0xFF1A1A1A),
+    error: ui.Color(0xFFBA1A1A),
+    onError: ui.Color(0xFFFFFFFF),
+  );
 
   factory ColorScheme.dark() => const ColorScheme(
-        primary: ui.Color(0xFF262220),
-        onPrimary: ui.Color(0xFFF5F2ED),
-        secondary: ui.Color(0xFFFF6B3D),
-        onSecondary: ui.Color(0xFFFFFFFF),
-        accent: ui.Color(0xFFFF6B3D),
-        onAccent: ui.Color(0xFFFFFFFF),
-        background: ui.Color(0xFF1C1917),
-        onBackground: ui.Color(0xFFF5F2ED),
-        surface: ui.Color(0xFF262220),
-        onSurface: ui.Color(0xFFF5F2ED),
-        error: ui.Color(0xFFFFB4AB),
-        onError: ui.Color(0xFF690005),
-      );
+    primary: ui.Color(0xFF262220),
+    onPrimary: ui.Color(0xFFF5F2ED),
+    secondary: ui.Color(0xFFFF6B3D),
+    onSecondary: ui.Color(0xFFFFFFFF),
+    accent: ui.Color(0xFFFF6B3D),
+    onAccent: ui.Color(0xFFFFFFFF),
+    background: ui.Color(0xFF1C1917),
+    onBackground: ui.Color(0xFFF5F2ED),
+    surface: ui.Color(0xFF262220),
+    onSurface: ui.Color(0xFFF5F2ED),
+    error: ui.Color(0xFFFFB4AB),
+    onError: ui.Color(0xFF690005),
+  );
 
   @override
-  String toString() => 'ColorScheme(primary: $primary, '
+  String toString() =>
+      'ColorScheme(primary: $primary, '
       'secondary: $secondary, background: $background)';
 
   @override
@@ -857,19 +869,19 @@ class ColorScheme {
 
   @override
   int get hashCode => Object.hash(
-        primary,
-        onPrimary,
-        secondary,
-        onSecondary,
-        accent,
-        onAccent,
-        background,
-        onBackground,
-        surface,
-        onSurface,
-        error,
-        onError,
-      );
+    primary,
+    onPrimary,
+    secondary,
+    onSecondary,
+    accent,
+    onAccent,
+    background,
+    onBackground,
+    surface,
+    onSurface,
+    error,
+    onError,
+  );
 }
 
 enum ThemeColorToken {
@@ -951,85 +963,102 @@ class TextTheme {
   });
 
   factory TextTheme.fallback({ui.Color? color}) {
-    const fallbackFont =
-        String.fromEnvironment('DEFAULT_FONT_FAMILY', defaultValue: 'Arial');
+    const fallbackFont = String.fromEnvironment(
+      'DEFAULT_FONT_FAMILY',
+      defaultValue: 'Arial',
+    );
     final effectiveColor = color ?? ThemeColor.onBackground;
     return TextTheme(
       displayLarge: TextStyle(
-          color: effectiveColor,
-          fontSize: 57,
-          fontWeight: ui.FontWeight.w800,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 57,
+        fontWeight: ui.FontWeight.w800,
+        fontFamily: fallbackFont,
+      ),
       displayMedium: TextStyle(
-          color: effectiveColor,
-          fontSize: 45,
-          fontWeight: ui.FontWeight.w800,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 45,
+        fontWeight: ui.FontWeight.w800,
+        fontFamily: fallbackFont,
+      ),
       displaySmall: TextStyle(
-          color: effectiveColor,
-          fontSize: 36,
-          fontWeight: ui.FontWeight.w800,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 36,
+        fontWeight: ui.FontWeight.w800,
+        fontFamily: fallbackFont,
+      ),
       headlineLarge: TextStyle(
-          color: effectiveColor,
-          fontSize: 32,
-          fontWeight: ui.FontWeight.w700,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 32,
+        fontWeight: ui.FontWeight.w700,
+        fontFamily: fallbackFont,
+      ),
       headlineMedium: TextStyle(
-          color: effectiveColor,
-          fontSize: 28,
-          fontWeight: ui.FontWeight.w700,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 28,
+        fontWeight: ui.FontWeight.w700,
+        fontFamily: fallbackFont,
+      ),
       headlineSmall: TextStyle(
-          color: effectiveColor,
-          fontSize: 24,
-          fontWeight: ui.FontWeight.w700,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 24,
+        fontWeight: ui.FontWeight.w700,
+        fontFamily: fallbackFont,
+      ),
       titleLarge: TextStyle(
-          color: effectiveColor,
-          fontSize: 22,
-          fontWeight: ui.FontWeight.w600,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 22,
+        fontWeight: ui.FontWeight.w600,
+        fontFamily: fallbackFont,
+      ),
       titleMedium: TextStyle(
-          color: effectiveColor,
-          fontSize: 16,
-          fontWeight: ui.FontWeight.w600,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 16,
+        fontWeight: ui.FontWeight.w600,
+        fontFamily: fallbackFont,
+      ),
       titleSmall: TextStyle(
-          color: effectiveColor,
-          fontSize: 14,
-          fontWeight: ui.FontWeight.w600,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 14,
+        fontWeight: ui.FontWeight.w600,
+        fontFamily: fallbackFont,
+      ),
       bodyLarge: TextStyle(
-          color: effectiveColor,
-          fontSize: 16,
-          fontWeight: ui.FontWeight.w400,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 16,
+        fontWeight: ui.FontWeight.w400,
+        fontFamily: fallbackFont,
+      ),
       bodyMedium: TextStyle(
-          color: effectiveColor,
-          fontSize: 14,
-          fontWeight: ui.FontWeight.w400,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 14,
+        fontWeight: ui.FontWeight.w400,
+        fontFamily: fallbackFont,
+      ),
       bodySmall: TextStyle(
-          color: effectiveColor,
-          fontSize: 12,
-          fontWeight: ui.FontWeight.w400,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 12,
+        fontWeight: ui.FontWeight.w400,
+        fontFamily: fallbackFont,
+      ),
       labelLarge: TextStyle(
-          color: effectiveColor,
-          fontSize: 14,
-          fontWeight: ui.FontWeight.w500,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 14,
+        fontWeight: ui.FontWeight.w500,
+        fontFamily: fallbackFont,
+      ),
       labelMedium: TextStyle(
-          color: effectiveColor,
-          fontSize: 12,
-          fontWeight: ui.FontWeight.w500,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 12,
+        fontWeight: ui.FontWeight.w500,
+        fontFamily: fallbackFont,
+      ),
       labelSmall: TextStyle(
-          color: effectiveColor,
-          fontSize: 11,
-          fontWeight: ui.FontWeight.w500,
-          fontFamily: fallbackFont),
+        color: effectiveColor,
+        fontSize: 11,
+        fontWeight: ui.FontWeight.w500,
+        fontFamily: fallbackFont,
+      ),
     );
   }
 
@@ -1055,22 +1084,22 @@ class TextTheme {
 
   @override
   int get hashCode => Object.hashAll([
-        displayLarge,
-        displayMedium,
-        displaySmall,
-        headlineLarge,
-        headlineMedium,
-        headlineSmall,
-        titleLarge,
-        titleMedium,
-        titleSmall,
-        bodyLarge,
-        bodyMedium,
-        bodySmall,
-        labelLarge,
-        labelMedium,
-        labelSmall,
-      ]);
+    displayLarge,
+    displayMedium,
+    displaySmall,
+    headlineLarge,
+    headlineMedium,
+    headlineSmall,
+    titleLarge,
+    titleMedium,
+    titleSmall,
+    bodyLarge,
+    bodyMedium,
+    bodySmall,
+    labelLarge,
+    labelMedium,
+    labelSmall,
+  ]);
 }
 
 /// A centralized container for UI styling information.
@@ -1078,20 +1107,13 @@ class ThemeData {
   final ColorScheme colors;
   final TextTheme textTheme;
 
-  const ThemeData({
-    required this.colors,
-    required this.textTheme,
-  });
+  const ThemeData({required this.colors, required this.textTheme});
 
-  factory ThemeData.light() => ThemeData(
-        colors: ColorScheme.light(),
-        textTheme: TextTheme.fallback(),
-      );
+  factory ThemeData.light() =>
+      ThemeData(colors: ColorScheme.light(), textTheme: TextTheme.fallback());
 
-  factory ThemeData.dark() => ThemeData(
-        colors: ColorScheme.dark(),
-        textTheme: TextTheme.fallback(),
-      );
+  factory ThemeData.dark() =>
+      ThemeData(colors: ColorScheme.dark(), textTheme: TextTheme.fallback());
 
   /// Resolves a color that might be a [ThemeColor] token.
   ui.Color resolve(ui.Color? color) {
@@ -1140,16 +1162,15 @@ class ThemeData {
 
 /// The context used to provide [ThemeData] down the tree.
 final themeContext = createContext<ThemeData>(
-  ThemeData(
-    colors: ColorScheme.dark(),
-    textTheme: TextTheme.fallback(),
-  ),
+  ThemeData(colors: ColorScheme.dark(), textTheme: TextTheme.fallback()),
   'ThemeContext',
 );
 
 /// The context used to provide a default [TextStyle] for a subtree.
-final defaultTextStyleContext =
-    createContext<TextStyle>(TextStyle.fallback(), 'DefaultTextStyleContext');
+final defaultTextStyleContext = createContext<TextStyle>(
+  TextStyle.fallback(),
+  'DefaultTextStyleContext',
+);
 
 /// The context used to provide an accumulated opacity value down the tree.
 final opacityContext = createContext<double>(1.0, 'OpacityContext');

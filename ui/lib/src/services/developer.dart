@@ -48,8 +48,8 @@ ui.Image? captureComponentAsImage(Fiber fiber) {
 
   final theme =
       renderFiber!.context.values[themeContext]?.value as ThemeData? ??
-          themeContext.defaultValue ??
-          ThemeData.dark();
+      themeContext.defaultValue ??
+      ThemeData.dark();
 
   // 4. Paint to offscreen recorder
   final recorder = ui.PictureRecorder();
@@ -58,8 +58,10 @@ ui.Image? captureComponentAsImage(Fiber fiber) {
   final picture = recorder.endRecording();
 
   // 5. Convert to ui.Image
-  final image =
-      picture.toImageSync(layout.size.width.ceil(), layout.size.height.ceil());
+  final image = picture.toImageSync(
+    layout.size.width.ceil(),
+    layout.size.height.ceil(),
+  );
   picture.dispose();
 
   return image;

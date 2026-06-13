@@ -27,14 +27,14 @@ class Positioned extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'left': left,
-        'top': top,
-        'right': right,
-        'bottom': bottom,
-        'width': width,
-        'height': height,
-      };
+    ...super.toDebugJSON(),
+    'left': left,
+    'top': top,
+    'right': right,
+    'bottom': bottom,
+    'width': width,
+    'height': height,
+  };
 
   @override
   Component? build() {
@@ -72,9 +72,9 @@ class Stack extends StatelessWidget {
 
   @override
   Map<String, dynamic> toDebugJSON() => {
-        ...super.toDebugJSON(),
-        'alignment': alignment.toString(),
-      };
+    ...super.toDebugJSON(),
+    'alignment': alignment.toString(),
+  };
 
   @override
   Component? build() {
@@ -95,27 +95,16 @@ class Stack extends StatelessWidget {
         }
 
         final size = constraints.constrain(Size(maxWidth, maxHeight));
-        final positionedChildren = stackLayout(
-          results,
-          size,
-          alignment,
-        );
+        final positionedChildren = stackLayout(results, size, alignment);
 
-        return Layout(
-          size: size,
-          children: positionedChildren,
-        );
+        return Layout(size: size, children: positionedChildren);
       },
     );
   }
 }
 
 /// Helper to resolve positioning for children that may have [StackLayoutData].
-List<Layout> stackLayout(
-  List<Layout> results,
-  Size size,
-  Alignment alignment,
-) {
+List<Layout> stackLayout(List<Layout> results, Size size, Alignment alignment) {
   final List<Layout> positionedChildren = [];
 
   for (final res in results) {
@@ -157,10 +146,7 @@ List<Layout> stackLayout(
     }
 
     positionedChildren.add(
-      res.copyWith(
-        offset: Offset(x, y),
-        size: Size(width, height),
-      ),
+      res.copyWith(offset: Offset(x, y), size: Size(width, height)),
     );
   }
 

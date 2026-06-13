@@ -29,8 +29,10 @@ class ImageCache {
   /// loading. Call [onChanged] whenever the state of the image changes
   /// (loading, loaded, error).
   ui.Image? acquire(String source, VoidCallback onChanged) {
-    final entry =
-        _entries.putIfAbsent(source, () => _CachedImage(source, this));
+    final entry = _entries.putIfAbsent(
+      source,
+      () => _CachedImage(source, this),
+    );
     entry.listeners.add(onChanged);
     entry.policy.acquire();
 
