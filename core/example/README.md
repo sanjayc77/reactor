@@ -13,7 +13,9 @@ A complete, interactive terminal-based Todo application demonstrating:
 To run the Todo application:
 
 ```bash
-dart run example/todoapp/main.dart
+cd example/todoapp
+dart pub get
+dart run main.dart
 ```
 
 ---

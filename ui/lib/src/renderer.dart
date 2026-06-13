@@ -3,7 +3,6 @@ import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'services/view.dart';
 import 'services/host.dart';
-import 'services/developer.dart';
 
 /// Renders a [Component] tree into the specified [view].
 ///
@@ -56,13 +55,7 @@ class Renderer {
       debugName: 'View ${view.viewId}',
     );
 
-    // Register service extensions in debug builds using assert
-    assert(() {
-      if (debug) {
-        registerReactorServiceExtensions(_reconciler);
-      }
-      return true;
-    }());
+
   }
 
   /// Reassembles the application, forcing a full re-render.

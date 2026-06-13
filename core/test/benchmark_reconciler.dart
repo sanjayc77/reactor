@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dart_console/dart_console.dart';
 import 'package:reactor_core/reactor_core.dart';
 
 // --- Components for Benchmarking ---
@@ -184,8 +183,6 @@ BenchmarkResult runBenchmark(
 }
 
 void main(List<String> args) {
-  final console = Console();
-
   String? savePath;
   String? comparePath;
   double threshold = 10.0; // 10% default to avoid noise
@@ -198,8 +195,8 @@ void main(List<String> args) {
     }
   }
 
-  console.writeLine("Reactor Reconciler Benchmark", TextAlignment.center);
-  console.writeLine("-" * console.windowWidth);
+  print("Reactor Reconciler Benchmark");
+  print("-" * 70);
 
   final results = <BenchmarkResult>[];
 
@@ -239,36 +236,34 @@ void main(List<String> args) {
       );
       baseline = {for (var r in baselineList) r.name: r};
     } else {
-      console.writeLine(
-        "Warning: Baseline file not found at $comparePath",
-        TextAlignment.left,
-      );
+      print("Warning: Baseline file not found at $comparePath");
     }
   }
 
-  // Reporting
-  final table = Table()
-    ..insertColumn(header: 'Benchmark Name', alignment: TextAlignment.left)
-    ..insertColumn(header: 'Initial', alignment: TextAlignment.right)
-    ..insertColumn(header: 'Update', alignment: TextAlignment.right)
-    ..insertColumn(header: 'Bailout', alignment: TextAlignment.right);
-
+  // Print Header
   if (baseline != null) {
-    table.insertColumn(header: 'Delta (Avg)', alignment: TextAlignment.right);
+    print(
+      "Benchmark Name            | Initial    | Update     | "
+      "Bailout    | Delta (Avg)",
+    );
+    print("-" * 82);
+  } else {
+    print("Benchmark Name            | Initial    | Update     | Bailout");
+    print("-" * 62);
   }
 
   bool hasRegression = false;
 
   for (final result in results) {
-    final row = [
-      result.name,
-      "${result.initialMs.toStringAsFixed(2)}ms",
-      "${result.updateMs.toStringAsFixed(2)}ms",
-      "${result.identicalMs.toStringAsFixed(2)}ms",
-    ];
+    final nameCol = result.name.padRight(25);
+    final initCol = "${result.initialMs.toStringAsFixed(2)}ms".padLeft(10);
+    final updCol = "${result.updateMs.toStringAsFixed(2)}ms".padLeft(10);
+    final identicalCol =
+        "${result.identicalMs.toStringAsFixed(2)}ms".padLeft(10);
 
     if (baseline != null) {
       final b = baseline[result.name];
+      String deltaStr = "N/A";
       if (b != null) {
         // Apply a noise floor of 0.005 ms (5 microseconds) to avoid flagging
         // negligible microsecond-level/nanosecond-level differences.
@@ -284,18 +279,21 @@ void main(List<String> args) {
         final avgDelta = (dInitial + dUpdate) / 2 * 100;
 
         final color = avgDelta > threshold ? "\x1B[31m" : "\x1B[32m";
-        row.add("$color${avgDelta.toStringAsFixed(1)}%\x1B[0m");
+        // adjust for ANSI escape sequence lengths
+        deltaStr =
+            "$color${avgDelta.toStringAsFixed(1)}%\x1B[0m".padLeft(17);
 
         if (avgDelta > threshold) hasRegression = true;
       } else {
-        row.add("N/A");
+        deltaStr = deltaStr.padLeft(10);
       }
+      print("$nameCol | $initCol | $updCol | $identicalCol | $deltaStr");
+    } else {
+      print("$nameCol | $initCol | $updCol | $identicalCol");
     }
-    table.insertRow(row);
   }
 
-  console.write(table.render());
-  console.writeLine("-" * console.windowWidth);
+  print("-" * (baseline != null ? 82 : 62));
 
   if (savePath != null) {
     final file = File(savePath);
@@ -304,16 +302,16 @@ void main(List<String> args) {
       'results': results.map((r) => r.toJson()).toList(),
     };
     file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(output));
-    console.writeLine("Results saved to $savePath");
+    print("Results saved to $savePath");
   }
 
   if (hasRegression) {
-    console.writeLine(
+    print(
       "\x1B[31mPerformance regression detected! "
       "(Threshold: $threshold%)\x1B[0m",
     );
     exit(1);
   } else if (comparePath != null) {
-    console.writeLine("\x1B[32mPerformance check passed!\x1B[0m");
+    print("\x1B[32mPerformance check passed!\x1B[0m");
   }
 }

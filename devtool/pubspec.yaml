@@ -12,6 +12,10 @@ dependencies:
   flutter:
     sdk: flutter
   devtools_extensions: ^0.4.0
+  reactor_core:
+    path: ../core
+  reactor_ui:
+    path: ../ui
 
 flutter:
   uses-material-design: true

@@ -8,7 +8,7 @@ SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 REPO_ROOT="$( cd "$SCRIPT_DIR/../.." && pwd )"
 
 EXT_PKG="$REPO_ROOT/devtool"
-RUNTIME_DEVTOOLS="$REPO_ROOT/core/extension/devtools"
+RUNTIME_DEVTOOLS="$REPO_ROOT/devtool/extension/devtools"
 
 echo "==> Resolving extension dependencies..."
 cd "$EXT_PKG"

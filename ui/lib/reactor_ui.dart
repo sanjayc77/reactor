@@ -11,6 +11,7 @@ export 'src/gestures/pointer_events.dart';
 export 'src/gestures/tap_gesture_recognizer.dart';
 export 'src/renderer.dart' show Renderer, render;
 export 'src/services/asset_loader.dart' show useAsset;
+export 'src/services/developer.dart' show captureComponentAsImage;
 export 'src/services/font_manager.dart';
 export 'src/services/image_cache.dart';
 export 'src/system/animation/driver.dart' show MotionDriver, useFrame;

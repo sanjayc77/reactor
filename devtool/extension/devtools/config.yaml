@@ -1,0 +1,5 @@
+name: reactor
+issueTracker: https://github.com/sanjayc77/reactor/issues
+version: 1.0.0
+materialIconCodePoint: 0xf070 # Icons.storm
+requiresConnection: true

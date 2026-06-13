@@ -12,6 +12,8 @@ dependencies:
   vector_math: ^2.1.4
   flutter:
     sdk: flutter
+  reactor_devtools:
+    path: ../../../devtool
 
 dev_dependencies:
   flutter_test:

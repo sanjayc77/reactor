@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:developer' as developer;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'view.dart';
@@ -65,65 +63,4 @@ ui.Image? captureComponentAsImage(Fiber fiber) {
   picture.dispose();
 
   return image;
-}
-
-bool _uiExtensionsRegistered = false;
-
-void registerReactorServiceExtensions(Reconciler reconciler) {
-  if (_uiExtensionsRegistered) return;
-  _uiExtensionsRegistered = true;
-
-  developer.registerExtension('ext.reactor.captureComponent',
-      (method, parameters) async {
-    final reconcilerId = parameters['reconcilerId'];
-    final targetReconciler =
-        ReactorDeveloperService.getReconciler(reconcilerId);
-
-    if (targetReconciler == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.extensionError,
-        'No active Reconciler found.',
-      );
-    }
-
-    final idStr = parameters['id'];
-    if (idStr == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Missing required parameter "id".',
-      );
-    }
-    final id = int.tryParse(idStr);
-    if (id == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Parameter "id" must be an integer.',
-      );
-    }
-    final fiber = ReactorDeveloperService.findFiberById(targetReconciler, id);
-    if (fiber == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Fiber with ID $id not found.',
-      );
-    }
-    final image = captureComponentAsImage(fiber);
-    if (image == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Could not capture component snapshot.',
-      );
-    }
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    if (byteData == null) {
-      return developer.ServiceExtensionResponse.error(
-        developer.ServiceExtensionResponse.invalidParams,
-        'Failed to encode snapshot image.',
-      );
-    }
-    final base64Png = base64Encode(byteData.buffer.asUint8List());
-    return developer.ServiceExtensionResponse.result(
-        jsonEncode({'pngBase64': base64Png}));
-  });
 }

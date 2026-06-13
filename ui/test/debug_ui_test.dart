@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/services/developer.dart';
 
 void main() {
   group('reactor_ui Debugging and Inspection Support', () {

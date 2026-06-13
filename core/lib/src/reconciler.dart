@@ -3,7 +3,6 @@ import 'component.dart';
 import 'builtins.dart';
 import 'fiber.dart';
 import 'utils.dart';
-import 'developer.dart';
 
 /// Callback that tells the host to run reconcile once more.
 typedef ReconcilerUpdateCallback = void Function(Reconciler);
@@ -84,13 +83,6 @@ class Reconciler {
   }) : _rootFiber = Fiber(id: 0, component: rootComponent) {
     // Mark the root as dirty immediately so the first reconcile() mounts it.
     _scheduleUpdate(_rootFiber);
-
-    assert(() {
-      if (debug) {
-        ReactorDeveloperService.register(this);
-      }
-      return true;
-    }());
   }
 
   /// Optional: Allow updating the root's props from the outside.
@@ -164,13 +156,6 @@ class Reconciler {
     _rootFiber.dispose();
     _dirtyQueue.clear();
     _effectQueue.clear();
-
-    assert(() {
-      if (debug) {
-        ReactorDeveloperService.unregister(this);
-      }
-      return true;
-    }());
   }
 
   void _reconcileFiber(Fiber fiber) {
