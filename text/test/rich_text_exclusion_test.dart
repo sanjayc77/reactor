@@ -47,7 +47,7 @@ void main() {
     }
 
     // The layout contains the paragraphs directly
-    final paragraphs = (richTextLayout!.painter as RichTextPainter).paragraphs;
+    final paragraphs = (richTextLayout.painter as RichTextPainter).paragraphs;
 
     expect(paragraphs.length, greaterThan(1));
 
