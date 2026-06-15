@@ -1,0 +1,43 @@
+{
+  "name": "letter-p",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "p-shape",
+      "d": "M7 20v-16h5.5a4 4 0 0 1 0 9h-5.5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "x": [
+            0,
+            2,
+            -1,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200
+        }
+      }
+    ]
+  }
+}

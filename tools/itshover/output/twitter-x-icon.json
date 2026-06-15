@@ -1,0 +1,66 @@
+{
+  "name": "twitter-x",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "x-icon",
+      "transformOrigin": "center",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M0 0h24v24H0z"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M4 4l11.733 16h4.267l-11.733 -16z"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": [
+            1,
+            1.1,
+            1
+          ],
+          "rotate": [
+            0,
+            -10,
+            10,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  }
+}

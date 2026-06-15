@@ -1,0 +1,316 @@
+{
+  "name": "expand",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "arrows-br",
+      "d": "m15 15 6 6"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "arrows-tr",
+      "d": "m15 9 6-6"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "corners arrows-br",
+      "d": "M21 16v5h-5"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "corners arrows-tr",
+      "d": "M21 8V3h-5"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "corners arrows-bl",
+      "d": "M3 16v5h5"
+    },
+    {
+      "id": "path_5",
+      "type": "path",
+      "className": "arrows-bl",
+      "d": "m3 21 6-6"
+    },
+    {
+      "id": "path_6",
+      "type": "path",
+      "className": "corners arrows-tl",
+      "d": "M3 8V3h5"
+    },
+    {
+      "id": "path_7",
+      "type": "path",
+      "className": "arrows-tl",
+      "d": "M9 9 3 3"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 2,
+          "y": -2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 2,
+          "y": -2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "x": -2,
+          "y": -2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_7",
+        "properties": {
+          "x": -2,
+          "y": -2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 2,
+          "y": 2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 2,
+          "y": 2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": -2,
+          "y": 2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "x": -2,
+          "y": 2
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": 1.08
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scale": 1.08
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "scale": 1.08
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "scale": 1.08
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_7",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

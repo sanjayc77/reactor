@@ -1,0 +1,63 @@
+{
+  "name": "arrow-narrow-down",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "arrow-group",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M0 0h24v24H0z"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M12 5l0 14"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M16 15l-4 4"
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "d": "M8 15l4 4"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "y": [
+            0,
+            4,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  }
+}

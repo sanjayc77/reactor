@@ -1,0 +1,39 @@
+{
+  "name": "cloud-1",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "scale": [
+            1,
+            1.05,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 2000,
+          "repeat": "Infinity",
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "y": 0
+        },
+        "transition": {
+          "duration": 300
+        }
+      }
+    ]
+  }
+}

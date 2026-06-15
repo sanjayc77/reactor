@@ -1,0 +1,111 @@
+{
+  "name": "paint",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "rect_0",
+      "type": "rect",
+      "className": "paint-stroke",
+      "transformOrigin": "left center",
+      "x": "4",
+      "y": "9",
+      "width": "16",
+      "height": "3",
+      "rx": "1.5"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "roller-symbol",
+      "transformOrigin": "50% 50%",
+      "children": [
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M5 3m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M19 6h1a2 2 0 0 1 2 2a5 5 0 0 1 -5 5l-5 0v2"
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "d": "M10 15m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "y": [
+            0,
+            4
+          ],
+          "rotate": [
+            0,
+            12
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "rect_0",
+        "properties": {
+          "scaleX": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "y": 0,
+          "rotate": 0,
+          "scaleX": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "rect_0",
+        "properties": {
+          "y": 0,
+          "rotate": 0,
+          "scaleX": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

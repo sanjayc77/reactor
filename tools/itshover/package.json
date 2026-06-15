@@ -1,0 +1,17 @@
+{
+  "name": "reactor-itshover-transpiler",
+  "version": "0.1.0",
+  "description": "Transpiles itshover TSX icons to Reactor JSON specs",
+  "main": "bin/transpile.ts",
+  "scripts": {
+    "transpile": "tsx bin/transpile.ts",
+    "self-heal": "bash scripts/self-heal.sh"
+  },
+  "dependencies": {
+    "tsx": "^4.22.4",
+    "typescript": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "arrow-down-0-1",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "m3 16 4 4 4-4"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M7 20V4"
+    },
+    {
+      "id": "rect_0",
+      "type": "rect",
+      "className": "zero",
+      "x": "15",
+      "y": "4",
+      "width": "4",
+      "height": "6",
+      "ry": "2"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "one",
+      "children": [
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M17 20v-6h-2"
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "d": "M15 20h4"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "rect_0",
+        "properties": {
+          "y": 10
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "y": -10
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "rect_0",
+        "properties": {
+          "y": 0
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "y": 0
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

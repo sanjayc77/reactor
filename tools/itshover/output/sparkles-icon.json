@@ -1,0 +1,122 @@
+{
+  "name": "sparkles",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "sparkle-bottom",
+      "transformOrigin": "18px 18px",
+      "d": "M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "sparkle-top",
+      "transformOrigin": "18px 6px",
+      "d": "M16 6a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "sparkle-main",
+      "transformOrigin": "9px 12px",
+      "d": "M9 18a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": 180,
+          "scale": [
+            1,
+            1.2,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": -90,
+          "scale": [
+            1,
+            0.8,
+            1.1
+          ],
+          "opacity": [
+            1,
+            0.6,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 100,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "rotate": 90,
+          "scale": [
+            1,
+            1.15,
+            0.9
+          ],
+          "opacity": [
+            1,
+            0.7,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 50,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 250
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": 0,
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "rotate": 0,
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "name": "chart-histogram",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M3 3v18h18"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "histogram-bar-4",
+      "transformOrigin": "20px 21px",
+      "d": "M20 18v3"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "histogram-bar-3",
+      "transformOrigin": "16px 21px",
+      "d": "M16 16v5"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "histogram-bar-2",
+      "transformOrigin": "12px 21px",
+      "d": "M12 13v8"
+    },
+    {
+      "id": "path_5",
+      "type": "path",
+      "className": "histogram-bar-1",
+      "transformOrigin": "8px 21px",
+      "d": "M8 16v5"
+    },
+    {
+      "id": "path_6",
+      "type": "path",
+      "className": "histogram-curve",
+      "d": "M3 11c6 0 5 -5 9 -5s3 5 9 5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_5",
+        "properties": {
+          "scaleY": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "scaleY": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 80,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scaleY": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 160,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleY": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 240,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 300,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_5",
+        "properties": {
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

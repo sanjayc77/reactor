@@ -1,0 +1,43 @@
+{
+  "name": "brand-vercel",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "triangle",
+      "d": "M3 19h18l-9 -15z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotateY": 180
+        },
+        "transition": {
+          "duration": 600,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotateY": -180
+        },
+        "transition": {
+          "duration": 600,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

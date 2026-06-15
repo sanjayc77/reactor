@@ -1,0 +1,131 @@
+{
+  "name": "target",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "circle_0",
+      "type": "circle",
+      "className": "circle-outer",
+      "transformOrigin": "12px 12px",
+      "cx": "12",
+      "cy": "12",
+      "r": "10"
+    },
+    {
+      "id": "circle_1",
+      "type": "circle",
+      "className": "circle-middle",
+      "transformOrigin": "12px 12px",
+      "cx": "12",
+      "cy": "12",
+      "r": "6"
+    },
+    {
+      "id": "circle_2",
+      "type": "circle",
+      "className": "circle-inner",
+      "transformOrigin": "12px 12px",
+      "cx": "12",
+      "cy": "12",
+      "r": "2"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "scale": [
+            1,
+            1.1,
+            1
+          ],
+          "opacity": [
+            1,
+            0.7,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "circle_1",
+        "properties": {
+          "scale": [
+            1,
+            1.15,
+            1
+          ],
+          "opacity": [
+            1,
+            0.6,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 100,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "circle_2",
+        "properties": {
+          "scale": [
+            1,
+            1.3,
+            1
+          ],
+          "opacity": [
+            1,
+            0.5,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "circle_1",
+        "properties": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "circle_2",
+        "properties": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

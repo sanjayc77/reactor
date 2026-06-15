@@ -1,0 +1,83 @@
+{
+  "name": "camera-off",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "camera",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M14.564 14.558a3 3 0 1 1-4.122-4.121"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M20 20H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 .819-.175"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M9.695 4.024A2 2 0 0 1 10.004 4h3.993a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v7.344"
+        }
+      ]
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "slash",
+      "transformOrigin": "12px 12px",
+      "d": "m2 2 20 20"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_3",
+        "properties": {
+          "scale": 1.1,
+          "rotate": 5
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "opacity": 0.4
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_3",
+        "properties": {
+          "scale": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

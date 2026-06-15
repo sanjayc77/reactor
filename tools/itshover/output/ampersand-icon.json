@@ -1,0 +1,64 @@
+{
+  "name": "ampersand",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M16 12h3"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M17.5 12a8 8 0 0 1-8 8A4.5 4.5 0 0 1 5 15.5c0-6 8-4 8-8.5a3 3 0 1 0-6 0c0 3 2.5 8.5 12 13"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 300
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 300
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "name": "brand-twitch",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "twitch-path",
+      "transformOrigin": "center",
+      "d": "M21 2H3v16h5v4l4-4h5l4-4V2z"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "twitch-eyes",
+      "transformOrigin": "center 9px",
+      "children": [
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M11 11V7"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M16 11V7"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "color": "#9146FF",
+          "stroke": "#9146FF"
+        },
+        "transition": {
+          "duration": 300
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scaleY": [
+            1,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 100,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": [
+            0,
+            -1,
+            1,
+            0
+          ],
+          "y": [
+            0,
+            0.5,
+            -0.5,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 150,
+          "ease": "linear"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scaleY": [
+            1,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 100,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "color": "currentColor",
+          "stroke": "currentColor"
+        },
+        "transition": {
+          "duration": 300
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 300
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 300
+        }
+      }
+    ]
+  }
+}

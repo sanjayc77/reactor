@@ -1,0 +1,75 @@
+{
+  "name": "letter-y",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "y-arms",
+      "d": "M7 4l5 9l5 -9"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "y-stem",
+      "transformOrigin": "12px 13px",
+      "d": "M12 13l0 7"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": [
+            1,
+            1.2,
+            0.9,
+            1.1,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "y": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200
+        }
+      }
+    ]
+  }
+}

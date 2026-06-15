@@ -1,0 +1,113 @@
+{
+  "name": "truck-electric",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "truck",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M14 19V7a2 2 0 0 0-2-2H9"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M15 19H9"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M19 19h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38a1 1 0 0 0-.78-.38H14"
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "d": "M2 13v5a1 1 0 0 0 1 1h2"
+        },
+        {
+          "id": "path_4",
+          "type": "path",
+          "d": "M4 3 2.15 5.15a.495.495 0 0 0 .35.86h2.15a.47.47 0 0 1 .35.86L3 9.02"
+        },
+        {
+          "id": "circle_0",
+          "type": "circle",
+          "cx": "17",
+          "cy": "19",
+          "r": "2"
+        },
+        {
+          "id": "circle_1",
+          "type": "circle",
+          "cx": "7",
+          "cy": "19",
+          "r": "2"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "x": [
+            0,
+            30
+          ],
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "x": -30
+        },
+        "transition": {
+          "duration": 0
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "x": [
+            -30,
+            0
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 100,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "x": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  }
+}

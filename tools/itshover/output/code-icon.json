@@ -1,0 +1,64 @@
+{
+  "name": "code",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "right-bracket",
+      "d": "m16 18 6-6-6-6"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "left-bracket",
+      "d": "m8 6-6 6 6 6"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": -3
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 3
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

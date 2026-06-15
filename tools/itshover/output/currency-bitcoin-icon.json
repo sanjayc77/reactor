@@ -1,0 +1,190 @@
+{
+  "name": "currency-bitcoin",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "btc-symbol",
+      "transformOrigin": "50% 50%",
+      "children": [
+        {
+          "id": "g_1",
+          "type": "g",
+          "className": "btc-main",
+          "children": [
+            {
+              "id": "path_1",
+              "type": "path",
+              "d": "M6 6h8a3 3 0 0 1 0 6a3 3 0 0 1 0 6h-8"
+            },
+            {
+              "id": "path_2",
+              "type": "path",
+              "d": "M8 6l0 12"
+            }
+          ]
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "className": "btc-center",
+          "d": "M8 12l6 0"
+        },
+        {
+          "id": "g_2",
+          "type": "g",
+          "className": "btc-lines",
+          "children": [
+            {
+              "id": "path_4",
+              "type": "path",
+              "d": "M9 3l0 3"
+            },
+            {
+              "id": "path_5",
+              "type": "path",
+              "d": "M13 3l0 3"
+            },
+            {
+              "id": "path_6",
+              "type": "path",
+              "d": "M9 18l0 3"
+            },
+            {
+              "id": "path_7",
+              "type": "path",
+              "d": "M13 18l0 3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_1",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0
+        }
+      },
+      {
+        "target": "g_2",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0
+        }
+      },
+      {
+        "target": "g_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "g_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 350,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": [
+            0.95,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "g_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      }
+    ]
+  }
+}

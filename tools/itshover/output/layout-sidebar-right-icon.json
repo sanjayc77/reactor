@@ -1,0 +1,74 @@
+{
+  "name": "layout-sidebar-right",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "container",
+      "d": "M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "sidebar",
+      "d": "M15 4l0 16"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 2,
+          "scaleX": 1.1
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scale": 1.02
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0,
+          "scaleX": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "scaleX": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

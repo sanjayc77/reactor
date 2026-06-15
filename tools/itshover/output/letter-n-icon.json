@@ -1,0 +1,44 @@
+{
+  "name": "letter-n",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "n-shape",
+      "transformOrigin": "12px 12px",
+      "d": "M4 20V4L20 20V4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "rotate": [
+            0,
+            3,
+            -2,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200
+        }
+      }
+    ]
+  }
+}

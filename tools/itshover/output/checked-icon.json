@@ -1,0 +1,83 @@
+{
+  "name": "checked",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "check-icon",
+      "d": "M9 12l2 2l4 -4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "scale": 1.1
+        },
+        "transition": {
+          "duration": 100,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 0
+        },
+        "transition": {
+          "duration": 100,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 400,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      }
+    ]
+  }
+}

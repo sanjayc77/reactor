@@ -1,0 +1,77 @@
+{
+  "name": "history-circle",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "clock-hand",
+      "transformOrigin": "50% 50%",
+      "d": "M12 8l0 4l2 2"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "history-circle",
+      "transformOrigin": "50% 50%",
+      "d": "M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": -45,
+          "pathLength": [
+            1,
+            0.75
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": -30
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

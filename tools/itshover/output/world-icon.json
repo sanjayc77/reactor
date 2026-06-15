@@ -1,0 +1,171 @@
+{
+  "name": "world",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "world-globe",
+      "transformOrigin": "50% 50%",
+      "d": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "world-meridians",
+      "transformOrigin": "50% 50%",
+      "children": [
+        {
+          "id": "path_2",
+          "type": "path",
+          "className": "world-meridians",
+          "d": "M3.6 9h16.8"
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "className": "world-meridians",
+          "d": "M3.6 15h16.8"
+        },
+        {
+          "id": "path_4",
+          "type": "path",
+          "className": "world-meridians",
+          "d": "M11.5 3a17 17 0 0 0 0 18"
+        },
+        {
+          "id": "path_5",
+          "type": "path",
+          "className": "world-meridians",
+          "d": "M12.5 3a17 17 0 0 1 0 18"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "ease": "linear"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "ease": "linear"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "ease": "linear"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "ease": "linear"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "ease": "linear"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

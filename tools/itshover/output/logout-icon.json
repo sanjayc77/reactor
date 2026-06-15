@@ -1,0 +1,103 @@
+{
+  "name": "logout",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "logout-door",
+      "transformOrigin": "50% 50%",
+      "d": "M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "logout-arrow",
+      "d": "M9 12h12"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "logout-arrow-bottom",
+      "d": "M18 15l3 -3l-3 -3"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": [
+            0,
+            6,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": [
+            0,
+            6,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}

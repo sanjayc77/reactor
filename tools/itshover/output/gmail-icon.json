@@ -1,0 +1,147 @@
+{
+  "name": "gmail",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "sides",
+      "transformOrigin": "center",
+      "d": "M16 20h3a1 1 0 0 0 1 -1v-14a1 1 0 0 0 -1 -1h-3v16z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "sides",
+      "transformOrigin": "center",
+      "d": "M5 20h3v-16h-3a1 1 0 0 0 -1 1v14a1 1 0 0 0 1 1z"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "envelope-top",
+      "d": "M16 4l-4 4l-4 -4"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "envelope-flap",
+      "d": "M4 6.5l8 7.5l8 -7.5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": [
+            0.95,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleY": [
+            0.95,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200
+        }
+      }
+    ]
+  }
+}

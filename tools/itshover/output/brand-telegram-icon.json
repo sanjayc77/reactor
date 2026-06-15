@@ -1,0 +1,59 @@
+{
+  "name": "brand-telegram",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "plane",
+      "d": "M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": [
+            0,
+            10,
+            -10,
+            0
+          ],
+          "y": [
+            0,
+            -10,
+            10,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {}
+      }
+    ]
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "name": "unordered-list",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "list-line-1",
+      "transformOrigin": "9px 6px",
+      "d": "M9 6l11 0"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "list-line-2",
+      "transformOrigin": "9px 12px",
+      "d": "M9 12l11 0"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "list-line-3",
+      "transformOrigin": "9px 18px",
+      "d": "M9 18l11 0"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "list-bullets",
+      "children": [
+        {
+          "id": "path_4",
+          "type": "path",
+          "d": "M5 6l0 .01"
+        },
+        {
+          "id": "path_5",
+          "type": "path",
+          "d": "M5 12l0 .01"
+        },
+        {
+          "id": "path_6",
+          "type": "path",
+          "d": "M5 18l0 .01"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleX": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleX": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 100,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scaleX": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 200,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": [
+            1,
+            1.3,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  }
+}
