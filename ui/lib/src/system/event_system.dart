@@ -27,11 +27,20 @@ class EventSystem extends Component {
     final (globalPressedFibers, setGlobalPressedFibers) = useState<Set<int>>(
       const {},
     );
+    final (globalTappedFibers, setGlobalTappedFibers) = useState<Set<int>>(
+      const {},
+    );
 
     final hoveredRef = useRef(globalHoveredFibers);
     hoveredRef.value = globalHoveredFibers;
     final pressedRef = useRef(globalPressedFibers);
     pressedRef.value = globalPressedFibers;
+
+    useFrame((_) {
+      if (globalTappedFibers.isNotEmpty) {
+        setGlobalTappedFibers(const {});
+      }
+    });
 
     useResource((dispose) {
       view.pointerDispatcher = (ui.PointerData data) {
@@ -44,6 +53,7 @@ class EventSystem extends Component {
           pressedRef: pressedRef,
           setGlobalHoveredFibers: setGlobalHoveredFibers,
           setGlobalPressedFibers: setGlobalPressedFibers,
+          setGlobalTappedFibers: setGlobalTappedFibers,
         );
       };
       dispose(() {
@@ -59,7 +69,11 @@ class EventSystem extends Component {
         child: ContextProvider<Set<int>>(
           context: pressedContext,
           value: globalPressedFibers,
-          child: child,
+          child: ContextProvider<Set<int>>(
+            context: tappedContext,
+            value: globalTappedFibers,
+            child: child,
+          ),
         ),
       ),
     ];
@@ -74,6 +88,7 @@ class EventSystem extends Component {
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalHoveredFibers,
     required void Function(Set<int>) setGlobalPressedFibers,
+    required void Function(Set<int>) setGlobalTappedFibers,
   }) {
     final rootLayout = view.layout;
     if (rootLayout == null) return;
@@ -119,6 +134,7 @@ class EventSystem extends Component {
           context,
           pressedRef: pressedRef,
           setGlobalPressedFibers: setGlobalPressedFibers,
+          setGlobalTappedFibers: setGlobalTappedFibers,
           arenaManager: arenaManager,
           activeRecognizers: activeRecognizers,
         );
@@ -160,6 +176,7 @@ class EventSystem extends Component {
     _PointerEventContext ctx, {
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalPressedFibers,
+    required void Function(Set<int>) setGlobalTappedFibers,
     required Ref<GestureArenaManager> arenaManager,
     required Ref<Map<int, List<dynamic>>> activeRecognizers,
   }) {
@@ -192,7 +209,15 @@ class EventSystem extends Component {
           final recognizer = TapGestureRecognizer(
             pointer: pointer,
             fiber: f,
-            onTap: comp.onTap,
+            onTap: () {
+              final tappedIds = <int>{};
+              bubbleFiber(f, (parent) {
+                tappedIds.add(parent.id);
+                return true;
+              });
+              setGlobalTappedFibers(tappedIds);
+              comp.onTap?.call();
+            },
             onTapDown: comp.onTapDown,
             onTapUp: comp.onTapUp,
             onTapCancel: comp.onTapCancel,

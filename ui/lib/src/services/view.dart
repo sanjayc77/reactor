@@ -95,15 +95,15 @@ class View {
   Component createRoot(Component app, Host host) {
     return HostSystem(
       host: host,
-      child: EventSystem(
-        view: this,
-        child: LayoutSystem(
-          view: this,
-          child: ContextProvider<View?>(
-            context: viewContext,
-            value: this,
-            child: AnimationSystem(
-              host: host,
+      child: ContextProvider<View?>(
+        context: viewContext,
+        value: this,
+        child: AnimationSystem(
+          host: host,
+          child: EventSystem(
+            view: this,
+            child: LayoutSystem(
+              view: this,
               child: OverlaySystem(child: app),
             ),
           ),

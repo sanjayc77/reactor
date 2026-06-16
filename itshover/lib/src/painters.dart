@@ -15,8 +15,10 @@ ui.Path _getDecodedPath(LeafElementSpec spec) {
 
   final listener = ReactorVectorGraphicsListener();
   VectorGraphicsCodec().decode(ByteData.sublistView(spec.bytecode), listener);
-  
-  final path = listener.paths.values.isNotEmpty ? listener.paths.values.first : ui.Path();
+
+  final path = listener.paths.values.isNotEmpty
+      ? listener.paths.values.first
+      : ui.Path();
   _pathCache[spec] = path;
   return path;
 }
@@ -31,12 +33,100 @@ ui.Paint _getDecodedPaint(LeafElementSpec spec) {
   final paint = listener.paints.values.isNotEmpty
       ? listener.paints.values.first
       : (ui.Paint()
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 2.0
-          ..strokeCap = ui.StrokeCap.round
-          ..strokeJoin = ui.StrokeJoin.round);
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..strokeCap = ui.StrokeCap.round
+        ..strokeJoin = ui.StrokeJoin.round);
   _paintCache[spec] = paint;
   return paint;
+}
+
+ui.Offset _resolvePivot(
+  ElementSpec spec,
+  ui.Path? path,
+  double defaultPivotX,
+  double defaultPivotY,
+) {
+  double pivotX = defaultPivotX;
+  double pivotY = defaultPivotY;
+
+  if (spec.originX != null) pivotX = spec.originX!;
+  if (spec.originY != null) pivotY = spec.originY!;
+
+  final originStr = spec.transformOrigin;
+  if (originStr != null) {
+    double boxLeft = 0.0;
+    double boxTop = 0.0;
+    double boxWidth = defaultPivotX * 2.0;
+    double boxHeight = defaultPivotY * 2.0;
+
+    if (path != null) {
+      final bounds = path.getBounds();
+      boxLeft = bounds.left;
+      boxTop = bounds.top;
+      boxWidth = bounds.width;
+      boxHeight = bounds.height;
+      pivotX = boxLeft + boxWidth / 2.0;
+      pivotY = boxTop + boxHeight / 2.0;
+    }
+
+    if (originStr == 'center') {
+      // already set to center
+    } else {
+      final parts = originStr.trim().split(RegExp(r'\s+'));
+      if (parts.length == 1) {
+        final part = parts[0];
+        if (part == 'center') {
+          // already set
+        } else if (part == 'left') {
+          pivotX = boxLeft;
+        } else if (part == 'right') {
+          pivotX = boxLeft + boxWidth;
+        } else if (part == 'top') {
+          pivotY = boxTop;
+        } else if (part == 'bottom') {
+          pivotY = boxTop + boxHeight;
+        } else if (part.endsWith('%')) {
+          final pct =
+              (double.tryParse(part.replaceAll('%', '')) ?? 50.0) / 100.0;
+          pivotX = boxLeft + pct * boxWidth;
+        } else {
+          pivotX = double.tryParse(part.replaceAll('px', '')) ?? pivotX;
+        }
+      } else if (parts.length >= 2) {
+        final p0 = parts[0];
+        final p1 = parts[1];
+
+        if (p0 == 'center') {
+          pivotX = boxLeft + boxWidth / 2.0;
+        } else if (p0 == 'left') {
+          pivotX = boxLeft;
+        } else if (p0 == 'right') {
+          pivotX = boxLeft + boxWidth;
+        } else if (p0.endsWith('%')) {
+          final pct = (double.tryParse(p0.replaceAll('%', '')) ?? 50.0) / 100.0;
+          pivotX = boxLeft + pct * boxWidth;
+        } else {
+          pivotX = double.tryParse(p0.replaceAll('px', '')) ?? pivotX;
+        }
+
+        if (p1 == 'center') {
+          pivotY = boxTop + boxHeight / 2.0;
+        } else if (p1 == 'top') {
+          pivotY = boxTop;
+        } else if (p1 == 'bottom') {
+          pivotY = boxTop + boxHeight;
+        } else if (p1.endsWith('%')) {
+          final pct = (double.tryParse(p1.replaceAll('%', '')) ?? 50.0) / 100.0;
+          pivotY = boxTop + pct * boxHeight;
+        } else {
+          pivotY = double.tryParse(p1.replaceAll('px', '')) ?? pivotY;
+        }
+      }
+    }
+  }
+
+  return ui.Offset(pivotX, pivotY);
 }
 
 ui.Path _getTransformedPath(
@@ -61,36 +151,9 @@ ui.Path _getTransformedPath(
 
   if (!hasTransform) return path;
 
-  double pivotX = defaultPivotX;
-  double pivotY = defaultPivotY;
-  if (childSpec.originX != null) pivotX = childSpec.originX!;
-  if (childSpec.originY != null) pivotY = childSpec.originY!;
-
-  final originStr = childSpec.transformOrigin;
-  if (originStr != null) {
-    if (originStr == 'center') {
-      pivotX = defaultPivotX;
-      pivotY = defaultPivotY;
-    } else {
-      final parts = originStr.trim().split(RegExp(r'\s+'));
-      if (parts.length >= 2) {
-        final p0 = parts[0];
-        final p1 = parts[1];
-        if (p0.endsWith('%')) {
-          final pct = (double.tryParse(p0.replaceAll('%', '')) ?? 50.0) / 100.0;
-          pivotX = pct * defaultPivotX * 2.0;
-        } else {
-          pivotX = double.tryParse(p0.replaceAll('px', '')) ?? pivotX;
-        }
-        if (p1.endsWith('%')) {
-          final pct = (double.tryParse(p1.replaceAll('%', '')) ?? 50.0) / 100.0;
-          pivotY = pct * defaultPivotY * 2.0;
-        } else {
-          pivotY = double.tryParse(p1.replaceAll('px', '')) ?? pivotY;
-        }
-      }
-    }
-  }
+  final pivot = _resolvePivot(childSpec, path, defaultPivotX, defaultPivotY);
+  final double pivotX = pivot.dx;
+  final double pivotY = pivot.dy;
 
   final matrix = Matrix4.identity();
   matrix.translateByDouble(pivotX, pivotY, 0.0, 1.0);
@@ -134,13 +197,16 @@ class ItshoverStaticPainter extends Painter {
   });
 
   @override
-  void draw(ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+  void draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
 
     final parts = spec.viewBox.trim().split(RegExp(r'\s+|,+'));
-    final double designWidth = parts.length >= 4 ? (double.tryParse(parts[2]) ?? 24.0) : 24.0;
-    final double designHeight = parts.length >= 4 ? (double.tryParse(parts[3]) ?? 24.0) : 24.0;
+    final double designWidth =
+        parts.length >= 4 ? (double.tryParse(parts[2]) ?? 24.0) : 24.0;
+    final double designHeight =
+        parts.length >= 4 ? (double.tryParse(parts[3]) ?? 24.0) : 24.0;
 
     final double layoutWidth = layout.size.width;
     final double layoutHeight = layout.size.height;
@@ -148,7 +214,9 @@ class ItshoverStaticPainter extends Painter {
       canvas.scale(layoutWidth / designWidth, layoutHeight / designHeight);
     }
 
-    final drawColor = theme.resolve(color ?? theme.textTheme.bodyMedium.color ?? const ui.Color(0xFF000000));
+    final drawColor = theme.resolve(color ??
+        theme.textTheme.bodyMedium.color ??
+        const ui.Color(0xFF000000));
 
     for (final el in spec.elements) {
       _drawElementStatic(canvas, el, drawColor, strokeWidth);
@@ -232,13 +300,16 @@ class ItshoverAnimatedPainter extends Painter {
   });
 
   @override
-  void draw(ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+  void draw(
+      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
 
     final parts = spec.viewBox.trim().split(RegExp(r'\s+|,+'));
-    final double designWidth = parts.length >= 4 ? (double.tryParse(parts[2]) ?? 24.0) : 24.0;
-    final double designHeight = parts.length >= 4 ? (double.tryParse(parts[3]) ?? 24.0) : 24.0;
+    final double designWidth =
+        parts.length >= 4 ? (double.tryParse(parts[2]) ?? 24.0) : 24.0;
+    final double designHeight =
+        parts.length >= 4 ? (double.tryParse(parts[3]) ?? 24.0) : 24.0;
     final double defaultPivotX = designWidth / 2.0;
     final double defaultPivotY = designHeight / 2.0;
 
@@ -258,7 +329,9 @@ class ItshoverAnimatedPainter extends Painter {
       _applyTransforms(canvas, rootProps, defaultPivotX, defaultPivotY);
     }
 
-    final drawColor = theme.resolve(color ?? theme.textTheme.bodyMedium.color ?? const ui.Color(0xFF000000));
+    final drawColor = theme.resolve(color ??
+        theme.textTheme.bodyMedium.color ??
+        const ui.Color(0xFF000000));
 
     if (rootOpacity < 1.0) {
       canvas.saveLayer(
@@ -268,7 +341,8 @@ class ItshoverAnimatedPainter extends Painter {
     }
 
     for (final el in spec.elements) {
-      _drawElementAnimated(canvas, el, drawColor, strokeWidth, defaultPivotX, defaultPivotY);
+      _drawElementAnimated(
+          canvas, el, drawColor, strokeWidth, defaultPivotX, defaultPivotY);
     }
 
     if (rootOpacity < 1.0) {
@@ -288,7 +362,8 @@ class ItshoverAnimatedPainter extends Painter {
     return null;
   }
 
-  void _applyTransforms(ui.Canvas canvas, MotionProps props, double defaultPivotX, double defaultPivotY) {
+  void _applyTransforms(ui.Canvas canvas, MotionProps props,
+      double defaultPivotX, double defaultPivotY) {
     final hasTransform = props.x != null ||
         props.y != null ||
         props.z != null ||
@@ -354,7 +429,10 @@ class ItshoverAnimatedPainter extends Painter {
         final clipPath = ui.Path();
         for (final child in clipSpec.children) {
           if (child is LeafElementSpec) {
-            clipPath.addPath(_getTransformedPath(child, playerState, defaultPivotX, defaultPivotY), ui.Offset.zero);
+            clipPath.addPath(
+                _getTransformedPath(
+                    child, playerState, defaultPivotX, defaultPivotY),
+                ui.Offset.zero);
           }
         }
         canvas.clipPath(clipPath);
@@ -362,36 +440,14 @@ class ItshoverAnimatedPainter extends Painter {
     }
 
     // Calculate pivot
-    double pivotX = defaultPivotX;
-    double pivotY = defaultPivotY;
-    if (spec.originX != null) pivotX = spec.originX!;
-    if (spec.originY != null) pivotY = spec.originY!;
-
-    final originStr = spec.transformOrigin;
-    if (originStr != null) {
-      if (originStr == 'center') {
-        pivotX = defaultPivotX;
-        pivotY = defaultPivotY;
-      } else {
-        final parts = originStr.trim().split(RegExp(r'\s+'));
-        if (parts.length >= 2) {
-          final p0 = parts[0];
-          final p1 = parts[1];
-          if (p0.endsWith('%')) {
-            final pct = (double.tryParse(p0.replaceAll('%', '')) ?? 50.0) / 100.0;
-            pivotX = pct * defaultPivotX * 2.0;
-          } else {
-            pivotX = double.tryParse(p0.replaceAll('px', '')) ?? pivotX;
-          }
-          if (p1.endsWith('%')) {
-            final pct = (double.tryParse(p1.replaceAll('%', '')) ?? 50.0) / 100.0;
-            pivotY = pct * defaultPivotY * 2.0;
-          } else {
-            pivotY = double.tryParse(p1.replaceAll('px', '')) ?? pivotY;
-          }
-        }
-      }
-    }
+    final pivot = _resolvePivot(
+      spec,
+      spec is LeafElementSpec ? _getDecodedPath(spec) : null,
+      defaultPivotX,
+      defaultPivotY,
+    );
+    final double pivotX = pivot.dx;
+    final double pivotY = pivot.dy;
 
     _applyTransforms(canvas, props, pivotX, pivotY);
 
@@ -404,7 +460,8 @@ class ItshoverAnimatedPainter extends Painter {
       }
 
       for (final child in spec.children) {
-        _drawElementAnimated(canvas, child, overrideColor, overrideStrokeWidth, defaultPivotX, defaultPivotY);
+        _drawElementAnimated(canvas, child, overrideColor, overrideStrokeWidth,
+            defaultPivotX, defaultPivotY);
       }
 
       if (opacity < 1.0) {

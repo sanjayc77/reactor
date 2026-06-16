@@ -277,6 +277,17 @@ void main() async {
     final startTimelineCode = writeTimelineSpec(startSteps);
     final stopTimelineCode = writeTimelineSpec(stopSteps);
 
+    bool hasLoop = false;
+    for (final step in startSteps) {
+      final transition = step['transition'] as Map<String, dynamic>?;
+      if (transition != null &&
+          (transition['repeat'] == 'Infinity' ||
+              transition['repeat'] == double.infinity)) {
+        hasLoop = true;
+        break;
+      }
+    }
+
     buffer.writeln('final ${camelName}IconSpec = AnimatedIconSpec<$enumName>(');
     buffer.writeln('  name: \'$name\',');
     buffer.writeln('  viewBox: \'$viewBox\',');
@@ -285,6 +296,7 @@ void main() async {
     buffer.writeln('  ],');
     buffer.writeln('  startTimeline: $startTimelineCode,');
     buffer.writeln('  stopTimeline: $stopTimelineCode,');
+    buffer.writeln('  looping: $hasLoop,');
     buffer.writeln(');');
     buffer.writeln();
   }

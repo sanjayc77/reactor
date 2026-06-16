@@ -14,6 +14,8 @@ dependencies:
     sdk: flutter
   reactor_devtools:
     path: ../../../devtool
+  itshover:
+    path: ../../../itshover
 
 dev_dependencies:
   flutter_test:

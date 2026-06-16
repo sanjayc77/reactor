@@ -254,10 +254,7 @@ class TimelineSpec<K> {
   final Map<K, Map<String, List<ScheduledPropAnimation>>> keyAnimations;
   final int durationMs;
 
-  const TimelineSpec({
-    required this.keyAnimations,
-    required this.durationMs,
-  });
+  const TimelineSpec({required this.keyAnimations, required this.durationMs});
 }
 
 TimelineSpec<K> compileTimelineSpec<K>(
@@ -426,7 +423,8 @@ Map<K, MotionProps> evaluateTimelineSpec<K>(
       }
 
       final activeAnim = anims[activeIndex];
-      final startVal = activeAnim.startVal ??
+      final startVal =
+          activeAnim.startVal ??
           (activeIndex > 0 ? anims[activeIndex - 1].targetVal : defaultValue);
 
       return activeAnim.solve(startVal, playheadMs);
@@ -506,6 +504,13 @@ class TimelinePlayer<K> {
     _currentValues = evaluateTimelineSpec(spec, 0);
   }
 
+  void playSequence(TimelineSpec<K> first, TimelineSpec<K> second) {
+    _activeSpec = first;
+    _queuedSpec = second;
+    _playheadMs = 0;
+    _currentValues = evaluateTimelineSpec(first, 0);
+  }
+
   void seek(int timeMs) {
     _playheadMs = timeMs;
     final active = _activeSpec;
@@ -521,10 +526,11 @@ class TimelinePlayer<K> {
     _playheadMs += dt.inMilliseconds;
 
     if (_queuedSpec != null && _playheadMs >= active.durationMs) {
+      final excess = _playheadMs - active.durationMs;
       _activeSpec = _queuedSpec;
       _queuedSpec = null;
-      _playheadMs = 0;
-      _currentValues = evaluateTimelineSpec(_activeSpec!, 0);
+      _playheadMs = excess;
+      _currentValues = evaluateTimelineSpec(_activeSpec!, _playheadMs);
     } else if (loop && active.durationMs > 0) {
       _playheadMs = (_playheadMs % active.durationMs).toInt();
       _currentValues = evaluateTimelineSpec(active, _playheadMs);
@@ -533,10 +539,7 @@ class TimelinePlayer<K> {
     }
   }
 
-  void animateTo(
-    TimelineSpec<K> targetSpec, {
-    int transitionDurationMs = 200,
-  }) {
+  void animateTo(TimelineSpec<K> targetSpec, {int transitionDurationMs = 200}) {
     if (_activeSpec == null || _currentValues.isEmpty) {
       play(targetSpec);
       return;
@@ -552,8 +555,8 @@ class TimelinePlayer<K> {
     // Compile a transient transition spec that tweens every property
     // from startValues to endValues.
     final Map<K, Map<String, List<ScheduledPropAnimation>>>
-        transitionAnimations = {};
-    
+    transitionAnimations = {};
+
     for (final entry in startValues.entries) {
       final key = entry.key;
       final currentProps = entry.value;
@@ -568,16 +571,18 @@ class TimelinePlayer<K> {
         final anims = transitionAnimations.putIfAbsent(key, () => {});
         final list = anims.putIfAbsent(fieldName, () => []);
 
-        list.add(ScheduledPropAnimation(
-          startVal: sVal,
-          targetVal: tVal,
-          startTimeMs: 0,
-          endTimeMs: transitionDurationMs,
-          transition: Transition(
-            duration: Duration(milliseconds: transitionDurationMs),
-            easing: Easing.cubicOut,
+        list.add(
+          ScheduledPropAnimation(
+            startVal: sVal,
+            targetVal: tVal,
+            startTimeMs: 0,
+            endTimeMs: transitionDurationMs,
+            transition: Transition(
+              duration: Duration(milliseconds: transitionDurationMs),
+              easing: Easing.cubicOut,
+            ),
           ),
-        ));
+        );
       }
 
       addField(currentProps.x, targetProps.x, 'x');

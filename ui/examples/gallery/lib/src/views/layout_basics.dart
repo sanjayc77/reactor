@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
+import 'package:itshover/itshover.dart';
 
 /// Scenario: Testing fundamental layout primitives (Stack, Flex, Padding, Align).
 class LayoutBasicsView extends StatelessWidget {
@@ -35,6 +36,75 @@ class LayoutBasicsView extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
+
+            // Animated Icons Row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                ItshoverIcon(
+                  animatedIconRegistry['lock-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['trash-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['rocket-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['gamepad-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['brain-circuit-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['flame-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['wifi-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['refresh-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                  trigger: ItshoverTrigger.tap,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['checked-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                  trigger: ItshoverTrigger.tap,
+                ),
+                const SizedBox(width: 24.0),
+                ItshoverIcon(
+                  animatedIconRegistry['volume-2-icon']!,
+                  size: 32.0,
+                  color: ThemeColor.onSurface,
+                  trigger: ItshoverTrigger.tap,
+                ),
+              ],
             ),
 
             // Mixed Layouts

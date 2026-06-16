@@ -25,6 +25,16 @@ void main() {
       'camera-icon',
       'flame-icon',
       'wifi-icon',
+      'brand-google-icon',
+      'alarm-clock-plus-icon',
+      'double-check-icon',
+      'download-icon',
+      'eye-off-icon',
+      'lock-icon',
+      'volume-2-icon',
+      'shield-check',
+      'terminal-icon',
+      'trash-icon',
     ];
 
     for (final name in representativeIcons) {
@@ -116,8 +126,7 @@ Future<void> _verifyGolden(String name, Uint8List bytes, bool update) async {
     failureFile.writeAsBytesSync(bytes);
 
     final diffBytes = _createDiff(bytes, goldenBytes);
-    File('test/goldens/failures/${name}_diff.png')
-        .writeAsBytesSync(diffBytes);
+    File('test/goldens/failures/${name}_diff.png').writeAsBytesSync(diffBytes);
 
     fail(
         'Difference detected in $name. See test/goldens/failures/${name}_diff.png');

@@ -22,7 +22,7 @@ void main() {
     test('TimelinePlayer plays and seeks specs correctly', () {
       final angrySpec = animatedIconRegistry['angry-icon']!;
       final player = TimelinePlayer<dynamic>();
-      
+
       // Initially empty
       expect(player.currentValues, isEmpty);
 
@@ -35,7 +35,7 @@ void main() {
       player.seek(150);
       expect(player.playheadMs, equals(150));
       final midpointValues = player.currentValues;
-      
+
       // Seek to completion
       player.seek(300);
       expect(player.playheadMs, equals(300));
@@ -54,7 +54,7 @@ void main() {
 
       // Interrupt and animate to stop timeline
       player.animateTo(angrySpec.stopTimeline, transitionDurationMs: 100);
-      
+
       // Active spec should be the transitionSpec
       expect(player.playheadMs, equals(0));
       expect(player.activeSpec, isNot(equals(angrySpec.stopTimeline)));

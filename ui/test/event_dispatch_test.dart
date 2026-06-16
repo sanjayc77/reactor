@@ -23,6 +23,24 @@ class Button extends Component {
   }
 }
 
+class TapButton extends Component {
+  final String name;
+  final List<String> renderLogs;
+  const TapButton(this.name, this.renderLogs);
+
+  @override
+  Iterable<Component>? render() {
+    final tapped = useTapped();
+    renderLogs.add('$name: tapped=$tapped');
+    return [
+      GestureDetector(
+        onTap: () {},
+        child: const SizedBox(width: 200, height: 100),
+      ),
+    ];
+  }
+}
+
 class TestWrapper extends Component {
   final void Function(String) onTapLog;
   final void Function(void Function(int)) onStateSetterExposed;
@@ -657,5 +675,70 @@ void main() {
     );
 
     expect(hoverLocalPos, const ui.Offset(50, 60));
+  });
+
+  testWidgets('useTapped hook returns true transiently on tap release', (
+    tester,
+  ) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(200, 200),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+
+    final List<String> renderLogs = [];
+
+    view.mount(TapButton('btn', renderLogs), host: host);
+    view.renderer.reconcile();
+
+    expect(renderLogs.last, 'btn: tapped=false');
+    renderLogs.clear();
+
+    // 1. Pointer Down
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
+    view.renderer.reconcile();
+
+    // Down state shouldn't trigger useTapped = true, and TapButton shouldn't rebuild
+    expect(renderLogs, isEmpty);
+
+    // 2. Pointer Up (triggers onTap which schedules setGlobalTappedFibers)
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.up,
+            physicalX: 50,
+            physicalY: 50,
+            device: 1,
+          ),
+        ],
+      ),
+    );
+    view.renderer.reconcile();
+
+    // On tap resolution, it should rebuild and show useTapped = true
+    expect(renderLogs.last, 'btn: tapped=true');
+    renderLogs.clear();
+
+    // 3. Pump a frame to simulate useFrame clearing it
+    host.pumpFrame(const Duration(milliseconds: 16));
+    view.renderer.reconcile();
+
+    // Next frame, it should have cleared
+    expect(renderLogs.last, 'btn: tapped=false');
   });
 }

@@ -68,6 +68,7 @@ class AnimatedIconSpec<K> {
   final List<ElementSpec<K>> elements;
   final TimelineSpec<K> startTimeline;
   final TimelineSpec<K> stopTimeline;
+  final bool looping;
 
   const AnimatedIconSpec({
     required this.name,
@@ -75,6 +76,7 @@ class AnimatedIconSpec<K> {
     required this.elements,
     required this.startTimeline,
     required this.stopTimeline,
+    this.looping = false,
   });
 }
 
@@ -93,6 +95,7 @@ extension AnimatedIconSpecLookup<K> on AnimatedIconSpec<K> {
           }
         }
       }
+
       for (final el in elements) {
         traverse(el);
       }
@@ -101,4 +104,3 @@ extension AnimatedIconSpecLookup<K> on AnimatedIconSpec<K> {
     return map[id] as ElementSpec<K>?;
   }
 }
-
