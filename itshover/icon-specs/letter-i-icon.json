@@ -1,0 +1,96 @@
+{
+  "name": "letter-i",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "i-shape",
+      "transformOrigin": "12px 20px",
+      "d": "M8 4H16M12 4V20M8 20H16"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "y": [
+            0,
+            3,
+            -1,
+            1,
+            0
+          ],
+          "scaleY": [
+            1,
+            0.95,
+            1.02,
+            0.99,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "y": 0,
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 400
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "y": 0,
+          "scaleY": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "y": -1,
+          "scaleY": 1.02
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "y": 0,
+          "scaleY": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "y": 0,
+          "scaleY": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "y": 0,
+          "scaleY": 1
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "y": 0,
+          "scaleY": 1
+        }
+      }
+    }
+  }
+}

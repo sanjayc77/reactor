@@ -1,0 +1,88 @@
+{
+  "name": "gauge",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M3.34 19a10 10 0 1 1 17.32 0"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "needle",
+      "transformOrigin": "12px 14px",
+      "d": "m12 14 4-4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": [
+            0,
+            45,
+            -20,
+            30,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": -20
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

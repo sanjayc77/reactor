@@ -1,0 +1,125 @@
+{
+  "name": "camera",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "body",
+      "d": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"
+    },
+    {
+      "id": "circle_0",
+      "type": "circle",
+      "className": "lens",
+      "transformOrigin": "12px 13px",
+      "cx": "12",
+      "cy": "13",
+      "r": "3"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "scale": 1.2
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "scale": 0.95
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 300,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 300,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "circle_0": {
+          "scale": 1
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "circle_0": {
+          "scale": 1.175
+        },
+        "path_0": {
+          "scale": 0.9562499999999999
+        }
+      },
+      "1.0": {
+        "circle_0": {
+          "scale": 1.2
+        },
+        "path_0": {
+          "scale": 0.95
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "circle_0": {
+          "scale": 1
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "circle_0": {
+          "scale": 1
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "circle_0": {
+          "scale": 1
+        },
+        "path_0": {
+          "scale": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "name": "down-chevron",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M6 9l6 6l6 -6"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "y": [
+            0,
+            6,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "root": {
+          "y": 0
+        }
+      },
+      "0.5": {
+        "root": {
+          "y": 6
+        }
+      },
+      "1.0": {
+        "root": {
+          "y": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "root": {
+          "y": 0
+        }
+      },
+      "0.5": {
+        "root": {
+          "y": 0
+        }
+      },
+      "1.0": {
+        "root": {
+          "y": 0
+        }
+      }
+    }
+  }
+}

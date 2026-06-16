@@ -1,0 +1,359 @@
+{
+  "name": "python",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "snake-top",
+      "d": "M12 9h-7a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h3"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "snake-top",
+      "d": "M12 15h7a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-3"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "snake-top",
+      "d": "M8 9v-4a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-4a2 2 0 0 0 -2 2v5a2 2 0 0 0 2 2h4a2 2 0 0 0 2 -2v-4"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "eyes",
+      "transformOrigin": "11 6",
+      "d": "M11 6l0 .01"
+    },
+    {
+      "id": "path_5",
+      "type": "path",
+      "className": "eyes",
+      "transformOrigin": "13 18",
+      "d": "M13 18l0 .01"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": [
+            0,
+            -1,
+            1,
+            0
+          ],
+          "y": [
+            0,
+            -1,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": [
+            0,
+            -1,
+            1,
+            0
+          ],
+          "y": [
+            0,
+            -1,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": [
+            0,
+            -1,
+            1,
+            0
+          ],
+          "y": [
+            0,
+            -1,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "scale": [
+            1,
+            1.5,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "scale": [
+            1,
+            1.5,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0
+        },
+        "path_4": {
+          "scale": 1
+        },
+        "path_5": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "x": 0,
+          "y": 0
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0
+        },
+        "path_4": {
+          "scale": 1.25
+        },
+        "path_5": {
+          "scale": 1.25
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0
+        },
+        "path_4": {
+          "scale": 1
+        },
+        "path_5": {
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_5": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_5": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        },
+        "path_5": {
+          "x": 0,
+          "y": 0,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

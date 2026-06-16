@@ -1,0 +1,93 @@
+{
+  "name": "simple-checked",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "check-path ",
+      "d": "M5 12l5 5l10 -10"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 0
+        },
+        "transition": {
+          "duration": 100,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 100,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 0.2109375
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1
+        }
+      }
+    }
+  }
+}

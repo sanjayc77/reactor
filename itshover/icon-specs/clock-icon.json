@@ -1,0 +1,89 @@
+{
+  "name": "clock",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "clock-body",
+      "d": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "clock-hands",
+      "d": "M12 7v5l3 3"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": 360
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 1000,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_2": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "rotate": 180
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "rotate": 360
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_2": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

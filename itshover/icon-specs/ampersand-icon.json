@@ -1,0 +1,122 @@
+{
+  "name": "ampersand",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M16 12h3"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M17.5 12a8 8 0 0 1-8 8A4.5 4.5 0 0 1 5 15.5c0-6 8-4 8-8.5a3 3 0 1 0-6 0c0 3 2.5 8.5 12 13"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "pathLength": 0
+        },
+        "path_1": {
+          "pathLength": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "pathLength": 0.875
+        },
+        "path_1": {
+          "pathLength": 0.875
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "pathLength": 1
+        },
+        "path_1": {
+          "pathLength": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "pathLength": 1
+        },
+        "path_1": {
+          "pathLength": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "pathLength": 1
+        },
+        "path_1": {
+          "pathLength": 1
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "pathLength": 1
+        },
+        "path_1": {
+          "pathLength": 1
+        }
+      }
+    }
+  }
+}

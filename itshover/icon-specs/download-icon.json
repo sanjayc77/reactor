@@ -1,0 +1,352 @@
+{
+  "name": "download",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "tray",
+      "transformOrigin": "center bottom",
+      "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "arrow-stem",
+      "transformOrigin": "center",
+      "d": "M12 15V3"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "arrow-head",
+      "transformOrigin": "center",
+      "d": "m7 10 5 5 5-5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "y": [
+            0,
+            8,
+            8,
+            -8,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "y": [
+            0,
+            8,
+            8,
+            -8,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "y": [
+            0,
+            2,
+            0
+          ],
+          "scale": [
+            1,
+            1.05,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 1000,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "y": [
+            0,
+            8,
+            8,
+            -8,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 1500,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "y": [
+            0,
+            8,
+            8,
+            -8,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 1500,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "y": [
+            0,
+            2,
+            0
+          ],
+          "scale": [
+            1,
+            1.05,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 2500,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "y": [
+            0,
+            8,
+            8,
+            -8,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 3000,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "y": [
+            0,
+            8,
+            8,
+            -8,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 3000,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 3000
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 3000
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 3000
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_2": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_0": {
+          "y": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "y": 8,
+          "opacity": 0
+        },
+        "path_1": {
+          "y": 8,
+          "opacity": 0
+        },
+        "path_0": {
+          "y": 0,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_0": {
+          "y": 0,
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_2": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_0": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_0": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_0": {
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

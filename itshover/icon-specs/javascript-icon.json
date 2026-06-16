@@ -1,0 +1,222 @@
+{
+  "name": "javascript",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "border",
+      "transformOrigin": "center",
+      "d": "M20 4l-2 14.5l-6 2l-6 -2l-2 -14.5z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "js-text",
+      "d": "M7.5 8h3v8l-2 -1"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "js-text",
+      "d": "M16.5 8h-2.5a.5 .5 0 0 0 -.5 .5v3a.5 .5 0 0 0 .5 .5h1.423a.5 .5 0 0 1 .495 .57l-.418 2.93l-2 .5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": [
+            0,
+            5,
+            -5,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_2": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "path_3": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "path_1": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "pathLength": 0.875,
+          "opacity": 0.875
+        },
+        "path_3": {
+          "pathLength": 0.875,
+          "opacity": 0.875
+        },
+        "path_1": {
+          "rotate": -4.662442836368211
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_3": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_1": {
+          "rotate": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "path_3": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "path_3": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "path_3": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        },
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1,
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

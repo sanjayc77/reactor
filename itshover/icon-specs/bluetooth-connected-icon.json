@@ -1,0 +1,212 @@
+{
+  "name": "bluetooth-connected",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "bluetooth-symbol",
+      "transformOrigin": "50% 50%",
+      "d": "M7 8l10 8l-5 4l0 -16l5 4l-10 8"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "connection-dot",
+      "d": "M4 12l1 0"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "connection-dot",
+      "d": "M18 12l1 0"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scale": [
+            1,
+            1.1,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": [
+            1,
+            1.5,
+            1
+          ],
+          "opacity": [
+            1,
+            0.5,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scale": [
+            1,
+            1.5,
+            1
+          ],
+          "opacity": [
+            1,
+            0.5,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 200,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "scale": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "path_3": {
+          "scale": 1,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "scale": 1.0148148148148148
+        },
+        "path_2": {
+          "scale": 1.46875,
+          "opacity": 0.53125
+        },
+        "path_3": {
+          "scale": 1.46875,
+          "opacity": 0.53125
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "scale": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "path_3": {
+          "scale": 1,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "scale": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "path_3": {
+          "scale": 1,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "scale": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "path_3": {
+          "scale": 1,
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "scale": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "path_3": {
+          "scale": 1,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

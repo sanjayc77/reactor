@@ -1,0 +1,175 @@
+{
+  "name": "brand-nextjs",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "circle",
+      "d": "M9 15v-6l7.745 10.65a9 9 0 1 1 2.255 -1.993"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "line",
+      "d": "M15 12v-3"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 0
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 1
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1500,
+          "delay": 2
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 1502
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 1902
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 1902
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 0.9504343256296297,
+          "opacity": 0.9504343256296297
+        },
+        "path_2": {
+          "pathLength": 0,
+          "opacity": 0
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

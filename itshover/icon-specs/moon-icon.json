@@ -1,0 +1,100 @@
+{
+  "name": "moon",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "moon",
+      "transformOrigin": "center",
+      "d": "M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": [
+            0,
+            -15,
+            0
+          ],
+          "scale": [
+            1,
+            1.1,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": -15,
+          "scale": 1.1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

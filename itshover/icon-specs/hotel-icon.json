@@ -1,0 +1,216 @@
+{
+  "name": "hotel",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "building",
+      "d": "M4.75 6.75h1m-1 4h1m-1 4h1m10-8h1m-1 4h1m-1 4h1M12.75 20.75v-4a2 2 0 0 0-4 0v4M.75 2.75h6c.64-1.173 2.19-2 4-2s3.36.827 4 2h6"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "building",
+      "d": "M8.75 5.75v2m0 2v-2m0 0h4v-2 4"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "building",
+      "d": "M1.75 3.75v16c0 .943 0 1.414.293 1.707s.764.293 1.707.293h14c.943 0 1.414 0 1.707-.293s.293-.764.293-1.707v-16"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "scaleY": [
+            1,
+            1.2,
+            1
+          ],
+          "y": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": [
+            1,
+            1.2,
+            1
+          ],
+          "y": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleY": [
+            1,
+            1.2,
+            1
+          ],
+          "y": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 400,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 400,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 400,
+          "ease": "easeIn"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_2": {
+          "scaleY": 1,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "scaleY": 1.2,
+          "y": -2
+        },
+        "path_1": {
+          "scaleY": 1.2,
+          "y": -2
+        },
+        "path_2": {
+          "scaleY": 1.2,
+          "y": -2
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_2": {
+          "scaleY": 1,
+          "y": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_2": {
+          "scaleY": 1,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_2": {
+          "scaleY": 1,
+          "y": 0
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_2": {
+          "scaleY": 1,
+          "y": 0
+        }
+      }
+    }
+  }
+}

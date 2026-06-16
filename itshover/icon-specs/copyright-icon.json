@@ -1,0 +1,143 @@
+{
+  "name": "copyright",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "circle_0",
+      "type": "circle",
+      "transformOrigin": "center",
+      "cx": "12",
+      "cy": "12",
+      "r": "10"
+    },
+    {
+      "id": "path_0",
+      "type": "path",
+      "transformOrigin": "center",
+      "d": "M14.83 14.83a4 4 0 1 1 0-5.66"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "pathLength": [
+            1,
+            0.9,
+            1
+          ],
+          "rotate": [
+            0,
+            360
+          ]
+        },
+        "transition": {
+          "duration": 2000,
+          "delay": 0,
+          "repeat": "Infinity",
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "scale": [
+            1,
+            1.1,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 0,
+          "repeat": "Infinity",
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "pathLength": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 2000
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 2000
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "circle_0": {
+          "pathLength": 1,
+          "rotate": 0
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "circle_0": {
+          "pathLength": 0.9,
+          "rotate": 180
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "circle_0": {
+          "pathLength": 1,
+          "rotate": 360
+        },
+        "path_0": {
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "circle_0": {
+          "pathLength": 1,
+          "rotate": 0
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "circle_0": {
+          "pathLength": 1,
+          "rotate": 0
+        },
+        "path_0": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "circle_0": {
+          "pathLength": 1,
+          "rotate": 0
+        },
+        "path_0": {
+          "scale": 1
+        }
+      }
+    }
+  }
+}

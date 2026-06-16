@@ -1,0 +1,251 @@
+{
+  "name": "cpu",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "pins",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M12 20v2"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M12 2v2"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M17 20v2"
+        },
+        {
+          "id": "path_3",
+          "type": "path",
+          "d": "M17 2v2"
+        },
+        {
+          "id": "path_4",
+          "type": "path",
+          "d": "M2 12h2"
+        },
+        {
+          "id": "path_5",
+          "type": "path",
+          "d": "M2 17h2"
+        },
+        {
+          "id": "path_6",
+          "type": "path",
+          "d": "M2 7h2"
+        },
+        {
+          "id": "path_7",
+          "type": "path",
+          "d": "M20 12h2"
+        },
+        {
+          "id": "path_8",
+          "type": "path",
+          "d": "M20 17h2"
+        },
+        {
+          "id": "path_9",
+          "type": "path",
+          "d": "M20 7h2"
+        },
+        {
+          "id": "path_10",
+          "type": "path",
+          "d": "M7 20v2"
+        },
+        {
+          "id": "path_11",
+          "type": "path",
+          "d": "M7 2v2"
+        }
+      ]
+    },
+    {
+      "id": "rect_0",
+      "type": "rect",
+      "className": "outer",
+      "transformOrigin": "12px 12px",
+      "x": "4",
+      "y": "4",
+      "width": "16",
+      "height": "16",
+      "rx": "2"
+    },
+    {
+      "id": "rect_1",
+      "type": "rect",
+      "className": "inner",
+      "transformOrigin": "12px 12px",
+      "x": "8",
+      "y": "8",
+      "width": "8",
+      "height": "8",
+      "rx": "1"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": [
+            1,
+            1.15,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "rect_1",
+        "properties": {
+          "scale": [
+            1,
+            0.9,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "rect_0",
+        "properties": {
+          "scale": [
+            1,
+            1.05,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "rect_1",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "rect_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "scale": 1
+        },
+        "rect_1": {
+          "scale": 1
+        },
+        "rect_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1.15
+        },
+        "rect_1": {
+          "scale": 0.9
+        },
+        "rect_0": {
+          "scale": 1.05
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1
+        },
+        "rect_1": {
+          "scale": 1
+        },
+        "rect_0": {
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "scale": 1
+        },
+        "rect_1": {
+          "scale": 1
+        },
+        "rect_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1
+        },
+        "rect_1": {
+          "scale": 1
+        },
+        "rect_0": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1
+        },
+        "rect_1": {
+          "scale": 1
+        },
+        "rect_0": {
+          "scale": 1
+        }
+      }
+    }
+  }
+}

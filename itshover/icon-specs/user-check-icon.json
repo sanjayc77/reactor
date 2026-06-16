@@ -1,0 +1,161 @@
+{
+  "name": "user-check",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "user-avatar",
+      "transformOrigin": "50% 50%",
+      "children": [
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M6 21v-2a4 4 0 0 1 4 -4h4"
+        }
+      ]
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "check-mark",
+      "transformOrigin": "18px 19px",
+      "d": "M15 19l2 2l4 -4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1.05,
+          "y": -1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ],
+          "scale": 1.1
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 400,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 400,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        },
+        "path_3": {
+          "pathLength": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1.0496,
+          "y": -0.992
+        },
+        "path_3": {
+          "pathLength": 0.875,
+          "scale": 1.0875000000000001
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1.05,
+          "y": -1
+        },
+        "path_3": {
+          "pathLength": 1,
+          "scale": 1.1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        },
+        "path_3": {
+          "pathLength": 1,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        },
+        "path_3": {
+          "pathLength": 1,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        },
+        "path_3": {
+          "pathLength": 1,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

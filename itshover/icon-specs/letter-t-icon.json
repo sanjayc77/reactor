@@ -1,0 +1,106 @@
+{
+  "name": "letter-t",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "t-shape",
+      "transformOrigin": "12px 4px",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M4 4H20"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M12 4V20"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "rotate": [
+            0,
+            -15,
+            5,
+            -2,
+            0
+          ],
+          "y": [
+            0,
+            -2,
+            3,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "rotate": 0,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 400
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "rotate": 0,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "rotate": 5,
+          "y": 2.388992011942344
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "rotate": 0,
+          "y": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "rotate": 0,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "rotate": 0,
+          "y": 0
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "rotate": 0,
+          "y": 0
+        }
+      }
+    }
+  }
+}

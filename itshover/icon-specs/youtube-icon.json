@@ -1,0 +1,136 @@
+{
+  "name": "youtube",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "youtube-frame",
+      "transformOrigin": "50% 50%",
+      "d": "M2 8a4 4 0 0 1 4 -4h12a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-12a4 4 0 0 1 -4 -4v-8z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "youtube-play",
+      "transformOrigin": "50% 50%",
+      "d": "M10 9l5 3l-5 3z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": [
+            1,
+            0.8,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 300,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": 1,
+          "x": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 600,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_2": {
+          "pathLength": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "pathLength": 1,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "pathLength": 1,
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_2": {
+          "scale": 1,
+          "x": 0
+        },
+        "path_1": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "scale": 1,
+          "x": 0
+        },
+        "path_1": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "scale": 1,
+          "x": 0
+        },
+        "path_1": {
+          "scale": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "name": "meh",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "circle_0",
+      "type": "circle",
+      "cx": "12",
+      "cy": "12",
+      "r": "10"
+    },
+    {
+      "id": "line_0",
+      "type": "path",
+      "className": "mouth",
+      "transformOrigin": "12px 15px",
+      "d": "M 8 15 L 16 15"
+    },
+    {
+      "id": "line_1",
+      "type": "path",
+      "className": "eyes",
+      "transformOrigin": "9px 9px",
+      "d": "M 9 9 L 9.01 9"
+    },
+    {
+      "id": "line_2",
+      "type": "path",
+      "className": "eyes",
+      "transformOrigin": "15px 9px",
+      "d": "M 15 9 L 15.01 9"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "line_1",
+        "properties": {
+          "scaleY": [
+            1,
+            0.3,
+            1,
+            0.3,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "line_2",
+        "properties": {
+          "scaleY": [
+            1,
+            0.3,
+            1,
+            0.3,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "line_0",
+        "properties": {
+          "scaleX": [
+            1,
+            0.9,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "line_1",
+        "properties": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "line_2",
+        "properties": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "line_0",
+        "properties": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "line_1": {
+          "scaleY": 1
+        },
+        "line_2": {
+          "scaleY": 1
+        },
+        "line_0": {
+          "scaleX": 1
+        }
+      },
+      "0.5": {
+        "line_1": {
+          "scaleY": 1
+        },
+        "line_2": {
+          "scaleY": 1
+        },
+        "line_0": {
+          "scaleX": 0.9744
+        }
+      },
+      "1.0": {
+        "line_1": {
+          "scaleY": 1
+        },
+        "line_2": {
+          "scaleY": 1
+        },
+        "line_0": {
+          "scaleX": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "line_1": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "line_2": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "line_0": {
+          "scaleY": 1,
+          "scaleX": 1
+        }
+      },
+      "0.5": {
+        "line_1": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "line_2": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "line_0": {
+          "scaleY": 1,
+          "scaleX": 1
+        }
+      },
+      "1.0": {
+        "line_1": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "line_2": {
+          "scaleY": 1,
+          "scaleX": 1
+        },
+        "line_0": {
+          "scaleY": 1,
+          "scaleX": 1
+        }
+      }
+    }
+  }
+}

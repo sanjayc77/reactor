@@ -1,0 +1,86 @@
+{
+  "name": "letter-o",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "circle_0",
+      "type": "circle",
+      "className": "o-circle",
+      "transformOrigin": "12px 12px",
+      "cx": "12",
+      "cy": "12",
+      "r": "8"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "rotateY": [
+            0,
+            360
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": [
+            0.25,
+            0.1,
+            0.25,
+            1
+          ]
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "circle_0",
+        "properties": {
+          "rotateY": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 800
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "circle_0": {
+          "rotateY": 0
+        }
+      },
+      "0.5": {
+        "circle_0": {
+          "rotateY": 288.8704577623648
+        }
+      },
+      "1.0": {
+        "circle_0": {
+          "rotateY": 360
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "circle_0": {
+          "rotateY": 0
+        }
+      },
+      "0.5": {
+        "circle_0": {
+          "rotateY": 0
+        }
+      },
+      "1.0": {
+        "circle_0": {
+          "rotateY": 0
+        }
+      }
+    }
+  }
+}

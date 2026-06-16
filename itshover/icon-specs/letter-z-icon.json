@@ -1,0 +1,81 @@
+{
+  "name": "letter-z",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "z-shape",
+      "d": "M7 4h10l-10 16h10"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "x": [
+            0,
+            2,
+            -2,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 300
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "x": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "x": -2
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "x": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "x": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "x": 0
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "x": 0
+        }
+      }
+    }
+  }
+}

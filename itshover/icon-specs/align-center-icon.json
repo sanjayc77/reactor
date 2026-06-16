@@ -1,0 +1,177 @@
+{
+  "name": "align-center",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "line-1",
+      "transformOrigin": "center",
+      "d": "M4 6l16 0"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "line-2",
+      "transformOrigin": "center",
+      "d": "M8 12l8 0"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "line-3",
+      "transformOrigin": "center",
+      "d": "M6 18l12 0"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "scaleX": [
+            1,
+            0.8,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleX": [
+            1,
+            1.2,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 100
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleX": [
+            1,
+            0.9,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 200
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleX": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "scaleX": 1
+        },
+        "path_1": {
+          "scaleX": 1
+        },
+        "path_2": {
+          "scaleX": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "scaleX": 0.9925925925925926
+        },
+        "path_1": {
+          "scaleX": 1.2
+        },
+        "path_2": {
+          "scaleX": 0.9296296296296297
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "scaleX": 1
+        },
+        "path_1": {
+          "scaleX": 1
+        },
+        "path_2": {
+          "scaleX": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "scaleX": 1
+        },
+        "path_1": {
+          "scaleX": 1
+        },
+        "path_2": {
+          "scaleX": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "scaleX": 1
+        },
+        "path_1": {
+          "scaleX": 1
+        },
+        "path_2": {
+          "scaleX": 1
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "scaleX": 1
+        },
+        "path_1": {
+          "scaleX": 1
+        },
+        "path_2": {
+          "scaleX": 1
+        }
+      }
+    }
+  }
+}

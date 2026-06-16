@@ -1,0 +1,132 @@
+{
+  "name": "save",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "save-shutter",
+      "d": "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "save-label",
+      "transformOrigin": "center",
+      "d": "M7 3v4a1 1 0 0 0 1 1h7"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "y": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "opacity": [
+            1,
+            0.4,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "y": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 400
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 400
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "root": {
+          "y": 0
+        },
+        "path_2": {
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "root": {
+          "y": -1
+        },
+        "path_2": {
+          "opacity": 0.4
+        }
+      },
+      "1.0": {
+        "root": {
+          "y": 0
+        },
+        "path_2": {
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "root": {
+          "y": 0
+        },
+        "path_2": {
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "root": {
+          "y": 0
+        },
+        "path_2": {
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "root": {
+          "y": 0
+        },
+        "path_2": {
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

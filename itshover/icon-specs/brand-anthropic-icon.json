@@ -1,0 +1,105 @@
+{
+  "name": "brand-anthropic",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "anthropic-a",
+      "transformOrigin": "center",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M6.57 3.52h3.767L16.906 20h-3.674l-1.343-3.461H5.017L3.673 20H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z"
+        }
+      ]
+    },
+    {
+      "id": "g_1",
+      "type": "g",
+      "className": "anthropic-i",
+      "transformOrigin": "center",
+      "children": [
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48z"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_1",
+        "properties": {
+          "rotateX": 22,
+          "skewX": -22,
+          "scaleY": 1.09
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_1",
+        "properties": {
+          "rotateX": 0,
+          "skewX": 0,
+          "scaleY": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 200
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_1": {
+          "rotateX": 0,
+          "scaleY": 1
+        }
+      },
+      "0.5": {
+        "g_1": {
+          "rotateX": 11,
+          "scaleY": 1.045
+        }
+      },
+      "1.0": {
+        "g_1": {
+          "rotateX": 22,
+          "scaleY": 1.09
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_1": {
+          "rotateX": 0,
+          "scaleY": 1
+        }
+      },
+      "0.5": {
+        "g_1": {
+          "rotateX": 0,
+          "scaleY": 1
+        }
+      },
+      "1.0": {
+        "g_1": {
+          "rotateX": 0,
+          "scaleY": 1
+        }
+      }
+    }
+  }
+}

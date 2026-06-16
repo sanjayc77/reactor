@@ -1,0 +1,112 @@
+{
+  "name": "brand-telegram",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "plane",
+      "d": "M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": [
+            0,
+            10,
+            -10,
+            0
+          ],
+          "y": [
+            0,
+            -10,
+            10,
+            0
+          ],
+          "opacity": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "delay": 1000
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "x": -0.08981982009063216,
+          "y": 0.08981982009063216,
+          "opacity": 0
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

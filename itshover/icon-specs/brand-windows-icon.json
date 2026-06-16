@@ -1,0 +1,125 @@
+{
+  "name": "brand-windows",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M21 13v5c0 1.57 -1.248 2.832 -2.715 2.923l-.113 .003l-.042 .018a1 1 0 0 1 -.336 .056l-.118 -.008l-4.676 -.585v-7.407z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "d": "M11 13v7.157l-5.3 -.662c-1.514 -.151 -2.7 -1.383 -2.7 -2.895v-3.6z"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "d": "M11 3.842v7.158h-8v-3.6c0 -1.454 1.096 -2.648 2.505 -2.87z"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "d": "M21 5.9v5.1h-8v-7.409l4.717 -.589c1.759 -.145 3.283 1.189 3.283 2.898"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "rotateY": [
+            0,
+            180,
+            360
+          ],
+          "scale": [
+            1,
+            1.15,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "properties": {
+          "scale": [
+            1,
+            1.08,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 1900,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "rotateY": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 2200,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "root": {
+          "rotateY": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "root": {
+          "rotateY": 180,
+          "scale": 1.15
+        }
+      },
+      "1.0": {
+        "root": {
+          "rotateY": 360,
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "root": {
+          "rotateY": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "root": {
+          "rotateY": 0,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "root": {
+          "rotateY": 0,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

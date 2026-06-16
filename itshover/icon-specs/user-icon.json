@@ -1,0 +1,103 @@
+{
+  "name": "user",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "user-avatar",
+      "transformOrigin": "50% 50%",
+      "children": [
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "d": "M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1.05,
+          "y": -1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 250,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1.04375,
+          "y": -0.875
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1.05,
+          "y": -1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1,
+          "y": 0
+        }
+      }
+    }
+  }
+}

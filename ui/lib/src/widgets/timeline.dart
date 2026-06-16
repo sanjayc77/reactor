@@ -3,8 +3,8 @@ import 'package:reactor_core/reactor_core.dart' hide Key;
 import 'key.dart';
 import 'motion.dart';
 import '../system/animation/easing.dart';
-import '../system/animation/driver.dart';
 import '../system/animation/spring.dart';
+import '../system/animation/driver.dart';
 
 /// Context for passing compiled timeline motion properties down.
 final timelineProgressContext = createContext<Map<Key, MotionProps>>(
@@ -70,8 +70,8 @@ class SequenceTimelineOffset extends TimelineOffset {
   const SequenceTimelineOffset();
 }
 
-class TimelineStep {
-  final Key key;
+class TimelineStep<K> {
+  final K key;
   final MotionProps target;
   final Transition transition;
   final TimelineOffset offset;
@@ -100,11 +100,11 @@ class TimelineStaggerStep {
   });
 }
 
-class TimelineSequence {
+class TimelineSequence<K> {
   final List<dynamic> steps = [];
 
-  TimelineSequence add(
-    Key key, {
+  TimelineSequence<K> add(
+    K key, {
     MotionProps? target,
     double? x,
     double? y,
@@ -142,7 +142,7 @@ class TimelineSequence {
     );
 
     steps.add(
-      TimelineStep(
+      TimelineStep<K>(
         key: key,
         target: resolvedTarget,
         transition: Transition(
@@ -156,7 +156,7 @@ class TimelineSequence {
     return this;
   }
 
-  TimelineSequence stagger(
+  TimelineSequence<K> stagger(
     String prefix, {
     MotionProps? target,
     double? x,
@@ -212,14 +212,14 @@ class TimelineSequence {
   }
 }
 
-class _ScheduledPropAnimation {
+class ScheduledPropAnimation {
   final double? startVal;
   final double targetVal;
   final int startTimeMs;
   final int endTimeMs;
   final Transition transition;
 
-  const _ScheduledPropAnimation({
+  const ScheduledPropAnimation({
     required this.startVal,
     required this.targetVal,
     required this.startTimeMs,
@@ -228,8 +228,8 @@ class _ScheduledPropAnimation {
   });
 
   double solve(double currentVal, int timeMs) {
-    if (timeMs <= startTimeMs) return startVal ?? currentVal;
     if (timeMs >= endTimeMs) return targetVal;
+    if (timeMs <= startTimeMs) return startVal ?? currentVal;
 
     final spring = transition.spring;
     if (spring != null) {
@@ -250,20 +250,25 @@ class _ScheduledPropAnimation {
   }
 }
 
-class _CompiledSchedule {
-  final Map<Key, Map<String, List<_ScheduledPropAnimation>>> keyAnimations = {};
-  int durationMs = 0;
+class TimelineSpec<K> {
+  final Map<K, Map<String, List<ScheduledPropAnimation>>> keyAnimations;
+  final int durationMs;
+
+  const TimelineSpec({
+    required this.keyAnimations,
+    required this.durationMs,
+  });
 }
 
-_CompiledSchedule _compileSchedule(
-  TimelineSequence sequence,
-  List<Key> gatheredKeys,
+TimelineSpec<K> compileTimelineSpec<K>(
+  TimelineSequence<K> sequence,
+  List<K> gatheredKeys,
 ) {
-  final schedule = _CompiledSchedule();
+  final Map<K, Map<String, List<ScheduledPropAnimation>>> keyAnimations = {};
   int previousStepEndMs = 0;
 
   for (final step in sequence.steps) {
-    if (step is TimelineStep) {
+    if (step is TimelineStep<K>) {
       final targetKey = step.key;
       final int startTimeMs = switch (step.offset) {
         AbsoluteTimelineOffset(:final ms) => ms,
@@ -277,7 +282,7 @@ _CompiledSchedule _compileSchedule(
       final endTimeMs = startTimeMs + durationMs;
 
       _addAnimForProps(
-        schedule,
+        keyAnimations,
         targetKey,
         step.target,
         step.transition,
@@ -287,13 +292,24 @@ _CompiledSchedule _compileSchedule(
       previousStepEndMs = math.max(previousStepEndMs, endTimeMs);
     } else if (step is TimelineStaggerStep) {
       final matchedKeys = gatheredKeys.where((k) {
-        final val = k is ValueKey ? k.value.toString() : k.toString();
+        final String val;
+        if (k is ValueKey) {
+          val = k.value.toString();
+        } else if (k is Enum) {
+          val = k.name;
+        } else {
+          val = k.toString();
+        }
         return val.startsWith(step.prefix);
       }).toList();
 
       matchedKeys.sort((a, b) {
-        final aVal = a is ValueKey ? a.value.toString() : a.toString();
-        final bVal = b is ValueKey ? b.value.toString() : b.toString();
+        final aVal = a is ValueKey
+            ? a.value.toString()
+            : (a is Enum ? a.name : a.toString());
+        final bVal = b is ValueKey
+            ? b.value.toString()
+            : (b is Enum ? b.name : b.toString());
         return aVal.compareTo(bVal);
       });
 
@@ -313,7 +329,7 @@ _CompiledSchedule _compileSchedule(
         final endMs = startMs + durationMs;
 
         _addAnimForProps(
-          schedule,
+          keyAnimations,
           key,
           step.target,
           step.transition,
@@ -326,19 +342,21 @@ _CompiledSchedule _compileSchedule(
     }
   }
 
-  schedule.durationMs = previousStepEndMs;
-  return schedule;
+  return TimelineSpec<K>(
+    keyAnimations: keyAnimations,
+    durationMs: previousStepEndMs,
+  );
 }
 
-void _addAnimForProps(
-  _CompiledSchedule schedule,
-  Key key,
+void _addAnimForProps<K>(
+  Map<K, Map<String, List<ScheduledPropAnimation>>> keyAnimations,
+  K key,
   MotionProps props,
   Transition transition,
   int startMs,
   int endMs,
 ) {
-  final propAnims = schedule.keyAnimations.putIfAbsent(key, () => {});
+  final propAnims = keyAnimations.putIfAbsent(key, () => {});
 
   void addField(double? val, String fieldName) {
     if (val == null) return;
@@ -350,7 +368,7 @@ void _addAnimForProps(
     }
 
     anims.add(
-      _ScheduledPropAnimation(
+      ScheduledPropAnimation(
         startVal: startVal,
         targetVal: val,
         startTimeMs: startMs,
@@ -373,37 +391,45 @@ void _addAnimForProps(
   addField(props.opacity, 'opacity');
   addField(props.width, 'width');
   addField(props.height, 'height');
+  addField(props.pathLength, 'pathLength');
 }
 
-Map<Key, MotionProps> _evaluateSchedule(
-  _CompiledSchedule schedule,
+Map<K, MotionProps> evaluateTimelineSpec<K>(
+  TimelineSpec<K> spec,
   int playheadMs,
 ) {
-  final result = <Key, MotionProps>{};
+  final result = <K, MotionProps>{};
 
-  for (final entry in schedule.keyAnimations.entries) {
+  for (final entry in spec.keyAnimations.entries) {
     final key = entry.key;
     final propAnims = entry.value;
 
     double? x, y, z, scale, scaleX, scaleY;
-    double? rotate, rotateX, rotateY, rotateZ, opacity, width, height;
+    double? rotate, rotateX, rotateY, rotateZ;
+    double? opacity, width, height, pathLength;
 
     double? solveField(String fieldName) {
       final anims = propAnims[fieldName];
       if (anims == null || anims.isEmpty) return null;
 
-      _ScheduledPropAnimation? activeAnim;
-      for (final anim in anims) {
-        if (playheadMs >= anim.startTimeMs) {
-          activeAnim = anim;
+      int activeIndex = -1;
+      for (int i = 0; i < anims.length; i++) {
+        if (playheadMs >= anims[i].startTimeMs) {
+          activeIndex = i;
         }
       }
 
-      if (activeAnim == null) {
-        return anims.first.startVal ?? 0.0;
+      final defaultValue = _getDefaultPropValue(fieldName);
+
+      if (activeIndex == -1) {
+        return anims.first.startVal ?? defaultValue;
       }
 
-      return activeAnim.solve(activeAnim.startVal ?? 0.0, playheadMs);
+      final activeAnim = anims[activeIndex];
+      final startVal = activeAnim.startVal ??
+          (activeIndex > 0 ? anims[activeIndex - 1].targetVal : defaultValue);
+
+      return activeAnim.solve(startVal, playheadMs);
     }
 
     x = solveField('x');
@@ -419,6 +445,7 @@ Map<Key, MotionProps> _evaluateSchedule(
     opacity = solveField('opacity');
     width = solveField('width');
     height = solveField('height');
+    pathLength = solveField('pathLength');
 
     result[key] = MotionProps(
       x: x,
@@ -434,14 +461,153 @@ Map<Key, MotionProps> _evaluateSchedule(
       opacity: opacity,
       width: width,
       height: height,
+      pathLength: pathLength,
     );
   }
 
   return result;
 }
 
+double _getDefaultPropValue(String fieldName) {
+  switch (fieldName) {
+    case 'scale':
+    case 'scaleX':
+    case 'scaleY':
+    case 'opacity':
+    case 'pathLength':
+      return 1.0;
+    default:
+      return 0.0;
+  }
+}
+
+/// A stateful animation controller that runs a timeline specification
+/// and handles smooth transitions and interruptions.
+class TimelinePlayer<K> {
+  TimelineSpec<K>? _activeSpec;
+  TimelineSpec<K>? _queuedSpec;
+  int _playheadMs = 0;
+  Map<K, MotionProps> _currentValues = const {};
+
+  TimelinePlayer([Map<K, MotionProps>? initialValues]) {
+    if (initialValues != null) {
+      _currentValues = Map.from(initialValues);
+    }
+  }
+
+  TimelineSpec<K>? get activeSpec => _activeSpec;
+  int get playheadMs => _playheadMs;
+  Map<K, MotionProps> get currentValues => _currentValues;
+
+  void play(TimelineSpec<K> spec) {
+    _activeSpec = spec;
+    _queuedSpec = null;
+    _playheadMs = 0;
+    _currentValues = evaluateTimelineSpec(spec, 0);
+  }
+
+  void seek(int timeMs) {
+    _playheadMs = timeMs;
+    final active = _activeSpec;
+    if (active != null) {
+      _currentValues = evaluateTimelineSpec(active, _playheadMs);
+    }
+  }
+
+  void tick(Duration dt, {bool loop = false}) {
+    final active = _activeSpec;
+    if (active == null) return;
+
+    _playheadMs += dt.inMilliseconds;
+
+    if (_queuedSpec != null && _playheadMs >= active.durationMs) {
+      _activeSpec = _queuedSpec;
+      _queuedSpec = null;
+      _playheadMs = 0;
+      _currentValues = evaluateTimelineSpec(_activeSpec!, 0);
+    } else if (loop && active.durationMs > 0) {
+      _playheadMs = (_playheadMs % active.durationMs).toInt();
+      _currentValues = evaluateTimelineSpec(active, _playheadMs);
+    } else {
+      _currentValues = evaluateTimelineSpec(active, _playheadMs);
+    }
+  }
+
+  void animateTo(
+    TimelineSpec<K> targetSpec, {
+    int transitionDurationMs = 200,
+  }) {
+    if (_activeSpec == null || _currentValues.isEmpty) {
+      play(targetSpec);
+      return;
+    }
+
+    // Capture the current values as the starting point of the transition.
+    final startValues = Map<K, MotionProps>.from(_currentValues);
+
+    // Evaluate the target spec at t = 0 to see what its initial
+    // target values are.
+    final endValues = evaluateTimelineSpec(targetSpec, 0);
+
+    // Compile a transient transition spec that tweens every property
+    // from startValues to endValues.
+    final Map<K, Map<String, List<ScheduledPropAnimation>>>
+        transitionAnimations = {};
+    
+    for (final entry in startValues.entries) {
+      final key = entry.key;
+      final currentProps = entry.value;
+      final targetProps = endValues[key] ?? const MotionProps();
+
+      void addField(double? currentVal, double? targetVal, String fieldName) {
+        if (currentVal == null && targetVal == null) return;
+        final sVal = currentVal ?? 0.0;
+        final tVal = targetVal ?? 0.0;
+        if ((sVal - tVal).abs() < 1e-4) return;
+
+        final anims = transitionAnimations.putIfAbsent(key, () => {});
+        final list = anims.putIfAbsent(fieldName, () => []);
+
+        list.add(ScheduledPropAnimation(
+          startVal: sVal,
+          targetVal: tVal,
+          startTimeMs: 0,
+          endTimeMs: transitionDurationMs,
+          transition: Transition(
+            duration: Duration(milliseconds: transitionDurationMs),
+            easing: Easing.cubicOut,
+          ),
+        ));
+      }
+
+      addField(currentProps.x, targetProps.x, 'x');
+      addField(currentProps.y, targetProps.y, 'y');
+      addField(currentProps.z, targetProps.z, 'z');
+      addField(currentProps.scale, targetProps.scale, 'scale');
+      addField(currentProps.scaleX, targetProps.scaleX, 'scaleX');
+      addField(currentProps.scaleY, targetProps.scaleY, 'scaleY');
+      addField(currentProps.rotate, targetProps.rotate, 'rotate');
+      addField(currentProps.rotateX, targetProps.rotateX, 'rotateX');
+      addField(currentProps.rotateY, targetProps.rotateY, 'rotateY');
+      addField(currentProps.rotateZ, targetProps.rotateZ, 'rotateZ');
+      addField(currentProps.opacity, targetProps.opacity, 'opacity');
+      addField(currentProps.width, targetProps.width, 'width');
+      addField(currentProps.height, targetProps.height, 'height');
+    }
+
+    final transitionSpec = TimelineSpec<K>(
+      keyAnimations: transitionAnimations,
+      durationMs: transitionDurationMs,
+    );
+
+    _activeSpec = transitionSpec;
+    _playheadMs = 0;
+    _queuedSpec = targetSpec;
+  }
+}
+
 class Timeline extends Component {
-  final void Function(TimelineSequence) sequence;
+  final void Function(TimelineSequence<Key>) sequence;
   final Component child;
   final bool isolated;
   final bool loop;
@@ -472,25 +638,37 @@ class Timeline extends Component {
       return null;
     }, [registry]);
 
+    // Create the TimelinePlayer instance and cache it.
+    final player = useMemo(() => TimelinePlayer<Key>(), []);
+    final lastElapsedRef = useRef(0);
+
+    // Recompile the schedule when the sequence or registered keys change.
     final schedule = useMemo(() {
-      final seq = TimelineSequence();
+      final seq = TimelineSequence<Key>();
       sequence(seq);
-      return _compileSchedule(seq, registryKeys);
+      return compileTimelineSpec<Key>(seq, registryKeys);
     }, [sequence, registryKeys]);
+
+    // Update the player spec when it compiles.
+    useEffect(() {
+      player.play(schedule);
+      lastElapsedRef.value = 0;
+      return null;
+    }, [schedule]);
 
     final (playheadMs, setPlayheadMs) = useState(0);
 
     useFrame((elapsed) {
-      int ms = elapsed.inMilliseconds;
-      if (loop && schedule.durationMs > 0) {
-        ms = (ms % schedule.durationMs).toInt();
+      final currentMs = elapsed.inMilliseconds;
+      var deltaMs = currentMs - lastElapsedRef.value;
+      if (deltaMs < 0) {
+        deltaMs = currentMs;
       }
-      setPlayheadMs(ms);
-    }, active: isolated);
+      lastElapsedRef.value = currentMs;
 
-    final activeProps = useMemo(() {
-      return _evaluateSchedule(schedule, playheadMs);
-    }, [schedule, playheadMs]);
+      player.tick(Duration(milliseconds: deltaMs), loop: loop);
+      setPlayheadMs(player.playheadMs);
+    }, active: isolated);
 
     return [
       ContextProvider<TimelineRegistry?>(
@@ -498,7 +676,7 @@ class Timeline extends Component {
         value: registry,
         child: ContextProvider<Map<Key, MotionProps>>(
           context: timelineProgressContext,
-          value: activeProps,
+          value: player.currentValues,
           child: child,
         ),
       ),

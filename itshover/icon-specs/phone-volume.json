@@ -1,0 +1,188 @@
+{
+  "name": "phone-volume",
+  "viewBox": "0 0 32 32",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "phone-body",
+      "d": "m21.3832,18.2745l-3.1744,3.9688c-3.4906-2.0516-6.3996-4.9606-8.4513-8.4513l3.9702-3.1756L9.9013,1.9994l-6.4617,1.6761c-.9444.2466-1.555,1.1606-1.4212,2.1274,1.7626,12.5517,11.6278,22.4169,24.1795,24.1795.9665.1332,1.8799-.4773,2.1264-1.4212l1.6758-6.4603-8.6168-3.8264Z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "phone-wave-inner phone-wave",
+      "transformOrigin": "21.5px 10.5px",
+      "d": "m19,8c2.7614,0,5,2.2386,5,5"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "phone-wave-outer phone-wave",
+      "transformOrigin": "24px 8px",
+      "d": "m19,3c5.5228,0,10,4.4772,10,10"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scale": [
+            1,
+            1.15,
+            1
+          ],
+          "opacity": [
+            0.4,
+            1,
+            0.4
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": [
+            1,
+            1.25,
+            1
+          ],
+          "opacity": [
+            0.2,
+            0.8,
+            0.2
+          ]
+        },
+        "transition": {
+          "duration": 450,
+          "delay": 100,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 550,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 550,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 850,
+          "repeat": "Infinity",
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 850,
+          "repeat": "Infinity",
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "scale": 1,
+          "opacity": 0.4
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 0.2
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "scale": 1,
+          "opacity": 0.4
+        },
+        "path_2": {
+          "scale": 1.1622085048010975,
+          "opacity": 0.5893004115226338
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "scale": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "opacity": 1,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "opacity": 1,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "opacity": 1,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

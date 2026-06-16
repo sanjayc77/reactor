@@ -1,0 +1,113 @@
+{
+  "name": "send-horizontal",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "paper-plane",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M6 12h16"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "x": [
+            0,
+            2
+          ],
+          "opacity": [
+            1,
+            0.7
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "x": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 400,
+          "ease": "easeIn"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "x": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 700,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "x": 0,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "x": 1.99609375,
+          "opacity": 0.7005859375
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "x": 0,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "x": 0,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "x": 0,
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "x": 0,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "letter-b",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "b-group",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "d": "M7 20v-16h6a4 4 0 0 1 0 8a4 4 0 0 1 0 8h-6"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M7 12l6 0"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "x": [
+            0,
+            2,
+            -1,
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 400
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "x": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "x": -1
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "x": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "x": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "x": 0
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "x": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "name": "refresh",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "d": "M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "rotate": 180
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 400,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "root": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "root": {
+          "rotate": 90
+        }
+      },
+      "1.0": {
+        "root": {
+          "rotate": 180
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "root": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "root": {
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "root": {
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

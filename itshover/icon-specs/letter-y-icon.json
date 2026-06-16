@@ -1,0 +1,139 @@
+{
+  "name": "letter-y",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "y-arms",
+      "d": "M7 4l5 9l5 -9"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "y-stem",
+      "transformOrigin": "12px 13px",
+      "d": "M12 13l0 7"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": [
+            1,
+            1.2,
+            0.9,
+            1.1,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "y": [
+            0,
+            -2,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 400
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 400
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "scaleY": 1
+        },
+        "path_0": {
+          "y": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "scaleY": 0.9
+        },
+        "path_0": {
+          "y": -0.5925925925925928
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "scaleY": 1
+        },
+        "path_0": {
+          "y": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "scaleY": 1,
+          "y": 0
+        },
+        "path_0": {
+          "scaleY": 1,
+          "y": 0
+        }
+      }
+    }
+  }
+}

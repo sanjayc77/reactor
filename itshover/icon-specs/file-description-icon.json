@@ -1,0 +1,186 @@
+{
+  "name": "file-description",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "file-fold",
+      "d": "M14 3v4a1 1 0 0 0 1 1h4"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "d": "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "file-lines",
+      "d": "M9 17h6"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "file-lines",
+      "d": "M9 13h6"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 300,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "pathLength": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 300,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 700
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 700
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 700
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 0
+        },
+        "path_3": {
+          "pathLength": 0
+        },
+        "path_4": {
+          "pathLength": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 1
+        },
+        "path_3": {
+          "pathLength": 0.330078125
+        },
+        "path_4": {
+          "pathLength": 0.330078125
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1
+        },
+        "path_3": {
+          "pathLength": 1
+        },
+        "path_4": {
+          "pathLength": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 1
+        },
+        "path_3": {
+          "pathLength": 1
+        },
+        "path_4": {
+          "pathLength": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 1
+        },
+        "path_3": {
+          "pathLength": 1
+        },
+        "path_4": {
+          "pathLength": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1
+        },
+        "path_3": {
+          "pathLength": 1
+        },
+        "path_4": {
+          "pathLength": 1
+        }
+      }
+    }
+  }
+}

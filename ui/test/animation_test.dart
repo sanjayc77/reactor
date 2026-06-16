@@ -496,7 +496,7 @@ void main() {
     });
 
     test('TimelineSequence direct MotionProps target support', () {
-      final seq = TimelineSequence();
+      final seq = TimelineSequence<Key>();
       seq.add(
         const .local('box'),
         target: const MotionProps(x: 100.0, y: 50.0),

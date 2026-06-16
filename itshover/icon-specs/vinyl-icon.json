@@ -1,0 +1,105 @@
+{
+  "name": "vinyl",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "vinyl-disc",
+      "transformOrigin": "50% 50%",
+      "d": "M16 3.937a9 9 0 1 0 5 8.063"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "center-dot",
+      "d": "M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "d": "M20 4m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "d": "M20 4l-3.5 10l-2.5 2"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": [
+            0,
+            360
+          ]
+        },
+        "transition": {
+          "duration": 3000,
+          "delay": 0,
+          "repeat": "Infinity",
+          "ease": "linear"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": [
+            1,
+            1.2,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 1000,
+          "delay": 0,
+          "repeat": "Infinity",
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": []
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0
+        },
+        "path_2": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": 180
+        },
+        "path_2": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 360
+        },
+        "path_2": {
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {},
+      "0.5": {},
+      "1.0": {}
+    }
+  }
+}

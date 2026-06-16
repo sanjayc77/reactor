@@ -1,0 +1,211 @@
+{
+  "name": "letter-a",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "leg-left",
+      "transformOrigin": "6px 20px",
+      "d": "M12 4L6 20"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "leg-right",
+      "transformOrigin": "18px 20px",
+      "d": "M12 4L18 20"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "crossbar",
+      "transformOrigin": "12px 14px",
+      "d": "M8 14H16"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "y": [
+            10,
+            0
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "y": [
+            10,
+            0
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 100,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleX": [
+            0,
+            1.2,
+            1
+          ],
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 200,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scaleX": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "y": 10,
+          "opacity": 0
+        },
+        "path_1": {
+          "y": 10,
+          "opacity": 0
+        },
+        "path_2": {
+          "scaleX": 0,
+          "opacity": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0.6400000000000006,
+          "opacity": 0.9359999999999999
+        },
+        "path_2": {
+          "scaleX": 0.8444444444444443,
+          "opacity": 0.42129629629629617
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "scaleX": 1,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "scaleX": 1,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "scaleX": 1,
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "scaleX": 1,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

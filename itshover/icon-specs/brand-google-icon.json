@@ -1,0 +1,102 @@
+{
+  "name": "brand-google",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "google-g",
+      "transformOrigin": "50% 50%",
+      "d": "M12 2a9.96 9.96 0 0 1 6.29 2.226a1 1 0 0 1 .04 1.52l-1.51 1.362a1 1 0 0 1 -1.265 .06a6 6 0 1 0 2.103 6.836l.001 -.004h-3.66a1 1 0 0 1 -.992 -.883l-.007 -.117v-2a1 1 0 0 1 1 -1h6.945a1 1 0 0 1 .994 .89c.04 .367 .061 .737 .061 1.11c0 5.523 -4.477 10 -10 10s-10 -4.477 -10 -10s4.477 -10 10 -10z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": [
+            0,
+            -10,
+            10,
+            -5,
+            0
+          ],
+          "scale": [
+            1,
+            1.05,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 600,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": 0,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 600,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": 10,
+          "scale": 1.05
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "rotate": 0,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

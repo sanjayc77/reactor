@@ -1,0 +1,107 @@
+{
+  "name": "gitlab",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "gitlab-icon",
+      "transformOrigin": "center",
+      "children": [
+        {
+          "id": "path_0",
+          "type": "path",
+          "stroke": "none",
+          "fill": "none",
+          "d": "M0 0h24v24H0z"
+        },
+        {
+          "id": "path_1",
+          "type": "path",
+          "d": "M21 14l-9 7l-9 -7l3 -11l3 7h6l3 -7z"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": [
+            1,
+            1.1,
+            1
+          ],
+          "rotate": [
+            0,
+            -5,
+            5,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "g_0": {
+          "scale": 1,
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1.1,
+          "rotate": -0.08928358636450895
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1,
+          "rotate": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "g_0": {
+          "scale": 1,
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "g_0": {
+          "scale": 1,
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "g_0": {
+          "scale": 1,
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

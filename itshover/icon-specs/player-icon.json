@@ -1,0 +1,86 @@
+{
+  "name": "player",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M6 4v16a1 1 0 0 0 1.524 .852l13 -8a1 1 0 0 0 0 -1.704l-13 -8a1 1 0 0 0 -1.524 .852z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "scale": [
+            1,
+            0.8
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "scale": [
+            0.8,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 400,
+          "ease": "easeOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "root": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "root": {
+          "scale": 0.8250000000000001
+        }
+      },
+      "1.0": {
+        "root": {
+          "scale": 0.8
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "root": {
+          "scale": 0.8
+        }
+      },
+      "0.5": {
+        "root": {
+          "scale": 0.8
+        }
+      },
+      "1.0": {
+        "root": {
+          "scale": 1
+        }
+      }
+    }
+  }
+}

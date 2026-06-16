@@ -117,6 +117,7 @@ class MotionProps {
   final double? opacity;
   final double? width;
   final double? height;
+  final double? pathLength;
 
   const MotionProps({
     this.x,
@@ -132,6 +133,7 @@ class MotionProps {
     this.opacity,
     this.width,
     this.height,
+    this.pathLength,
   });
 
   const MotionProps.x(double value) : this(x: value);
@@ -147,6 +149,7 @@ class MotionProps {
   const MotionProps.opacity(double value) : this(opacity: value);
   const MotionProps.width(double value) : this(width: value);
   const MotionProps.height(double value) : this(height: value);
+  const MotionProps.pathLength(double value) : this(pathLength: value);
   const MotionProps.xy(double x, double y) : this(x: x, y: y);
   const MotionProps.size(double width, double height)
     : this(width: width, height: height);
@@ -164,6 +167,7 @@ class MotionProps {
     rotateY: 0.0,
     rotateZ: 0.0,
     opacity: 1.0,
+    pathLength: 1.0,
   );
 
   MotionProps copyWith({
@@ -180,6 +184,7 @@ class MotionProps {
     double? opacity,
     double? width,
     double? height,
+    double? pathLength,
   }) {
     return MotionProps(
       x: x ?? this.x,
@@ -195,6 +200,7 @@ class MotionProps {
       opacity: opacity ?? this.opacity,
       width: width ?? this.width,
       height: height ?? this.height,
+      pathLength: pathLength ?? this.pathLength,
     );
   }
 
@@ -222,6 +228,7 @@ class MotionProps {
       opacity: lerpField(opacity, other.opacity),
       width: lerpField(width, other.width),
       height: lerpField(height, other.height),
+      pathLength: lerpField(pathLength, other.pathLength),
     );
   }
 
@@ -241,7 +248,8 @@ class MotionProps {
         other.rotateZ == rotateZ &&
         other.opacity == opacity &&
         other.width == width &&
-        other.height == height;
+        other.height == height &&
+        other.pathLength == pathLength;
   }
 
   @override
@@ -259,13 +267,14 @@ class MotionProps {
     opacity,
     width,
     height,
+    pathLength,
   );
 
   @override
   String toString() =>
       'MotionProps(x: $x, y: $y, z: $z, scale: $scale, scaleX: $scaleX, '
       'scaleY: $scaleY, rotateZ: ${rotateZ ?? rotate}, opacity: $opacity, '
-      'width: $width, height: $height)';
+      'width: $width, height: $height, pathLength: $pathLength)';
 }
 
 // Offsets and geometry are computed statelessly using LayoutTraversal.

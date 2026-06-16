@@ -1,0 +1,77 @@
+{
+  "name": "right-chevron",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "d": "M9 6l6 6l-6 6"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "properties": {
+          "x": [
+            0,
+            6,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 800,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "properties": {
+          "x": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 800,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "root": {
+          "x": 0
+        }
+      },
+      "0.5": {
+        "root": {
+          "x": 6
+        }
+      },
+      "1.0": {
+        "root": {
+          "x": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "root": {
+          "x": 0
+        }
+      },
+      "0.5": {
+        "root": {
+          "x": 0
+        }
+      },
+      "1.0": {
+        "root": {
+          "x": 0
+        }
+      }
+    }
+  }
+}

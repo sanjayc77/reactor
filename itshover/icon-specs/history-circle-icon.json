@@ -1,0 +1,146 @@
+{
+  "name": "history-circle",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "clock-hand",
+      "transformOrigin": "50% 50%",
+      "d": "M12 8l0 4l2 2"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "history-circle",
+      "transformOrigin": "50% 50%",
+      "d": "M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": -45,
+          "pathLength": [
+            1,
+            0.75
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": -30
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_2",
+        "properties": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_2": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "path_1": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "rotate": -39.375,
+          "pathLength": 0.78125
+        },
+        "path_1": {
+          "rotate": -29.189999999999998
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "rotate": -45,
+          "pathLength": 0.75
+        },
+        "path_1": {
+          "rotate": -30
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_2": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "path_1": {
+          "rotate": 0,
+          "pathLength": 1
+        }
+      },
+      "0.5": {
+        "path_2": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "path_1": {
+          "rotate": 0,
+          "pathLength": 1
+        }
+      },
+      "1.0": {
+        "path_2": {
+          "rotate": 0,
+          "pathLength": 1
+        },
+        "path_1": {
+          "rotate": 0,
+          "pathLength": 1
+        }
+      }
+    }
+  }
+}

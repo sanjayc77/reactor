@@ -1,0 +1,162 @@
+{
+  "name": "star",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "star-fill",
+      "fill": "currentColor",
+      "transformOrigin": "center",
+      "d": "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "star-outline",
+      "transformOrigin": "center",
+      "d": "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "opacity": [
+            0,
+            1
+          ],
+          "scale": [
+            0.8,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 400,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": [
+            1,
+            1.1,
+            1
+          ],
+          "rotate": [
+            0,
+            -5,
+            5,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 500,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "scale": 1,
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 500,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "opacity": 0,
+          "scale": 0.8
+        },
+        "path_2": {
+          "scale": 1,
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "opacity": 0.947265625,
+          "scale": 0.989453125
+        },
+        "path_2": {
+          "scale": 1.1,
+          "rotate": -0.08928358636450895
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "rotate": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "opacity": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "opacity": 1
+        },
+        "path_2": {
+          "scale": 1,
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "opacity": 0
+        },
+        "path_2": {
+          "scale": 1,
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

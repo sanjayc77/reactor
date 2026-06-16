@@ -1,0 +1,623 @@
+{
+  "name": "rocket",
+  "viewBox": "0 0 32 32",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "rocket-fin-left rocket-upper",
+      "d": "m13.299,9h-3.891c-.892,0-1.738.397-2.308,1.083l-5.1,6.139,6.31,1.51"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "className": "rocket-fin-bottom rocket-upper",
+      "d": "m23,18.701v3.891c0,.892-.397,1.738-1.083,2.308l-6.139,5.1-1.51-6.31"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "rocket-body rocket-upper",
+      "d": "m14.268,23.69c7.986-2.194,14.642-9.015,15.732-21.69-12.675,1.09-19.496,7.746-21.69,15.732l5.958,5.958Z"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "rocket-trajectory rocket-upper",
+      "d": "m19,5c4.111,1.389,6.778,4.056,8,8"
+    },
+    {
+      "id": "circle_0",
+      "type": "circle",
+      "className": "rocket-window rocket-upper",
+      "fill": "currentColor",
+      "cx": "19",
+      "cy": "13",
+      "r": "2"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "rocket-flame",
+      "d": "m2,30s.707-4.95,2.121-6.364c1.172-1.172,3.071-1.172,4.243,0s1.172,3.071,0,4.243c-1.414,1.414-6.364,2.121-6.364,2.121Z"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "x": [
+            0,
+            40
+          ],
+          "y": [
+            0,
+            -40
+          ],
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "x": [
+            0,
+            40
+          ],
+          "y": [
+            0,
+            -40
+          ],
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": [
+            0,
+            40
+          ],
+          "y": [
+            0,
+            -40
+          ],
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": [
+            0,
+            40
+          ],
+          "y": [
+            0,
+            -40
+          ],
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "circle_0",
+        "properties": {
+          "x": [
+            0,
+            40
+          ],
+          "y": [
+            0,
+            -40
+          ],
+          "opacity": [
+            1,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeIn"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": [
+            0,
+            -20
+          ],
+          "y": [
+            0,
+            20
+          ],
+          "scale": [
+            0.8,
+            1.2
+          ],
+          "opacity": [
+            0.6,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 50,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": -40,
+          "y": 40,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 350
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "x": -40,
+          "y": 40,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 350
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": -40,
+          "y": 40,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 350
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": -40,
+          "y": 40,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 350
+        }
+      },
+      {
+        "target": "circle_0",
+        "properties": {
+          "x": -40,
+          "y": 40,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 350
+        }
+      },
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 351,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 351,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 351,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 351,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "circle_0",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 351,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 351,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 601
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 601
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 601
+        }
+      },
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 601
+        }
+      },
+      {
+        "target": "circle_0",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 601
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 601
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "circle_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "scale": 0.8,
+          "opacity": 0.6
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "x": 25.442239999999998,
+          "y": -25.442239999999998,
+          "opacity": 0.36394400000000005
+        },
+        "path_1": {
+          "x": 25.442239999999998,
+          "y": -25.442239999999998,
+          "opacity": 0.36394400000000005
+        },
+        "path_2": {
+          "x": 25.442239999999998,
+          "y": -25.442239999999998,
+          "opacity": 0.36394400000000005
+        },
+        "path_3": {
+          "x": 25.442239999999998,
+          "y": -25.442239999999998,
+          "opacity": 0.36394400000000005
+        },
+        "circle_0": {
+          "x": 25.442239999999998,
+          "y": -25.442239999999998,
+          "opacity": 0.36394400000000005
+        },
+        "path_4": {
+          "x": -20,
+          "y": 20,
+          "scale": 1.2,
+          "opacity": 0
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "circle_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "scale": 1,
+          "opacity": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "circle_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "circle_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_1": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "circle_0": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1,
+          "scale": 1
+        }
+      }
+    }
+  }
+}

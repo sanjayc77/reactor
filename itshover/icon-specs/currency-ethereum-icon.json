@@ -1,0 +1,215 @@
+{
+  "name": "currency-ethereum",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "g_0",
+      "type": "g",
+      "className": "eth-symbol",
+      "transformOrigin": "50% 50%",
+      "children": [
+        {
+          "id": "path_1",
+          "type": "path",
+          "className": "eth-outer",
+          "d": "M6 12l6 -9l6 9l-6 9z"
+        },
+        {
+          "id": "path_2",
+          "type": "path",
+          "className": "eth-inner",
+          "d": "M6 12l6 -3l6 3l-6 2z"
+        }
+      ]
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 0
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "transition": {
+          "duration": 0,
+          "delay": 0
+        }
+      },
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 1,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 250,
+          "delay": 301,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": [
+            0.96,
+            1
+          ]
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 551,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_1",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 751
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 751
+        }
+      },
+      {
+        "target": "g_0",
+        "properties": {
+          "scale": 1
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 751
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "path_2": {
+          "pathLength": 0,
+          "opacity": 0
+        },
+        "g_0": {
+          "scale": 0.96
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 0.657,
+          "opacity": 0.657
+        },
+        "g_0": {
+          "scale": 0.96
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "g_0": {
+          "scale": 1
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "g_0": {
+          "scale": 1
+        }
+      },
+      "0.5": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "g_0": {
+          "scale": 1
+        }
+      },
+      "1.0": {
+        "path_1": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "path_2": {
+          "pathLength": 1,
+          "opacity": 1
+        },
+        "g_0": {
+          "scale": 1
+        }
+      }
+    }
+  }
+}

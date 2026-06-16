@@ -33,3 +33,6 @@ project/
 **/docs/
 **/discussion/
 **/ideas/
+
+# Keep itshover docs
+!itshover/docs/

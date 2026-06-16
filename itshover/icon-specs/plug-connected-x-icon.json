@@ -1,0 +1,413 @@
+{
+  "name": "plug-connected-x",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "stroke": "none",
+      "fill": "none",
+      "d": "M0 0h24v24H0z"
+    },
+    {
+      "id": "path_1",
+      "type": "path",
+      "d": "M20 16l-4 4"
+    },
+    {
+      "id": "path_2",
+      "type": "path",
+      "className": "plug-lower-part",
+      "d": "M7 12l5 5l-1.5 1.5a3.536 3.536 0 1 1 -5 -5l1.5 -1.5z"
+    },
+    {
+      "id": "path_3",
+      "type": "path",
+      "className": "plug-upper-part",
+      "d": "M17 12l-5 -5l1.5 -1.5a3.536 3.536 0 1 1 5 5l-1.5 1.5z"
+    },
+    {
+      "id": "path_4",
+      "type": "path",
+      "className": "plug-lower-part",
+      "d": "M3 21l2.5 -2.5"
+    },
+    {
+      "id": "path_5",
+      "type": "path",
+      "className": "plug-upper-part",
+      "d": "M18.5 5.5l2.5 -2.5"
+    },
+    {
+      "id": "path_6",
+      "type": "path",
+      "className": "plug-lower-part plug-lower-leg",
+      "d": "M10 11l-2 2"
+    },
+    {
+      "id": "path_7",
+      "type": "path",
+      "className": "plug-lower-part plug-lower-leg",
+      "d": "M13 14l-2 2"
+    },
+    {
+      "id": "path_8",
+      "type": "path",
+      "d": "M16 16l4 4"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 2
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "x": 2
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "y": -2,
+          "x": 2
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "y": -2,
+          "x": 2
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "y": -2,
+          "x": 2
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      },
+      {
+        "target": "path_7",
+        "properties": {
+          "y": -2,
+          "x": 2
+        },
+        "transition": {
+          "duration": 350,
+          "delay": 0,
+          "ease": "easeOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_3",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_5",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_7",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_2",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_4",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_6",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      },
+      {
+        "target": "path_7",
+        "properties": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "transition": {
+          "duration": 300,
+          "delay": 350,
+          "ease": "easeInOut"
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_3": {
+          "x": 0
+        },
+        "path_5": {
+          "x": 0
+        },
+        "path_2": {
+          "y": 0,
+          "x": 0
+        },
+        "path_4": {
+          "y": 0,
+          "x": 0
+        },
+        "path_6": {
+          "y": 0,
+          "x": 0
+        },
+        "path_7": {
+          "y": 0,
+          "x": 0
+        }
+      },
+      "0.5": {
+        "path_3": {
+          "x": 1.75
+        },
+        "path_5": {
+          "x": 1.75
+        },
+        "path_2": {
+          "y": -1.75,
+          "x": 1.75
+        },
+        "path_4": {
+          "y": -1.75,
+          "x": 1.75
+        },
+        "path_6": {
+          "y": -1.75,
+          "x": 1.75
+        },
+        "path_7": {
+          "y": -1.75,
+          "x": 1.75
+        }
+      },
+      "1.0": {
+        "path_3": {
+          "x": 2
+        },
+        "path_5": {
+          "x": 2
+        },
+        "path_2": {
+          "y": -2,
+          "x": 2
+        },
+        "path_4": {
+          "y": -2,
+          "x": 2
+        },
+        "path_6": {
+          "y": -2,
+          "x": 2
+        },
+        "path_7": {
+          "y": -2,
+          "x": 2
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_5": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_6": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_7": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      },
+      "0.5": {
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_5": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_6": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_7": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      },
+      "1.0": {
+        "path_3": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_5": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_6": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_7": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_2": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        },
+        "path_4": {
+          "x": 0,
+          "y": 0,
+          "opacity": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "letter-c",
+  "viewBox": "0 0 24 24",
+  "elements": [
+    {
+      "id": "path_0",
+      "type": "path",
+      "className": "c-shape",
+      "transformOrigin": "12px 12px",
+      "d": "M19 6C17.5 4.5 15 3.5 12 3.5C7.02944 3.5 3 7.52944 3 12.5C3 17.4706 7.02944 21.5 12 21.5C15 21.5 17.5 20.5 19 19"
+    }
+  ],
+  "animations": {
+    "start": [
+      {
+        "target": "path_0",
+        "properties": {
+          "rotate": [
+            0,
+            15,
+            -15,
+            10,
+            -10,
+            0
+          ]
+        },
+        "transition": {
+          "duration": 500,
+          "delay": 0,
+          "ease": "easeInOut"
+        }
+      }
+    ],
+    "stop": [
+      {
+        "target": "path_0",
+        "properties": {
+          "rotate": 0
+        },
+        "transition": {
+          "duration": 200,
+          "delay": 500
+        }
+      }
+    ]
+  },
+  "baselines": {
+    "start": {
+      "0.0": {
+        "path_0": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "rotate": -2.5
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "rotate": 0
+        }
+      }
+    },
+    "stop": {
+      "0.0": {
+        "path_0": {
+          "rotate": 0
+        }
+      },
+      "0.5": {
+        "path_0": {
+          "rotate": 0
+        }
+      },
+      "1.0": {
+        "path_0": {
+          "rotate": 0
+        }
+      }
+    }
+  }
+}
