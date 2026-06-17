@@ -711,7 +711,8 @@ void main() {
     );
     view.renderer.reconcile();
 
-    // Down state shouldn't trigger useTapped = true, and TapButton shouldn't rebuild
+    // Down state shouldn't trigger useTapped = true, and TapButton shouldn't
+    // rebuild
     expect(renderLogs, isEmpty);
 
     // 2. Pointer Up (triggers onTap which schedules setGlobalTappedFibers)

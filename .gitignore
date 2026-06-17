@@ -29,9 +29,10 @@ doc/api/
 .antigravitycli/
 project/
 
-# Exclude subproject-specific docs, discussion, ideas folders
+# Exclude subproject-specific docs, discussion, ideas, discussions folders
 **/docs/
 **/discussion/
+**/discussions/
 **/ideas/
 
 # Keep itshover docs
