@@ -11,6 +11,8 @@ dependencies:
   reactor_core:
     path: ../core
   gpux: ^0.1.0
+  wgpu: ^0.1.0
+  gpuweb_js: ^0.1.0
 
 dev_dependencies:
   lints: ^6.0.0

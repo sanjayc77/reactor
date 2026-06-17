@@ -12,6 +12,12 @@ For deep architectural orientation and learnings from Steven Wittens' design phi
 
 This project also serves as a hands-on learning tool for understanding GPU programming abstractions (WebGPU standard mapped to Dart). The author wants to bitwise build the reactor component API along with the LLM starting with the lowest foundational abstraction that the next level depends on. Each iteration should introduce a new abstraction and how it builds on top of the previous one by engaging in a brainstorming session to determine the best way to map the abstraction to Reactor's component model and lifecycle states. Use the `Iterative Development Strategy` to guide the development process.
 
+### DOs and DONTs
+
+*   **ALWAYS** resolve all lint errors and warnings after any code modification.
+*   **PREFER** Dart 3.10's sealed classes, enums, and pattern matching patterns where it makes sense (e.g. platform-specific surface targets or specialized device status variants).
+*   **ALWAYS** update the "Iterations" section after each iteration and including the important architectural decisions, reasoning and considerations made during the iteration.
+
 ---
 
 ## Iterative Development Strategy
@@ -71,14 +77,25 @@ When building this library, map WebGPU/gpux abstractions to Reactor components a
 - `[x]` Scaffolding the `reactor_wgpu` package (`pubspec.yaml`, `analysis_options.yaml`, and library entrypoint).
 - `[x]` Creating the Agentic Skill/Workflow instructions (`agent_instructions.md`) and registering it as a Knowledge Item.
 - `[x]` Phase 1: Device Initialization & Context (Created `<GPUDeviceProvider>` context provider and `useGPUDevice()` hook with loading/error fallbacks).
+- `[x]` Phase 2: Canvas Presentation Surface (Implemented `<GPUSurface>`, `GpuSurfaceContext`, `GpuSurfaceManager`, and platform conditional setups).
+  * **Architectural Decisions & Reasoning**:
+    1. **Unified Abstraction (`GPUSurface`)**: Selected `GPUSurface` rather than `GPUCanvas` to align with platform-agnostic graphics nomenclature and avoid HTML5-centric naming bias.
+    2. **Directory Cleanliness**: Renamed subfolder from `canvas/` to `surface/` to match unified naming.
+    3. **Platform-Agnostic Compilation**: Isolated native FFI calls (`package:wgpu/wgpu_ffi.dart`) and web JS interop calls (`package:gpuweb_js/gpuweb_js.dart`) strictly within conditionally-loaded manager files.
+    4. **Type-Safe Targets (`GpuSurfaceTarget`)**: Rejected generic `Object?` targets in favor of a sealed class hierarchy (`NativeSurfaceTarget`, `WebSurfaceTarget`, `MockSurfaceTarget`). Handled Dart VM runtime test safety by keeping `WebSurfaceTarget.canvas` as an `Object` reference in shared code, casting only inside web-only managers.
+    5. **On-Demand Resource Allocation**: Optimized depth/stencil buffer allocations so that if `depthStencilFormat` is omitted (`null`), no GPU texture resources are allocated.
 
 ### Iterations To Do (Roadmap)
 
-
-#### Phase 2: Canvas Presentation Surface
-- Create `<GPUCanvas>` (or `<GPUSurface>`) component.
-- Integrate with `gpux` surface/canvas setup.
-- Expose the render target texture format and dimension context to descendants.
+#### Phase 2.5: Multiplatform Example App with HUD Overlay
+- Build a demo app compiled for both Web and macOS (native).
+- Evolve the display progressively:
+  - Phase 2 checkpoint: Solid background color clearance.
+  - Phase 5 checkpoint: Rotating color-cycling triangle.
+  - Later checkpoints: Shaded meshes, instance particles, etc.
+- Implement a floating overlay HUD for runtime parameter tuning:
+  - Built using browser DOM/HTML on Web targets.
+  - Built using `package:reactor_ui` on macOS (native) targets.
 
 #### Phase 3: Shaders and Pipelines
 - Create `<GPUShader>` component to define shader sources (WGSL).
@@ -92,7 +109,6 @@ When building this library, map WebGPU/gpux abstractions to Reactor components a
 #### Phase 5: Frame Reconciliation & Submission
 - Design a frame command encoder system that collects draw commands from children.
 - Submit the command buffer on every frame (using requestAnimationFrame or ticker).
-- Build a simple demo example (e.g., rotating triangle, color cycle) to verify end-to-end rendering.
 
 #### Phase 6: Shader Closures & Composed Pipelines
 - Implement a shader compiler/linker capable of composing modular shader functions at runtime.
