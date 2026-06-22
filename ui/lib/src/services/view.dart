@@ -90,6 +90,7 @@ class View {
     _renderer?.dispose();
     _renderer = null;
     _layout = null;
+    _backgroundTextureId = null;
   }
 
   Component createRoot(Component app, Host host) {
@@ -116,43 +117,82 @@ class View {
     pointerDispatcher?.call(data);
   }
 
+  int? _backgroundTextureId;
+  int? get backgroundTextureId => _backgroundTextureId;
+
+  void setBackgroundTexture(int? textureId) {
+    if (_backgroundTextureId != textureId) {
+      _backgroundTextureId = textureId;
+      _layout = null;
+    }
+  }
+
+  bool _needsComposite = false;
   Layout? _layout;
   Layout? get layout => _layout;
 
   void updateLayout(Layout layout, ThemeData theme) {
-    if (_layout != null && (identical(layout, _layout) || layout == _layout)) {
-      // Bypasses painting completely when layouts are identical or equal.
+    if (!_needsComposite &&
+        _layout != null &&
+        (identical(layout, _layout) || layout == _layout)) {
       return;
     }
 
+    _needsComposite = false;
     _layout = layout;
 
+    final ratio = devicePixelRatio;
+
+    // Record the HUD picture (paintNode over the whole tree, in logical coords
+    // scaled by ratio into physical pixels). GPU canvas nodes carry no painter,
+    // so they paint nothing; the HUD overlay paints its own content.
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
-
-    // Scale logical pixels to physical pixels
-    final ratio = devicePixelRatio;
     canvas.scale(ratio, ratio);
-
-    /// Recursively paint the layout tree.
     paintNode(canvas, ui.Offset.zero, layout, theme);
-
     final picture = recorder.endRecording();
-    renderPicture(picture);
 
-    // Notify layout listeners that a new layout has been updated and drawn
+    // Composite the registered GPU canvas background fullscreen first, then
+    // the HUD picture on top; else the fast path is the HUD picture alone.
+    final sceneBuilder = ui.SceneBuilder();
+    if (_backgroundTextureId != null) {
+      sceneBuilder.addTexture(
+        _backgroundTextureId!,
+        offset: ui.Offset.zero,
+        width: physicalSize.width,
+        height: physicalSize.height,
+      );
+    }
+    sceneBuilder.addPicture(ui.Offset.zero, picture);
+    final scene = sceneBuilder.build();
+    renderScene(scene);
+
+    // Notify layout listeners that a new layout has been updated and drawn.
     for (final listener in List.from(_layoutListeners)) {
       listener();
     }
   }
 
-  void renderPicture(ui.Picture picture) {
-    if (_flutterView != null) {
-      final sceneBuilder = ui.SceneBuilder()
-        ..addPicture(ui.Offset.zero, picture);
-      final scene = sceneBuilder.build();
-      _flutterView.render(scene);
+  /// Notifies all registered view listeners (primarily the LayoutSystem).
+  void notifyListeners() {
+    for (final listener in List.from(_listeners)) {
+      listener();
     }
+  }
+
+  /// Sets a flag indicating that a new out-of-band texture frame has been
+  /// presented, which bypasses the layout-equality check on the next pass.
+  void composite() {
+    _needsComposite = true;
+    notifyListeners();
+  }
+
+  /// Renders a composited [ui.Scene] into the bound [ui.FlutterView].
+  ///
+  /// Overridden by test doubles (e.g. [TestView], mock views) to intercept the
+  /// composited scene instead of submitting it to a real engine surface.
+  void renderScene(ui.Scene scene) {
+    _flutterView?.render(scene);
   }
 
   static void paintNode(

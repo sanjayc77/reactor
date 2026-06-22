@@ -58,8 +58,9 @@ final class Unquote extends Component {
     final (quotes, portalRoot) = useResource((dispose) {
       final map = <int, Iterable<Component>>{};
       final root = Fiber(
-        id: currentReconciler.generateId(),
+        id: fiber.reconciler.generateId(),
         component: _PortalRoot(quotes: map),
+        reconciler: fiber.reconciler,
         parent: fiber,
       );
       dispose(() {

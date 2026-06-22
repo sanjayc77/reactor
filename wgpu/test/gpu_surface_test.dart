@@ -100,30 +100,30 @@ class FakeGpuDeviceWithTexture extends FakeGpuDevice {
 }
 
 class SurfaceConsumer extends Component {
-  final void Function(GpuSurfaceContext context) onContextReady;
+  final void Function(SurfaceFrame frame) onContextReady;
   const SurfaceConsumer({required this.onContextReady, super.key});
 
   @override
   Iterable<Component>? render() {
-    final ctx = useGPUSurfaceContext();
-    onContextReady(ctx);
+    final frame = useSurfaceFrame();
+    onContextReady(frame);
     return null;
   }
 }
 
 void main() {
   test(
-    'GPUSurface resolves, provides context and allocates depth texture',
+    'GpuSurface resolves, provides context and allocates depth texture',
     () async {
       final device = FakeGpuDeviceWithTexture();
       final adapter = FakeGpuAdapter(device: device);
       final gpu = FakeGpuInstance(adapter: adapter);
 
-      GpuSurfaceContext? resolvedContext;
+      SurfaceFrame? resolvedContext;
 
       final provider = GPUDeviceProvider(
         gpu: gpu,
-        child: GPUSurface(
+        child: GpuSurface(
           width: 800,
           height: 600,
           pixelRatio: 2.0,
@@ -132,8 +132,8 @@ void main() {
           target: const MockSurfaceTarget('fake_js_canvas_element'),
           child: SurfaceConsumer(
             key: 'consumer-key',
-            onContextReady: (ctx) {
-              resolvedContext = ctx;
+            onContextReady: (frame) {
+              resolvedContext = frame;
             },
           ),
         ),
@@ -156,9 +156,9 @@ void main() {
       expect(resolvedContext!.pixelRatio, equals(2.0));
       expect(resolvedContext!.format, equals(GpuTextureFormat.rgba8Unorm));
 
-      // Confirm colorView matches mock texture view from the stub manager
+      // Confirm colorView matches mock texture view from the mock target
       expect(resolvedContext!.colorView, isNotNull);
-      expect(resolvedContext!.colorView!.label, contains('FakeGpuTextureView'));
+      expect(resolvedContext!.colorView!.label, contains('MockGpuTextureView'));
 
       // Confirm depth texture is statefully allocated
       expect(device.lastCreatedTexture, isNotNull);
@@ -171,21 +171,17 @@ void main() {
       expect(resolvedContext!.depthView, isNotNull);
       expect(
         resolvedContext!.depthView!.label,
-        contains('GPUSurface Depth View'),
+        contains('GpuSurface Depth View'),
       );
 
-      // 4. Trigger swap and ensure it runs without throwing
-      expect(() => resolvedContext!.swap(), returnsNormally);
+      // 4. Trigger present and ensure it runs without throwing
+      expect(() => resolvedContext!.present(), returnsNormally);
     },
   );
 
-  test(
-    'useGPUSurfaceContext throws StateError when called outside tree',
-    () {
-      final consumer = SurfaceConsumer(onContextReady: (_) {});
-      final reconciler = Reconciler(consumer, (_) {});
-      expect(() => reconciler.reconcile(), throwsStateError);
-    },
-  );
+  test('useSurfaceFrame throws StateError when called outside tree', () {
+    final consumer = SurfaceConsumer(onContextReady: (_) {});
+    final reconciler = Reconciler(consumer, (_) {});
+    expect(() => reconciler.reconcile(), throwsStateError);
+  });
 }
-

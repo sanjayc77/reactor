@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/services/view.dart';
 
 void main() {
   test('Opacity multiplies correctly via context', () {

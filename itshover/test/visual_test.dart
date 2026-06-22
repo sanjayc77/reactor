@@ -96,14 +96,14 @@ Future<Uint8List> _renderPainter(Painter painter) async {
   view.mount(component, host: mockHost);
   view.renderer.reconcile();
 
-  final picture = view.lastRenderedPicture;
-  if (picture == null) {
-    throw StateError('No picture rendered.');
+  final scene = view.lastRenderedScene;
+  if (scene == null) {
+    throw StateError('No scene rendered.');
   }
 
   view.renderer.dispose();
 
-  final image = await picture.toImage(size.toInt(), size.toInt());
+  final image = await scene.toImage(size.toInt(), size.toInt());
   final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
   return byteData!.buffer.asUint8List();
 }

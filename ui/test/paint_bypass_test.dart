@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_ui/src/services/view.dart';
 import 'package:reactor_ui/src/system/layout_system.dart';
 
 class MockView extends View {
@@ -15,9 +14,9 @@ class MockView extends View {
       );
 
   @override
-  void renderPicture(ui.Picture picture) {
+  void renderScene(ui.Scene scene) {
     renderCount++;
-    super.renderPicture(picture);
+    super.renderScene(scene);
   }
 }
 

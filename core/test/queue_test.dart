@@ -1,11 +1,14 @@
 import 'package:test/test.dart';
 import 'package:reactor_core/src/fiber.dart';
 import 'package:reactor_core/src/utils.dart';
+import 'package:reactor_core/src/reconciler.dart';
 import 'utils.dart';
 
 void main() {
   group('BucketQueue (Topological Sort)', () {
     final component = TestComponent((_) => null);
+
+    final dummyReconciler = Reconciler(component, (_) {});
 
     Fiber createFiber({
       required int id,
@@ -13,7 +16,12 @@ void main() {
       int index = 0,
       bool isNext = false,
     }) {
-      final f = Fiber(id: id, component: component, parent: parent);
+      final f = Fiber(
+        id: id,
+        component: component,
+        reconciler: parent?.reconciler ?? dummyReconciler,
+        parent: parent,
+      );
       f.index = index;
       if (parent != null) {
         if (isNext) {

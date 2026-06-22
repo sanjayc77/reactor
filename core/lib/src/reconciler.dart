@@ -47,7 +47,7 @@ Reconciler reconcile(
 /// The core reconciler engine for Reactor, managing a component tree.
 class Reconciler {
   /// The root fiber of the component tree.
-  final Fiber _rootFiber;
+  late final Fiber _rootFiber;
 
   /// Returns the root fiber of the component tree.
   Fiber get rootFiber => _rootFiber;
@@ -80,7 +80,12 @@ class Reconciler {
     this.onNeedUpdate, {
     this.debug = true,
     this.debugName,
-  }) : _rootFiber = Fiber(id: 0, component: rootComponent) {
+  }) {
+    _rootFiber = Fiber(
+      id: 0,
+      component: rootComponent,
+      reconciler: this,
+    );
     // Mark the root as dirty immediately so the first reconcile() mounts it.
     _scheduleUpdate(_rootFiber);
   }
@@ -210,6 +215,7 @@ class Reconciler {
       fiber.next = Fiber(
         id: generateId(),
         component: const Resume(),
+        reconciler: fiber.reconciler,
         parent: fiber,
         yeets: fiber.yeets, // Inherit outer scope
       );
@@ -353,6 +359,7 @@ class Reconciler {
         final newFiber = Fiber(
           id: generateId(),
           component: newComponent,
+          reconciler: parent.reconciler,
           parent: parent,
         );
         newFiber.index = i;
@@ -487,7 +494,7 @@ class Reconciler {
     // We need to subscribe to the provider that provided this value.
     final providerFiber = useProvider(context);
     if (providerFiber != null) {
-      useResource(
+      useResource<void>(
         (dispose) {
           providerFiber.dependents.add(fiber);
           dispose(() {
@@ -581,7 +588,15 @@ class Reconciler {
       hook.dependencies = dependencies;
     }
 
-    return hook.memoizedState as T;
+    final state = hook.memoizedState;
+    if (state == const Object() ||
+        (state != null &&
+         state.runtimeType == Object &&
+         (T == Null || T.toString() == 'void'))) {
+      return null as T;
+    }
+
+    return state as T;
   }
 
   /// Internal hook implementation for [useFiber].
@@ -654,6 +669,6 @@ class Reconciler {
 extension FiberUtils on Fiber {
   /// Schedules this fiber for a reconciliation update.
   void markAsDirty() {
-    Reconciler.current?._scheduleUpdate(this);
+    reconciler._scheduleUpdate(this);
   }
 }

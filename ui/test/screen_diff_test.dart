@@ -154,15 +154,15 @@ Future<Uint8List> _renderScenario(Component scenario) async {
   // Run reconciliation again to reflect loaded images.
   renderer.reconcile();
 
-  final picture = view.lastRenderedPicture;
-  if (picture == null) {
-    throw StateError('No picture was rendered.');
+  final scene = view.lastRenderedScene;
+  if (scene == null) {
+    throw StateError('No scene was rendered.');
   }
 
   renderer.dispose();
   imageCache.dispose();
 
-  final image = await picture.toImage(width.toInt(), height.toInt());
+  final image = await scene.toImage(width.toInt(), height.toInt());
   final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
 
   return byteData!.buffer.asUint8List();

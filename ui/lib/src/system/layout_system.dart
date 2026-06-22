@@ -1,5 +1,4 @@
 import 'package:reactor_ui/reactor_ui.dart';
-import '../services/view.dart';
 
 /// The core layout and painting system for Reactor UI.
 ///

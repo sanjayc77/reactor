@@ -1,12 +1,19 @@
 import 'package:gpux/gpux.dart';
 import 'package:reactor_core/reactor_core.dart';
 import '../device_provider.dart';
-import 'surface_context.dart';
-import 'surface_manager.dart';
+import 'surface_frame.dart';
+import 'surface_target.dart';
 
 /// A component that configures a drawing surface (swapchain) and provides
-/// its metadata and texture attachments to its child subtree.
-class GPUSurface extends Component {
+/// its per-frame metadata and texture attachments to its child subtree.
+///
+/// [GpuSurface] borrows the supplied [target] for the lifetime of the
+/// component: it calls [GpuSurfaceTarget.configure] when the device, format,
+/// or dimensions change, acquires a back-buffer texture view per frame, and
+/// calls [GpuSurfaceTarget.dispose] when the target instance is replaced or
+/// the surface unmounts. Targets must therefore only release resources they
+/// themselves create.
+class GpuSurface extends Component {
   /// The component subtree to render.
   final Component child;
 
@@ -30,11 +37,11 @@ class GPUSurface extends Component {
   /// The background clear color.
   final GpuColor? backgroundColor;
 
-  /// The platform-specific surface target representation.
+  /// The platform-specific surface target (swapchain operator).
   final GpuSurfaceTarget target;
 
-  /// Creates a [GPUSurface] drawing area with the specified [target].
-  const GPUSurface({
+  /// Creates a [GpuSurface] drawing area with the specified [target].
+  const GpuSurface({
     super.key,
     required this.child,
     required this.width,
@@ -63,43 +70,46 @@ class GPUSurface extends Component {
     final device = useGPUDevice();
     final resolvedFormat = format ?? Gpu().preferredCanvasFormat;
 
-    // 1. Manage the platform-specific GpuSurfaceManager lifecycle
-    final manager = useResource<GpuSurfaceManager>(
-      (onDispose) {
-        final mgr = createSurfaceManager();
-        onDispose(() => mgr.dispose());
-        return mgr;
-      },
-      [],
-      'GPUSurface:manager',
-    );
-
-    // 2. Statefully track the current frame's swapchain color attachment view
+    // 1. Configure (or resize) the surface target when the device, format,
+    //    dimensions, or target instance change. Acquire the initial color
+    //    view immediately so the first frame is renderable.
     final (colorView, setColorView) = useState<GpuTextureView?>(
       null,
-      'GPUSurface:colorView',
+      'GpuSurface:colorView',
+    );
+    final (configVersion, setConfigVersion) = useState(
+      0,
+      'GpuSurface:configVersion',
     );
 
-    // 3. Configure the manager when device, format, dimensions,
-    // or target changes.
     useEffect(
       () {
-        manager.configure(
+        target.configure(
           device: device,
           format: resolvedFormat,
           width: width,
           height: height,
-          target: target,
         );
-        // Acquire initial texture view immediately
-        setColorView(manager.getCurrentTextureView());
+        setColorView(target.acquireTextureView());
+        setConfigVersion(configVersion + 1);
         return null;
       },
       [device, resolvedFormat, width, height, target],
-      'GPUSurface:configure',
+      'GpuSurface:configure',
     );
 
-    // 4. Manage the depth-stencil texture resource cross-platform
+    // 2. Release the target's swapchain resources when it is replaced or
+    //    unmounted. Borrowed-ownership contract: only target-owned resources
+    //    are released.
+    useEffect(
+      () {
+        return () => target.dispose();
+      },
+      [target],
+      'GpuSurface:dispose',
+    );
+
+    // 3. Manage the depth-stencil texture resource cross-platform.
     final depthView = useResource<GpuTextureView?>(
       (onDispose) {
         if (depthStencilFormat == null) return null;
@@ -109,9 +119,9 @@ class GPUSurface extends Component {
           height: height,
           format: depthStencilFormat!,
           usage: GpuTextureUsage.renderAttachment,
-          label: 'GPUSurface Depth Texture',
+          label: 'GpuSurface Depth Texture',
         );
-        final view = texture.createView(label: 'GPUSurface Depth View');
+        final view = texture.createView(label: 'GpuSurface Depth View');
 
         onDispose(() {
           texture.destroy();
@@ -119,36 +129,36 @@ class GPUSurface extends Component {
         return view;
       },
       [device, width, height, depthStencilFormat],
-      'GPUSurface:depthView',
+      'GpuSurface:depthView',
     );
 
-    // 5. Build swap callback to acquire next texture view and present the frame
-    final swap = useCallback(
+    // 4. Build the present callback: present the rendered frame and acquire
+    //    the next back-buffer view.
+    final present = useCallback(
       () {
-        // Present current frame
-        manager.present();
-        // Acquire next frame
-        setColorView(manager.getCurrentTextureView());
+        target.present();
+        setColorView(target.acquireTextureView());
+        setConfigVersion(configVersion + 1);
       },
-      [manager],
-      'GPUSurface:swap',
+      [target, configVersion],
+      'GpuSurface:present',
     );
 
-    // 6. Provide the surface context downstream
-    final surfaceContext = GpuSurfaceContext(
+    // 5. Provide the surface frame downstream.
+    final frame = SurfaceFrame(
       width: width,
       height: height,
       pixelRatio: pixelRatio,
       format: resolvedFormat,
       colorView: colorView,
       depthView: depthView,
-      swap: swap,
+      present: present,
     );
 
     return [
-      ContextProvider<GpuSurfaceContext?>(
-        context: gpuSurfaceContext,
-        value: surfaceContext,
+      ContextProvider<SurfaceFrame?>(
+        context: surfaceFrameContext,
+        value: frame,
         child: child,
       ),
     ];

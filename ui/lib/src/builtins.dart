@@ -116,6 +116,8 @@ class BoxConstraints {
     );
   }
 
+  ui.Size get maxSize => ui.Size(maxWidth, maxHeight);
+
   BoxConstraints loosen() {
     return BoxConstraints(
       minWidth: 0.0,

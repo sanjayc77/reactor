@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import '../services/view.dart';
 
 /// A system component that manages and dispatches pointer interaction events.
 ///

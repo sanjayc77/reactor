@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'services/view.dart';
 import 'services/host.dart';
 
 /// Renders a [Component] tree into the specified [view].

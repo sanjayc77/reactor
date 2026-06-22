@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'view.dart';
 
 /// Captures the visual output of any [Fiber] in the tree as a [ui.Image].
 ///

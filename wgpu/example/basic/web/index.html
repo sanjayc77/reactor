@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Reactor WebGPU - Basic Example (reactor_dom + DOM canvas)">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reactor WebGPU - Basic Example</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0d1b30; }
+  </style>
+</head>
+<body>
+  <!-- Pure-Dart reactor_dom bootstrap. main_web.dart owns the DOM: it appends
+       a WebGPU <canvas> and a reactor_dom HUD overlay to <body>, and drives the
+       reconciler via requestAnimationFrame. No Flutter web engine. -->
+  <script src="main_web.dart.js" defer></script>
+</body>
+</html>

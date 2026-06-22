@@ -30,10 +30,14 @@ class Fiber implements IFiber, Comparable<Fiber> {
   @override
   Component component;
 
+  /// The owning reconciler of this fiber tree.
+  final Reconciler reconciler;
+
   /// Creates a new [Fiber] associated with the given [component].
   Fiber({
     required this.id,
     required this.component,
+    required this.reconciler,
     this.parent,
     YeetState? yeets,
   }) : depth = (parent?.depth ?? -1) + 1,
