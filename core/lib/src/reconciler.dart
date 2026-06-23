@@ -310,6 +310,7 @@ class Reconciler {
                 !identical(fiber.component, newComponent) &&
                 newComponent.props == null) {
               final name = newComponent.runtimeType.toString();
+              final baseName = name.split('<').first;
               // Ignore internal framework primitives:
               // - Gather, Capture, MapReducer: Spatial reduction boundaries
               //   that wrap closures.
@@ -320,13 +321,13 @@ class Reconciler {
               //   context value changes.
               // - Render: Internal rendering/layout bridge widget that
               //   wraps the measure closure.
-              if (name != 'Gather' &&
-                  name != 'Capture' &&
-                  name != 'MapReducer' &&
-                  name != 'Resume' &&
-                  name != 'Yeet' &&
-                  name != 'ContextProvider' &&
-                  name != 'Render') {
+              if (baseName != 'Gather' &&
+                  baseName != 'Capture' &&
+                  baseName != 'MapReducer' &&
+                  baseName != 'Resume' &&
+                  baseName != 'Yeet' &&
+                  baseName != 'ContextProvider' &&
+                  baseName != 'Render') {
                 developer.log(
                   'Performance Warning: $name is not const and does not '
                   'override props. It will always re-render when its '

@@ -158,6 +158,9 @@ final class Capture<T> extends Gather<T> {
   });
 
   @override
+  get props => (context, children, then, reducer);
+
+  @override
   Iterable<Component>? render() {
     final fiber = useFiber();
 
@@ -189,6 +192,9 @@ final class MapReducer<T, R> extends Gather<T> {
     this.mapper = defaultEmitter,
     super.reducer = defaultReducer,
   });
+
+  @override
+  get props => (mapper, children, then, reducer);
 }
 
 /// A leaf component that yields a value upwards to the nearest [Gather]
@@ -199,6 +205,9 @@ final class Yeet<T> extends Component {
 
   /// Creates a new [Yeet] component.
   const Yeet({super.key, required this.value});
+
+  @override
+  get props => (value,);
 
   @override
   Map<String, dynamic> toDebugJSON() => {

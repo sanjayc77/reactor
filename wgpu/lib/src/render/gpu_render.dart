@@ -86,7 +86,13 @@ class _GpuExecutor extends Component {
       });
 
       return null;
-    }, [device, frame.colorView, commandList]);
+    }, [
+      device,
+      frame.colorView != null,
+      frame.width,
+      frame.height,
+      commandList,
+    ]);
 
     return null;
   }

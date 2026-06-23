@@ -123,7 +123,7 @@ class View {
   void setBackgroundTexture(int? textureId) {
     if (_backgroundTextureId != textureId) {
       _backgroundTextureId = textureId;
-      _layout = null;
+      _needsComposite = true;
     }
   }
 
