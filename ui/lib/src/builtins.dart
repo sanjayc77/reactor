@@ -23,22 +23,6 @@ sealed class LayoutData {
   const LayoutData();
 }
 
-class GpuTextureLayoutData extends LayoutData {
-  final TextureSource textureSource;
-  const GpuTextureLayoutData({required this.textureSource});
-
-  @override
-  String toString() => 'GpuTextureLayoutData(textureSource: $textureSource)';
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is GpuTextureLayoutData && textureSource == other.textureSource;
-
-  @override
-  int get hashCode => textureSource.hashCode;
-}
-
 /// Layout data used to associate positioning constraints with an overlay.
 class OverlayLayoutData extends LayoutData {
   /// The anchor fiber that this overlay layout is anchored to.
@@ -766,6 +750,7 @@ class Layout {
     double? opacity,
     bool? isLayer,
     ThemeData? theme,
+    Painter? painter,
     IFiber? fiber,
     bool? paintChildren,
     bool? hitTestable,
@@ -779,7 +764,7 @@ class Layout {
       opacity: opacity ?? this.opacity,
       isLayer: isLayer ?? this.isLayer,
       theme: theme ?? this.theme,
-      painter: painter,
+      painter: painter ?? this.painter,
       fiber: fiber ?? this.fiber,
       paintChildren: paintChildren ?? this.paintChildren,
       hitTestable: hitTestable ?? this.hitTestable,

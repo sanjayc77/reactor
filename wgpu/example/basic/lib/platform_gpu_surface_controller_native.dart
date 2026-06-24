@@ -35,16 +35,18 @@ class PlatformGpuSurfaceController extends Component {
   final View view;
   final int width;
   final int height;
+  final Component child;
 
   const PlatformGpuSurfaceController({
     super.key,
     required this.view,
     required this.width,
     required this.height,
+    required this.child,
   });
 
   @override
-  Record? get props => (view, width, height);
+  Record? get props => (view, width, height, child);
 
   @override
   Iterable<Component>? render() {
@@ -99,10 +101,6 @@ class PlatformGpuSurfaceController extends Component {
     }, [controller, width, height]);
 
     final (frameIndex, incrementFrameIndex) = useCounter(0, 'frameIndex');
-    final (textureId, setTextureId) = useState(
-      controller.textureId ?? 0,
-      'textureId',
-    );
 
     final target = useMemo(() {
       return TextureSurfaceTarget(
@@ -111,9 +109,11 @@ class PlatformGpuSurfaceController extends Component {
           controller.surface!.present();
           controller.markFrameAvailableSync();
 
-          setTextureId(controller.textureId ?? 0);
+          // `textureId` is stable for the lifetime of the controller (resize
+          // reuses the same engine texture registration), so only a paint
+          // revision bump is needed to reactively dirty GpuCanvas's Render
+          // fiber via the TextureSource equality on GpuTexturePainter.
           incrementFrameIndex();
-          // view.composite();
         },
       );
     }, [controller, view]);
@@ -122,16 +122,17 @@ class PlatformGpuSurfaceController extends Component {
       Stack(
         children: [
           GpuCanvas(
-            source: TextureSource(textureId: textureId, frameIndex: frameIndex),
+            source: TextureSource(
+              textureId: controller.textureId ?? 0,
+              frameIndex: frameIndex,
+            ),
             child: GpuSurface(
               width: width,
               height: height,
               pixelRatio: view.devicePixelRatio,
               format: controller.surface!.format,
               target: target,
-              child: const GpuRender(
-                child: GPUClear(color: GpuColor(0.05, 0.15, 0.3, 1.0)),
-              ),
+              child: child,
             ),
           ),
           const GpuHUD(),

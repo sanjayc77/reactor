@@ -24,11 +24,8 @@ class GpuCanvas extends StatelessWidget {
     final constraints = useContext(constraintsContext);
 
     return Render(
-      measure: (_) => Layout(
-        size: constraints.maxSize,
-        painter: GpuTexturePainter(source),
-        data: GpuTextureLayoutData(textureSource: source),
-      ),
+      painter: GpuTexturePainter(source),
+      measure: (_) => Layout(size: constraints.maxSize),
       child: portal != null
           ? Unquote(portal: portal!, children: [?child])
           : child,

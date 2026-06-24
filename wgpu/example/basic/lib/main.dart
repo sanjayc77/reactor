@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
+import 'package:gpux/gpux.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_wgpu/reactor_wgpu.dart';
 
@@ -29,6 +31,9 @@ class App extends Component {
         view: view,
         width: width,
         height: height,
+        child: const GpuRender(
+          child: AnimatedClear(color: GpuColor(0.05, 0.15, 0.3, 1.0)),
+        ),
       ),
       loading: const Center(
         child: Text(
@@ -45,6 +50,36 @@ class App extends Component {
         );
       },
     );
+  }
+}
+
+class AnimatedClear extends Component {
+  final GpuColor color;
+
+  const AnimatedClear({super.key, required this.color});
+
+  @override
+  get props => (color,);
+
+  @override
+  Iterable<Component>? render() {
+    final tRef = useRef<double>(0.0);
+
+    useFrame((elapsed) {
+      final seconds = elapsed.inMicroseconds / 1e6;
+      final val = ((math.sin(seconds * 2.0) + 1.0) / 2.0) * 1.15;
+      tRef.value = val;
+    });
+
+    final t = tRef.value;
+    final animatedColor = GpuColor(
+      color.r + (1.0 - color.r) * t,
+      color.g + (1.0 - color.g) * t,
+      color.b + (1.0 - color.b) * t,
+      color.a,
+    );
+
+    return [GPUClear(color: animatedColor)];
   }
 }
 
