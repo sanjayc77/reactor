@@ -77,6 +77,10 @@ class GpuSurface extends Component {
       null,
       'GpuSurface:colorView',
     );
+    final (surfaceSize, setSurfaceSize) = useState<(int, int)>(
+      (width, height),
+      'GpuSurface:surfaceSize',
+    );
     final (configVersion, setConfigVersion) = useState(
       0,
       'GpuSurface:configVersion',
@@ -91,6 +95,7 @@ class GpuSurface extends Component {
           height: height,
         );
         setColorView(target.acquireTextureView());
+        setSurfaceSize((width, height));
         setConfigVersion(configVersion + 1);
         return null;
       },
@@ -115,8 +120,8 @@ class GpuSurface extends Component {
         if (depthStencilFormat == null) return null;
 
         final texture = device.createTexture(
-          width: width,
-          height: height,
+          width: surfaceSize.$1,
+          height: surfaceSize.$2,
           format: depthStencilFormat!,
           usage: GpuTextureUsage.renderAttachment,
           label: 'GpuSurface Depth Texture',
@@ -128,7 +133,7 @@ class GpuSurface extends Component {
         });
         return view;
       },
-      [device, width, height, depthStencilFormat],
+      [device, surfaceSize.$1, surfaceSize.$2, depthStencilFormat],
       'GpuSurface:depthView',
     );
 
@@ -146,8 +151,8 @@ class GpuSurface extends Component {
 
     // 5. Provide the surface frame downstream.
     final frame = SurfaceFrame(
-      width: width,
-      height: height,
+      width: surfaceSize.$1,
+      height: surfaceSize.$2,
       pixelRatio: pixelRatio,
       format: resolvedFormat,
       colorView: colorView,

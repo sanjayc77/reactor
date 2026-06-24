@@ -322,6 +322,47 @@ void main() {
       expect(logs, ['Render: 1', 'Leaf: 1']);
     });
   });
+
+  group('useCounter hook', () {
+    test('increments counter and maintains stable increment callback', () {
+      final counts = <int>[];
+      late void Function() incrementCallback;
+      late void Function() incrementCallback2;
+
+      final reconciler = reconcile(
+        UseCounterTestComponent(
+          initialValue: 5,
+          onRender: (count, increment) {
+            counts.add(count);
+            incrementCallback = increment;
+          },
+        ),
+      );
+
+      expect(counts, [5]);
+
+      incrementCallback();
+      expect(counts, [5, 6]);
+
+      // Re-render to obtain a new reference of increment callback
+      reconciler.update(
+        UseCounterTestComponent(
+          initialValue: 5,
+          onRender: (count, increment) {
+            counts.add(count);
+            incrementCallback2 = increment;
+          },
+        ),
+      );
+      reconciler.reconcile();
+
+      expect(counts, [5, 6, 6]);
+      expect(identical(incrementCallback, incrementCallback2), isTrue);
+
+      incrementCallback2();
+      expect(counts, [5, 6, 6, 7]);
+    });
+  });
 }
 
 sealed class CounterAction {}
@@ -401,5 +442,25 @@ class UseVersionTestComponent extends Component {
     final version = useVersion(value);
     logs.add('Render: $version');
     return LogLeaf(version);
+  }
+}
+
+class UseCounterTestComponent extends Component {
+  final void Function(int, void Function()) onRender;
+  final int initialValue;
+
+  const UseCounterTestComponent({
+    required this.onRender,
+    this.initialValue = 0,
+  });
+
+  @override
+  get props => (onRender, initialValue);
+
+  @override
+  Iterable<Component>? render() {
+    final (count, increment) = useCounter(initialValue);
+    onRender(count, increment);
+    return Leaf(count);
   }
 }

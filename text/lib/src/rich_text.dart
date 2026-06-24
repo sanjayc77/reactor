@@ -268,8 +268,8 @@ class RichTextPainter extends Painter {
   const RichTextPainter(this.paragraphs);
 
   @override
-  void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
+    final canvas = ctx.canvas;
     for (final (p, lineOffset) in paragraphs) {
       canvas.drawParagraph(p, offset + lineOffset);
     }

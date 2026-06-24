@@ -71,12 +71,7 @@ class ImagePainter extends Painter {
   const ImagePainter(this.image);
 
   @override
-  void draw(
-    ui.Canvas canvas,
-    ui.Offset offset,
-    Layout layout,
-    ThemeData theme,
-  ) {
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     if (image == null) return;
 
     final src = ui.Rect.fromLTWH(
@@ -88,7 +83,7 @@ class ImagePainter extends Painter {
 
     final dst = offset & layout.size;
 
-    canvas.drawImageRect(
+    ctx.canvas.drawImageRect(
       image!,
       src,
       dst,

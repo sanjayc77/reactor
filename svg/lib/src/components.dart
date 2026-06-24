@@ -293,10 +293,9 @@ class VectorGraphicPainter extends Painter {
   });
 
   @override
-  void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     _paintGraphic(
-      canvas,
+      ctx.canvas,
       offset,
       layout.size,
       info,

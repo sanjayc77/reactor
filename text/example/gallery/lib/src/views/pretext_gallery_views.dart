@@ -35,13 +35,13 @@ class CircularImagePainter extends Painter {
 
   @override
   void draw(
-    ui.Canvas canvas,
+    PaintContext ctx,
     ui.Offset offset,
     Layout layout,
-    ThemeData theme,
   ) {
     if (image == null) return;
 
+    final canvas = ctx.canvas;
     canvas.save();
     // Circular clipping path
     final clipPath = ui.Path()..addOval(offset & layout.size);
@@ -263,15 +263,14 @@ class DragonPainter extends Painter {
 
   @override
   void draw(
-    ui.Canvas canvas,
+    PaintContext ctx,
     ui.Offset offset,
     Layout layout,
-    ThemeData theme,
   ) {
-    canvas.drawPath(
+    ctx.canvas.drawPath(
       path.shift(offset - bounds.topLeft),
       ui.Paint()
-        ..color = theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
+        ..color = ctx.theme.resolve(ThemeColor.accent).withValues(alpha: 0.3),
     );
   }
 

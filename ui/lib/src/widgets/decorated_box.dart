@@ -44,7 +44,9 @@ class DecoratedPainter extends Painter {
   const DecoratedPainter(this.decoration);
 
   @override
-  void draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
+  void draw(PaintContext ctx, Offset offset, Layout layout) {
+    final canvas = ctx.canvas;
+    final theme = ctx.theme;
     final rect = offset & layout.size;
     if (!rect.isFinite) return;
 

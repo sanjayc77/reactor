@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_ui/reactor_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4, Vector3;
 
 enum Axis { horizontal, vertical }
@@ -21,6 +21,22 @@ enum BoxFit { fill, contain, cover, fitWidth, fitHeight, none, scaleDown }
 
 sealed class LayoutData {
   const LayoutData();
+}
+
+class GpuTextureLayoutData extends LayoutData {
+  final TextureSource textureSource;
+  const GpuTextureLayoutData({required this.textureSource});
+
+  @override
+  String toString() => 'GpuTextureLayoutData(textureSource: $textureSource)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GpuTextureLayoutData && textureSource == other.textureSource;
+
+  @override
+  int get hashCode => textureSource.hashCode;
 }
 
 /// Layout data used to associate positioning constraints with an overlay.
@@ -489,9 +505,122 @@ bool listEquals<T>(List<T>? a, List<T>? b) {
   return true;
 }
 
+abstract class PaintContext {
+  ui.Canvas get canvas;
+  ThemeData get theme;
+  set theme(ThemeData value);
+  void addTexture(int textureId, ui.Offset offset, ui.Size size);
+  void pushTransform(Matrix4 transform);
+  void pushOpacity(double opacity, {ui.Rect? bounds});
+  void pop();
+}
+
+class CanvasPaintContext implements PaintContext {
+  @override
+  final ui.Canvas canvas;
+
+  @override
+  ThemeData theme;
+
+  CanvasPaintContext(this.canvas, this.theme);
+
+  @override
+  void addTexture(int textureId, ui.Offset offset, ui.Size size) {
+    // External textures cannot be drawn into a picture/canvas directly.
+  }
+
+  @override
+  void pushTransform(Matrix4 transform) {
+    canvas.save();
+    canvas.transform(transform.storage);
+  }
+
+  @override
+  void pushOpacity(double opacity, {ui.Rect? bounds}) {
+    if (opacity >= 1.0) {
+      canvas.save();
+      return;
+    }
+    final paint = ui.Paint();
+    paint.color = ui.Color.fromRGBO(0, 0, 0, opacity);
+    canvas.saveLayer(bounds, paint);
+  }
+
+  @override
+  void pop() {
+    canvas.restore();
+  }
+}
+
+class ScenePaintContext implements PaintContext {
+  final ui.SceneBuilder scene;
+
+  @override
+  ThemeData theme;
+
+  ui.PictureRecorder? _recorder;
+  ui.Canvas? _canvas;
+
+  ScenePaintContext(this.scene, this.theme);
+
+  @override
+  ui.Canvas get canvas {
+    if (_canvas == null) {
+      _recorder = ui.PictureRecorder();
+      _canvas = ui.Canvas(_recorder!);
+    }
+    return _canvas!;
+  }
+
+  void _flush() {
+    final canvas = _canvas;
+    final recorder = _recorder;
+    if (canvas != null && recorder != null) {
+      final picture = recorder.endRecording();
+      scene.addPicture(ui.Offset.zero, picture);
+      _canvas = null;
+      _recorder = null;
+    }
+  }
+
+  @override
+  void addTexture(int textureId, ui.Offset offset, ui.Size size) {
+    _flush();
+    scene.addTexture(
+      textureId,
+      offset: offset,
+      width: size.width,
+      height: size.height,
+    );
+  }
+
+  @override
+  void pushTransform(Matrix4 transform) {
+    _flush();
+    scene.pushTransform(transform.storage);
+  }
+
+  @override
+  void pushOpacity(double opacity, {ui.Rect? bounds}) {
+    _flush();
+    final int alpha = (opacity.clamp(0.0, 1.0) * 255.0).round();
+    scene.pushOpacity(alpha);
+  }
+
+  @override
+  void pop() {
+    _flush();
+    scene.pop();
+  }
+
+  void close() {
+    _flush();
+  }
+}
+
 abstract class Painter {
   const Painter();
-  void draw(ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme);
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout);
 }
 
 class HitEntry {
@@ -537,13 +666,8 @@ class Layout {
     this.hitTestable = true,
   });
 
-  void draw(
-    ui.Canvas canvas,
-    ui.Offset offset,
-    Layout layout,
-    ThemeData theme,
-  ) {
-    painter?.draw(canvas, offset, layout, theme);
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
+    painter?.draw(ctx, offset, layout);
   }
 
   bool hitTest(ui.Offset point, List<HitEntry> path) {

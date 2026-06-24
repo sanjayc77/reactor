@@ -19,9 +19,10 @@ class App extends Component {
     final view = useContext(viewContext);
     if (view == null) return null;
 
-    final physicalSize = view.physicalSize;
-    final width = physicalSize.width > 0 ? physicalSize.width.round() : 800;
-    final height = physicalSize.height > 0 ? physicalSize.height.round() : 600;
+    // Subscribe to constraints changes so the App re-renders on window resize.
+    final constraints = useContext(constraintsContext);
+    final width = (constraints.maxWidth * view.devicePixelRatio).round();
+    final height = (constraints.maxHeight * view.devicePixelRatio).round();
 
     return GPUDeviceProvider(
       child: PlatformGpuSurfaceController(

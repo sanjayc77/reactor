@@ -44,9 +44,9 @@ class BoxPainter extends Painter {
   const BoxPainter(this.color);
 
   @override
-  void draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
-    final paint = Paint()..color = theme.resolve(color);
-    canvas.drawRect(offset & layout.size, paint);
+  void draw(PaintContext ctx, Offset offset, Layout layout) {
+    final paint = Paint()..color = ctx.theme.resolve(color);
+    ctx.canvas.drawRect(offset & layout.size, paint);
   }
 
   @override

@@ -6,7 +6,23 @@
 /// implementation (e.g. `WgpuTextureSource` adapting a
 /// `WgpuTextureController`) lives outside reactor_ui, in the app or an adapter
 /// package — reactor_ui stays GPU-backend-agnostic.
-abstract class TextureSource {
+class TextureSource {
   /// The platform texture identifier registered with the engine.
-  int get textureId;
+  final int textureId;
+
+  /// The frame index of the texture.
+  final int frameIndex;
+
+  /// Create a new [TextureSource].
+  const TextureSource({required this.textureId, required this.frameIndex});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextureSource &&
+          textureId == other.textureId &&
+          frameIndex == other.frameIndex;
+
+  @override
+  int get hashCode => Object.hash(textureId, frameIndex);
 }

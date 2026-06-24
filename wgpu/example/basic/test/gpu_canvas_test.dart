@@ -6,17 +6,19 @@ import 'package:basic_example/gpu_canvas.dart';
 class MockTextureSource implements TextureSource {
   @override
   final int textureId;
-  const MockTextureSource(this.textureId);
+  @override
+  final int frameIndex;
+  const MockTextureSource(this.textureId, {this.frameIndex = 0});
 }
 
 class CountingView extends View {
   int renderCount = 0;
   CountingView()
-      : super(
-          viewId: 0,
-          physicalSize: const ui.Size(100, 100),
-          devicePixelRatio: 2.0,
-        );
+    : super(
+        viewId: 0,
+        physicalSize: const ui.Size(100, 100),
+        devicePixelRatio: 2.0,
+      );
 
   @override
   void renderScene(ui.Scene scene) {
@@ -44,32 +46,26 @@ final theme = ThemeData.dark();
 
 void main() {
   group('GpuCanvas Basic Tests', () {
-    test('sets background texture on View during build', () {
+    test('produces layout with GpuTexturePainter and correct size', () {
       final view = CountingView();
-      
-      final reconciler = reconcile(
-        ContextProvider<View?>(
-          context: viewContext,
-          value: view,
-          child: const GpuCanvas(
-            source: MockTextureSource(42),
-          ),
-        ),
+      final host = MockHost(view);
+
+      final root = view.createRoot(
+        const GpuCanvas(source: MockTextureSource(42)),
+        host,
       );
 
-      expect(view.backgroundTextureId, 42);
-
-      // Verify clean up on unmount
-      reconciler.update(
-        ContextProvider<View?>(
-          context: viewContext,
-          value: view,
-          child: const SizedBox(),
-        ),
-      );
+      final reconciler = reconcile(root);
       reconciler.reconcile();
-      
-      expect(view.backgroundTextureId, isNull);
+
+      final layout = view.layout;
+      expect(layout, isNotNull);
+      expect(layout!.children, isNotEmpty);
+      final childLayout = layout.children!.first;
+      expect(childLayout.painter, isA<GpuTexturePainter>());
+      final painter = childLayout.painter as GpuTexturePainter;
+      expect(painter.source.textureId, 42);
+      expect(childLayout.size, const ui.Size(50, 50));
     });
   });
 
@@ -78,21 +74,22 @@ void main() {
       final view = CountingView();
       final portal = Portal('gpuTestPortal');
       final logs = <String>[];
+      final host = MockHost(view);
 
-      reconcile(
-        ContextProvider<View?>(
-          context: viewContext,
-          value: view,
-          child: GpuCanvas(
-            source: const MockTextureSource(100),
+      final root = view.createRoot(
+        GpuCanvas(
+          source: const MockTextureSource(100),
+          portal: portal,
+          child: Quote(
             portal: portal,
-            child: Quote(
-              portal: portal,
-              children: [LogChild('hello from quote', logs: logs)],
-            ),
+            children: [LogChild('hello from quote', logs: logs)],
           ),
         ),
+        host,
       );
+
+      final reconciler = reconcile(root);
+      reconciler.reconcile();
 
       // Verify that the child quoted in the tree is correctly rendered
       // inside GpuCanvas's portal.

@@ -145,8 +145,9 @@ void main() {
 
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
+    final paintCtx = CanvasPaintContext(canvas, ThemeData.light());
 
-    View.paintNode(canvas, Offset.zero, layoutResult!, ThemeData.light());
+    View.paintNode(paintCtx, Offset.zero, layoutResult!);
 
     expect(drawCalled, isFalse);
   });
@@ -182,7 +183,7 @@ class TestOpacityPainter extends Painter {
   const TestOpacityPainter({required this.onDraw});
 
   @override
-  void draw(Canvas canvas, Offset offset, Layout layout, ThemeData theme) {
+  void draw(PaintContext ctx, Offset offset, Layout layout) {
     onDraw();
   }
 

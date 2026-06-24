@@ -198,7 +198,9 @@ class ItshoverStaticPainter extends Painter {
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+      PaintContext ctx, ui.Offset offset, Layout layout) {
+    final canvas = ctx.canvas;
+    final theme = ctx.theme;
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
 
@@ -301,7 +303,9 @@ class ItshoverAnimatedPainter extends Painter {
 
   @override
   void draw(
-      ui.Canvas canvas, ui.Offset offset, Layout layout, ThemeData theme) {
+      PaintContext ctx, ui.Offset offset, Layout layout) {
+    final canvas = ctx.canvas;
+    final theme = ctx.theme;
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
 

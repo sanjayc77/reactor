@@ -56,13 +56,8 @@ class TextPainter extends Painter {
   const TextPainter(this.paragraph);
 
   @override
-  void draw(
-    ui.Canvas canvas,
-    ui.Offset offset,
-    Layout layout,
-    ThemeData theme,
-  ) {
-    canvas.drawParagraph(paragraph, offset);
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
+    ctx.canvas.drawParagraph(paragraph, offset);
   }
 
   @override

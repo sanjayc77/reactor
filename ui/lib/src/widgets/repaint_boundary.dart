@@ -67,9 +67,10 @@ class RepaintBoundary extends StatelessWidget {
 
         final recorder = ui.PictureRecorder();
         final canvas = ui.Canvas(recorder);
+        final paintCtx = CanvasPaintContext(canvas, theme);
 
         // Record the child's drawing commands
-        View.paintNode(canvas, ui.Offset.zero, childLayout, theme);
+        View.paintNode(paintCtx, ui.Offset.zero, childLayout);
 
         final newPicture = recorder.endRecording();
 
@@ -96,13 +97,9 @@ class RepaintBoundaryPainter extends Painter {
   const RepaintBoundaryPainter(this.picture);
 
   @override
-  void draw(
-    ui.Canvas canvas,
-    ui.Offset offset,
-    Layout layout,
-    ThemeData theme,
-  ) {
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     if (picture != null) {
+      final canvas = ctx.canvas;
       canvas.save();
       canvas.translate(offset.dx, offset.dy);
       canvas.drawPicture(picture!);

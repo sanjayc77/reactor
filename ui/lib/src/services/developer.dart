@@ -53,7 +53,8 @@ ui.Image? captureComponentAsImage(Fiber fiber) {
   // 4. Paint to offscreen recorder
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder);
-  View.paintNode(canvas, ui.Offset.zero, layout, theme);
+  final paintCtx = CanvasPaintContext(canvas, theme);
+  View.paintNode(paintCtx, ui.Offset.zero, layout);
   final picture = recorder.endRecording();
 
   // 5. Convert to ui.Image

@@ -353,6 +353,27 @@ int useVersion<T>(T value, [String? debugLabel]) {
   return currentReconciler.useVersion<T>(value, debugLabel);
 }
 
+/// Public hook: useCounter
+///
+/// Returns a stateful counter value and a stable function to increment it.
+///
+/// Example:
+/// ```dart
+/// final (count, increment) = useCounter(0);
+/// ```
+(int, void Function()) useCounter([int initialValue = 0, String? debugLabel]) {
+  final (state, dispatch) = useReducer<int, void>(
+    (count, _) => count + 1,
+    initialValue,
+    debugLabel ?? 'useCounter',
+  );
+
+  final increment = useCallback(() => dispatch(null), const []);
+
+  return (state, increment);
+}
+
+
 /// Represents the state of an asynchronous operation.
 sealed class AsyncValue<T> {
   const AsyncValue();

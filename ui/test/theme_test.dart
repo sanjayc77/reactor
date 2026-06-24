@@ -164,12 +164,7 @@ class TestThemePainter extends Painter {
   const TestThemePainter();
 
   @override
-  void draw(
-    ui.Canvas canvas,
-    ui.Offset offset,
-    Layout layout,
-    ThemeData theme,
-  ) {}
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {}
 
   @override
   bool operator ==(Object other) => other is TestThemePainter;

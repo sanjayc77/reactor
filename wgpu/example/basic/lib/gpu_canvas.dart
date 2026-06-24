@@ -1,11 +1,11 @@
+import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 
 /// A reactor_ui widget (native / `dart:ui` only) that hosts a GPU rendering
-/// subtree and presents its off-screen texture as the [View]'s bottom-most
-/// compositor layer via `SceneBuilder.addTexture` (zero-copy).
+/// subtree and presents its off-screen texture as a compositor layer via
+/// `SceneBuilder.addTexture` (zero-copy).
 class GpuCanvas extends StatelessWidget {
-  /// Identifies the off-screen GPU texture to composite as the [View]
-  /// background.
+  /// Identifies the off-screen GPU texture to composite.
   final TextureSource source;
 
   /// The GPU hierarchy subtree.
@@ -21,23 +21,35 @@ class GpuCanvas extends StatelessWidget {
 
   @override
   Component? build() {
-    final view = useContext(viewContext);
-
-    // Set the texture ID directly during build so it is available for layout/composite immediately
-    view?.setBackgroundTexture(source.textureId);
-
-    // Clean up when unmounted
-    useEffect(() {
-      return () => view?.setBackgroundTexture(null);
-    }, [view]);
-
     final constraints = useContext(constraintsContext);
 
     return Render(
-      measure: (_) => Layout(size: constraints.maxSize),
+      measure: (_) => Layout(
+        size: constraints.maxSize,
+        painter: GpuTexturePainter(source),
+        data: GpuTextureLayoutData(textureSource: source),
+      ),
       child: portal != null
           ? Unquote(portal: portal!, children: [?child])
           : child,
     );
   }
+}
+
+class GpuTexturePainter extends Painter {
+  final TextureSource source;
+  const GpuTexturePainter(this.source);
+
+  @override
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
+    ctx.addTexture(source.textureId, offset, layout.size);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GpuTexturePainter && source == other.source);
+
+  @override
+  int get hashCode => source.hashCode;
 }

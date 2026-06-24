@@ -13,14 +13,17 @@ import 'main.dart' show GpuHUD;
 /// Interim home: its canonical home is the planned `reactor_ui_wgpu` package,
 /// where `WgpuTextureSource` will be the seam between reactor_ui (GPU-agnostic)
 /// and the flutter_wgpu backend.
-class WgpuTextureSource implements TextureSource {
-  final WgpuTextureController controller;
+// class WgpuTextureSource implements TextureSource {
+//   final WgpuTextureController controller;
 
-  const WgpuTextureSource(this.controller);
+//   const WgpuTextureSource(this.controller, this.frameIndex);
 
-  @override
-  int get textureId => controller.textureId ?? 0;
-}
+//   @override
+//   int get textureId => controller.textureId ?? 0;
+
+//   @override
+//   final int frameIndex;
+// }
 
 /// Native (dart:io) surface controller.
 ///
@@ -95,13 +98,22 @@ class PlatformGpuSurfaceController extends Component {
       return null;
     }, [controller, width, height]);
 
+    final (frameIndex, incrementFrameIndex) = useCounter(0, 'frameIndex');
+    final (textureId, setTextureId) = useState(
+      controller.textureId ?? 0,
+      'textureId',
+    );
+
     final target = useMemo(() {
       return TextureSurfaceTarget(
         getTextureView: () => controller.surface!.textureView,
         present: () {
           controller.surface!.present();
           controller.markFrameAvailableSync();
-          view.composite();
+
+          setTextureId(controller.textureId ?? 0);
+          incrementFrameIndex();
+          // view.composite();
         },
       );
     }, [controller, view]);
@@ -110,7 +122,7 @@ class PlatformGpuSurfaceController extends Component {
       Stack(
         children: [
           GpuCanvas(
-            source: WgpuTextureSource(controller),
+            source: TextureSource(textureId: textureId, frameIndex: frameIndex),
             child: GpuSurface(
               width: width,
               height: height,

@@ -242,11 +242,11 @@ class ContourPainter extends Painter {
 
   @override
   void draw(
-    ui.Canvas canvas,
+    PaintContext ctx,
     ui.Offset offset,
     Layout layout,
-    ThemeData theme,
   ) {
+    final canvas = ctx.canvas;
     canvas.save();
     canvas.translate(offset.dx, offset.dy);
 
