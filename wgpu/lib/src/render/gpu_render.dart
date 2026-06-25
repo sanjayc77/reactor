@@ -1,6 +1,7 @@
 import 'package:gpux/gpux.dart';
 import 'package:reactor_core/reactor_core.dart';
-import 'package:wgpu/wgpu.dart' show WgpuResource;
+import 'wgpu_resource_guard.dart'
+    if (dart.library.io) 'wgpu_resource_guard_native.dart';
 import '../device_provider.dart';
 import '../surface/surface_frame.dart';
 import 'gpu_command.dart';
@@ -52,10 +53,7 @@ class _GpuExecutor extends Component {
       // `GpuSurface` has refreshed the `SurfaceFrame` (or if a stale
       // completion disposed it), `beginRenderPass` would throw. WebGPU views
       // are not `WgpuResource`, so the guard is a no-op there.
-      if (colorView is WgpuResource) {
-        final colorViewResource = colorView as WgpuResource;
-        if (colorViewResource.isDisposed) return null;
-      }
+      if (isResourceDisposed(colorView)) return null;
 
       // 1. Determine clear parameters from gathered commands
       GpuColor clearColor = const GpuColor(0, 0, 0, 1);
