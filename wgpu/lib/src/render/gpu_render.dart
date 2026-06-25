@@ -1,5 +1,6 @@
 import 'package:gpux/gpux.dart';
 import 'package:reactor_core/reactor_core.dart';
+import 'package:wgpu/wgpu.dart' show WgpuResource;
 import '../device_provider.dart';
 import '../surface/surface_frame.dart';
 import 'gpu_command.dart';
@@ -46,6 +47,16 @@ class _GpuExecutor extends Component {
       final colorView = frame.colorView;
       if (colorView == null) return null;
 
+      // Guard against a disposed back-buffer view. On resize, `WgpuSurface`
+      // disposes its cached view synchronously; if this effect re-runs before
+      // `GpuSurface` has refreshed the `SurfaceFrame` (or if a stale
+      // completion disposed it), `beginRenderPass` would throw. WebGPU views
+      // are not `WgpuResource`, so the guard is a no-op there.
+      if (colorView is WgpuResource) {
+        final colorViewResource = colorView as WgpuResource;
+        if (colorViewResource.isDisposed) return null;
+      }
+
       // 1. Determine clear parameters from gathered commands
       GpuColor clearColor = const GpuColor(0, 0, 0, 1);
       GpuLoadOp loadOp = GpuLoadOp.load;
@@ -81,18 +92,21 @@ class _GpuExecutor extends Component {
       device.queue.submit([encoder.finish()]);
 
       // Wait for the GPU to finish execution before presenting!
+      //
+      // The completion fires asynchronously and may land after this effect has
+      // been superseded (a newer colorView / command list / surface size
+      // produced a new effect). Cancellation is driven by reactor's effect
+      // lifecycle (cleanup runs before the next effect), so a stale
+      // completion can never present-and-dispose a back-buffer view that a
+      // later submitted render pass is still rendering into.
+      var cancelled = false;
       device.queue.onSubmittedWorkDone().then((_) {
+        if (cancelled) return;
         frame.present();
       });
 
-      return null;
-    }, [
-      device,
-      frame.colorView != null,
-      frame.width,
-      frame.height,
-      commandList,
-    ]);
+      return () => cancelled = true;
+    }, [device, frame.colorView, frame.width, frame.height, commandList]);
 
     return null;
   }
