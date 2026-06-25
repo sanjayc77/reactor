@@ -30,6 +30,7 @@ export 'src/widgets/decorated_box.dart';
 export 'src/widgets/default_text_style.dart';
 export 'src/widgets/flex.dart';
 export 'src/widgets/fragment.dart';
+export 'src/widgets/gpu_canvas.dart';
 export 'src/widgets/gesture_detector.dart';
 export 'src/widgets/ignore_pointer.dart';
 export 'src/widgets/image.dart';

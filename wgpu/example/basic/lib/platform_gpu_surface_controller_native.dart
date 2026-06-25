@@ -3,7 +3,6 @@ import 'package:flutter_wgpu/flutter_wgpu.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_wgpu/reactor_wgpu.dart';
 
-import 'gpu_canvas.dart';
 import 'main.dart' show GpuHUD;
 
 /// Adapts a [WgpuTextureController] to reactor_ui's native [TextureSource]
