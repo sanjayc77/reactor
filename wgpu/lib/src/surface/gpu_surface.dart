@@ -77,10 +77,10 @@ class GpuSurface extends Component {
       null,
       'GpuSurface:colorView',
     );
-    final (surfaceSize, setSurfaceSize) = useState<(int, int)>(
-      (width, height),
-      'GpuSurface:surfaceSize',
-    );
+    final (surfaceSize, setSurfaceSize) = useState<(int, int)>((
+      width,
+      height,
+    ), 'GpuSurface:surfaceSize');
     final (configVersion, setConfigVersion) = useState(
       0,
       'GpuSurface:configVersion',

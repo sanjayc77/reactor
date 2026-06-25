@@ -530,18 +530,12 @@ class Motion extends Component {
     if (layout) {
       wrapped = Render(
         child: wrapped,
-        measure: (children) {
-          if (children.isEmpty) return const Layout(size: ui.Size.zero);
-          final childLayout = children.first;
-          final animX = x ?? 0.0;
-          final animY = y ?? 0.0;
-          final animW = width ?? childLayout.size.width;
-          final animH = height ?? childLayout.size.height;
-          return childLayout.copyWith(
-            offset: childLayout.offset + ui.Offset(animX, animY),
-            size: ui.Size(animW, animH),
-          );
-        },
+        delegate: MotionLayoutDelegate(
+          x: x,
+          y: y,
+          width: width,
+          height: height,
+        ),
       );
     } else {
       // Apply Render-time transforms
@@ -805,5 +799,31 @@ class _MotionTickerImpl implements MotionTicker {
         setCurrent(nextProps);
       }
     }
+  }
+}
+
+class MotionLayoutDelegate extends LayoutDelegate {
+  final double? x;
+  final double? y;
+  final double? width;
+  final double? height;
+
+  const MotionLayoutDelegate({this.x, this.y, this.width, this.height});
+
+  @override
+  get props => (x, y, width, height);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    if (children.isEmpty) return const Layout(size: ui.Size.zero);
+    final childLayout = children.first;
+    final animX = x ?? 0.0;
+    final animY = y ?? 0.0;
+    final animW = width ?? childLayout.size.width;
+    final animH = height ?? childLayout.size.height;
+    return childLayout.copyWith(
+      offset: childLayout.offset + ui.Offset(animX, animY),
+      size: ui.Size(animW, animH),
+    );
   }
 }

@@ -120,14 +120,12 @@ void main() {
           Opacity(
             opacity: 0.0,
             child: Render(
-              measure: (children) => Layout(
-                size: const Size(10, 10),
-                painter: TestOpacityPainter(
-                  onDraw: () {
-                    drawCalled = true;
-                  },
-                ),
+              painter: TestOpacityPainter(
+                onDraw: () {
+                  drawCalled = true;
+                },
               ),
+              delegate: const FixedSizeLayoutDelegate(Size(10, 10)),
             ),
           ),
         ],

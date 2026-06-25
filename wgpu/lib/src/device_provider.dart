@@ -16,7 +16,7 @@ GpuDevice useGPUDevice() {
 
 /// A component that asynchronously requests a [GpuDevice] and provides it
 /// to its subtree via context.
-/// 
+///
 /// This component delegates platform-specific loading and error rendering
 /// to the application via the [loading] and [errorBuilder] properties.
 class GPUDeviceProvider extends Component {
@@ -52,42 +52,35 @@ class GPUDeviceProvider extends Component {
   });
 
   @override
-  Record? get props => (
-        child,
-        loading,
-        errorBuilder,
-        adapterOptions,
-        deviceDescriptor,
-        gpu,
-      );
+  Record? get props =>
+      (child, loading, errorBuilder, adapterOptions, deviceDescriptor, gpu);
 
   @override
   Iterable<Component>? render() {
     // Asynchronously request the adapter and device.
     // Updates only when options or gpu instance references change.
-    final asyncDevice = useAsync(() async {
-      final gpuInstance = gpu ?? Gpu();
-      final adapter = await gpuInstance.requestAdapter(
-        adapterOptions ?? const GpuRequestAdapterOptions(),
-      );
-      return await adapter.requestDevice(
-        deviceDescriptor ?? const GpuDeviceDescriptor(),
-      );
-    }, [
-      adapterOptions,
-      deviceDescriptor,
-      gpu
-    ], 'GPUDeviceProvider:asyncDevice');
+    final asyncDevice = useAsync(
+      () async {
+        final gpuInstance = gpu ?? Gpu();
+        final adapter = await gpuInstance.requestAdapter(
+          adapterOptions ?? const GpuRequestAdapterOptions(),
+        );
+        return await adapter.requestDevice(
+          deviceDescriptor ?? const GpuDeviceDescriptor(),
+        );
+      },
+      [adapterOptions, deviceDescriptor, gpu],
+      'GPUDeviceProvider:asyncDevice',
+    );
 
     return switch (asyncDevice) {
       AsyncLoading() => loading,
       AsyncError(:final error) => errorBuilder?.call(error),
       AsyncData(:final data) => ContextProvider<GpuDevice?>(
-          context: gpuDeviceContext,
-          value: data,
-          child: child,
-        ),
+        context: gpuDeviceContext,
+        value: data,
+        child: child,
+      ),
     };
   }
 }
-

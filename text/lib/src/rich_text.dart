@@ -25,7 +25,6 @@ class RichText extends StatelessWidget {
 
   @override
   Component? build() {
-    final constraints = useContext(constraintsContext);
     final theme = useContext(themeContext);
     final defaultStyle = useContext(defaultTextStyleContext);
     final inheritedOpacity = useContext(opacityContext);
@@ -44,84 +43,117 @@ class RichText extends StatelessWidget {
     // 3. Wrap everything in a single Render pass
     return Render(
       child: Fragment(children ?? []),
-      measure: (results) {
-        final rootStyle =
-            theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
-        final lineHeight =
-            (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
-        final rootBaseColor = theme.resolve(rootStyle.color);
-        final rootAlpha = rootBaseColor.a * inheritedOpacity;
-        final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
-
-        // Check cache for hit
-        if (cache.isValid(
-          constraints: constraints,
-          results: results,
-          rootStyle: rootStyle,
-          rootColor: rootColor,
-          lineHeight: lineHeight,
-          inheritedOpacity: inheritedOpacity,
-          theme: theme,
-        )) {
-          return cache.layout!;
-        }
-
-        final (positionedChildren, exclusionZones) =
-            _resolveExclusionZones(results, constraints);
-
-        final lines = _steerTextLines(
-          prepared.enginePrepared,
-          exclusionZones,
-          constraints,
-          lineHeight,
-        );
-
-        final paragraphs = _materializeLines(
-          prepared,
-          lines,
-          rootStyle,
-          rootColor,
-          lineHeight,
-          inheritedOpacity,
-          theme,
-        );
-
-        // Final size calculation
-        final double maxW = _calculateMaxWidth(lines, exclusionZones);
-        final double currentHeight = lines.length * lineHeight;
-        final double maxChildHeight = positionedChildren.fold(
-          0.0,
-          (prev, res) => math.max(prev, res.offset.dy + res.size.height),
-        );
-
-        final layout = Layout(
-          size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
-          children: positionedChildren,
-          painter: RichTextPainter(paragraphs),
-        );
-
-        // Update cache
-        cache.update(
-          constraints: constraints,
-          results: results,
-          rootStyle: rootStyle,
-          rootColor: rootColor,
-          lineHeight: lineHeight,
-          inheritedOpacity: inheritedOpacity,
-          theme: theme,
-          layout: layout,
-        );
-
-        return layout;
-      },
+      delegate: RichTextLayoutDelegate(
+        text: text,
+        alignment: alignment,
+        prepared: prepared,
+        cache: cache,
+        theme: theme,
+        defaultStyle: defaultStyle,
+        inheritedOpacity: inheritedOpacity,
+      ),
     );
+  }
+}
+
+class RichTextLayoutDelegate extends LayoutDelegate {
+  final TextSpan text;
+  final Alignment alignment;
+  final PreparedText prepared;
+  final _RichTextCache cache;
+  final ThemeData theme;
+  final TextStyle defaultStyle;
+  final double inheritedOpacity;
+
+  const RichTextLayoutDelegate({
+    required this.text,
+    required this.alignment,
+    required this.prepared,
+    required this.cache,
+    required this.theme,
+    required this.defaultStyle,
+    required this.inheritedOpacity,
+  });
+
+  @override
+  get props =>
+      (text, alignment, prepared, cache, theme, defaultStyle, inheritedOpacity);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final rootStyle =
+        theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
+    final lineHeight = (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
+    final rootBaseColor = theme.resolve(rootStyle.color);
+    final rootAlpha = rootBaseColor.a * inheritedOpacity;
+    final rootColor = rootBaseColor.withValues(alpha: rootAlpha);
+
+    // Check cache for hit
+    if (cache.isValid(
+      constraints: constraints,
+      results: children,
+      rootStyle: rootStyle,
+      rootColor: rootColor,
+      lineHeight: lineHeight,
+      inheritedOpacity: inheritedOpacity,
+      theme: theme,
+    )) {
+      return cache.layout!;
+    }
+
+    final (positionedChildren, exclusionZones) =
+        _resolveExclusionZones(children, constraints);
+
+    final lines = _steerTextLines(
+      prepared.enginePrepared,
+      exclusionZones,
+      constraints,
+      lineHeight,
+    );
+
+    final paragraphs = _materializeLines(
+      prepared,
+      lines,
+      rootStyle,
+      rootColor,
+      lineHeight,
+      inheritedOpacity,
+      theme,
+    );
+
+    // Final size calculation
+    final double maxW = _calculateMaxWidth(lines, exclusionZones);
+    final double currentHeight = lines.length * lineHeight;
+    final double maxChildHeight = positionedChildren.fold(
+      0.0,
+      (prev, res) => math.max(prev, res.offset.dy + res.size.height),
+    );
+
+    final layout = Layout(
+      size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
+      children: positionedChildren,
+      painter: RichTextPainter(paragraphs),
+    );
+
+    // Update cache
+    cache.update(
+      constraints: constraints,
+      results: children,
+      rootStyle: rootStyle,
+      rootColor: rootColor,
+      lineHeight: lineHeight,
+      inheritedOpacity: inheritedOpacity,
+      theme: theme,
+      layout: layout,
+    );
+
+    return layout;
   }
 
   (List<Layout>, List<ui.Rect>) _resolveExclusionZones(
     List<Layout> results,
     BoxConstraints constraints,
   ) {
-    // First, find the "intrinsic" size or use constraints
     double maxWidth = 0;
     double maxHeight = 0;
     for (final res in results) {
@@ -268,21 +300,15 @@ class RichTextPainter extends Painter {
   const RichTextPainter(this.paragraphs);
 
   @override
+  get props => (paragraphs,);
+
+  @override
   void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     final canvas = ctx.canvas;
     for (final (p, lineOffset) in paragraphs) {
       canvas.drawParagraph(p, offset + lineOffset);
     }
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is RichTextPainter &&
-          Object.hashAll(paragraphs) == Object.hashAll(other.paragraphs));
-
-  @override
-  int get hashCode => Object.hashAll(paragraphs);
 }
 
 class _RichTextCache {

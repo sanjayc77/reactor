@@ -164,10 +164,7 @@ void main() {
             ],
           ),
         ),
-        measure: (children) {
-          renderedLayout = children.first;
-          return children.first;
-        },
+        delegate: CallbackLayoutDelegate((l) => renderedLayout = l),
       );
 
       view.mount(app, host: mockHost);
@@ -221,25 +218,7 @@ void main() {
         child: _PageSwapWrapper((swapFn) {
           triggerSwap = swapFn;
         }),
-        measure: (children) {
-          final childLayout = children.first;
-          final childWidth = childLayout.size.width;
-
-          // Mimic Page A position vs Page B position
-          ui.Offset offset;
-          if (childWidth == 50.0) {
-            offset = const ui.Offset(20.0, 30.0);
-          } else {
-            offset = const ui.Offset(200.0, 300.0);
-          }
-
-          renderedLayout = Layout(
-            size: childLayout.size,
-            offset: offset,
-            children: [childLayout],
-          );
-          return renderedLayout!;
-        },
+        delegate: _PageSwapLayoutDelegate((l) => renderedLayout = l),
       );
 
       view.mount(app, host: mockHost);
@@ -399,10 +378,7 @@ void main() {
           ),
           child: SizedBox(width: 50, height: 50),
         ),
-        measure: (children) {
-          renderedLayout = children.first;
-          return children.first;
-        },
+        delegate: CallbackLayoutDelegate((l) => renderedLayout = l),
       );
 
       view.mount(app, host: mockHost);
@@ -533,11 +509,10 @@ class _StatefulMotionWrapper extends Component {
           ),
           child: const SizedBox(width: 50, height: 50),
         ),
-        measure: (children) {
-          renderedLayout = children.first;
+        delegate: CallbackLayoutDelegate((l) {
+          renderedLayout = l;
           callback(setAnimate, renderedLayout);
-          return children.first;
-        },
+        }),
       ),
     ];
   }
@@ -622,13 +597,12 @@ class _StatefulLoopingMotionWrapper extends Component {
           ),
           child: const SizedBox(width: 50, height: 50),
         ),
-        measure: (children) {
-          renderedLayout = children.first;
+        delegate: CallbackLayoutDelegate((l) {
+          renderedLayout = l;
           callback((props, loop, alternate) {
             setState((props, loop, alternate));
           }, renderedLayout);
-          return children.first;
-        },
+        }),
       ),
     ];
   }
@@ -661,13 +635,54 @@ class _TimelineLoopWrapper extends Component {
             key: .local('box'),
             child: SizedBox(width: 50, height: 50),
           ),
-          measure: (children) {
-            renderedLayout = children.first;
+          delegate: CallbackLayoutDelegate((l) {
+            renderedLayout = l;
             callback(renderedLayout);
-            return children.first;
-          },
+          }),
         ),
       ),
     ];
+  }
+}
+
+class CallbackLayoutDelegate extends LayoutDelegate {
+  final void Function(Layout) onLayout;
+
+  const CallbackLayoutDelegate(this.onLayout);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final layout = children.isNotEmpty
+        ? children.first
+        : const Layout(size: ui.Size.zero);
+    onLayout(layout);
+    return layout;
+  }
+}
+
+class _PageSwapLayoutDelegate extends LayoutDelegate {
+  final void Function(Layout) onLayout;
+
+  const _PageSwapLayoutDelegate(this.onLayout);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final childLayout = children.first;
+    final childWidth = childLayout.size.width;
+
+    ui.Offset offset;
+    if (childWidth == 50.0) {
+      offset = const ui.Offset(20.0, 30.0);
+    } else {
+      offset = const ui.Offset(200.0, 300.0);
+    }
+
+    final renderedLayout = Layout(
+      size: childLayout.size,
+      offset: offset,
+      children: [childLayout],
+    );
+    onLayout(renderedLayout);
+    return renderedLayout;
   }
 }

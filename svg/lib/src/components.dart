@@ -60,20 +60,42 @@ class VectorGraphic extends Component {
         minHeight: height ?? 0,
         maxHeight: height ?? double.infinity,
       ),
-      measure: (children) {
-        final double w = width ?? pictureInfo.size.width;
-        final double h = height ?? pictureInfo.size.height;
-        return Layout(
-          size: ui.Size(w, h),
-          painter: VectorGraphicPainter(
-            info: pictureInfo,
-            fit: fit,
-            alignment: alignment,
-            color: color,
-            blendMode: colorBlendMode,
-          ),
-        );
-      },
+      painter: VectorGraphicPainter(
+        info: pictureInfo,
+        fit: fit,
+        alignment: alignment,
+        color: color,
+        blendMode: colorBlendMode,
+      ),
+      delegate: VectorGraphicLayoutDelegate(
+        width: width,
+        height: height,
+        pictureInfo: pictureInfo,
+      ),
+    );
+  }
+}
+
+class VectorGraphicLayoutDelegate extends LayoutDelegate {
+  final double? width;
+  final double? height;
+  final _PictureInfo pictureInfo;
+
+  const VectorGraphicLayoutDelegate({
+    this.width,
+    this.height,
+    required this.pictureInfo,
+  });
+
+  @override
+  get props => (width, height, pictureInfo);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final double w = width ?? pictureInfo.size.width;
+    final double h = height ?? pictureInfo.size.height;
+    return Layout(
+      size: ui.Size(w, h),
     );
   }
 }
@@ -293,6 +315,9 @@ class VectorGraphicPainter extends Painter {
   });
 
   @override
+  get props => (info, fit, alignment, color, blendMode);
+
+  @override
   void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     _paintGraphic(
       ctx.canvas,
@@ -305,23 +330,4 @@ class VectorGraphicPainter extends Painter {
       blendMode,
     );
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is VectorGraphicPainter &&
-          info == other.info &&
-          fit == other.fit &&
-          alignment == other.alignment &&
-          color == other.color &&
-          blendMode == other.blendMode);
-
-  @override
-  int get hashCode => Object.hash(
-        info,
-        fit,
-        alignment,
-        color,
-        blendMode,
-      );
 }

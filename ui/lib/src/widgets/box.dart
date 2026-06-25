@@ -27,13 +27,8 @@ class Box extends StatelessWidget {
     return Render(
       child: child,
       constraints: BoxConstraints.tight(finalSize),
-      measure: (children) => Layout(
-        size: finalSize,
-        painter: BoxPainter(color),
-        children: children.isNotEmpty
-            ? [children.first.copyWith(offset: Offset.zero)]
-            : null,
-      ),
+      painter: BoxPainter(color),
+      delegate: const FillLayoutDelegate(),
     );
   }
 }
@@ -44,15 +39,11 @@ class BoxPainter extends Painter {
   const BoxPainter(this.color);
 
   @override
+  get props => (color,);
+
+  @override
   void draw(PaintContext ctx, Offset offset, Layout layout) {
     final paint = Paint()..color = ctx.theme.resolve(color);
     ctx.canvas.drawRect(offset & layout.size, paint);
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || (other is BoxPainter && color == other.color);
-
-  @override
-  int get hashCode => color.hashCode;
 }

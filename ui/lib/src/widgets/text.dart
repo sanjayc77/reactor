@@ -42,9 +42,9 @@ class Text extends StatelessWidget {
     }, [text, style, defaultStyle, theme, constraints.maxWidth]);
 
     return Render(
-      measure: (children) => Layout(
-        size: ui.Size(paragraph.longestLine, paragraph.height),
-        painter: TextPainter(paragraph),
+      painter: TextPainter(paragraph),
+      delegate: FixedSizeLayoutDelegate(
+        ui.Size(paragraph.longestLine, paragraph.height),
       ),
     );
   }
@@ -56,15 +56,10 @@ class TextPainter extends Painter {
   const TextPainter(this.paragraph);
 
   @override
+  get props => (paragraph,);
+
+  @override
   void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     ctx.canvas.drawParagraph(paragraph, offset);
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is TextPainter && paragraph == other.paragraph);
-
-  @override
-  int get hashCode => paragraph.hashCode;
 }

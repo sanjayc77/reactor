@@ -227,10 +227,8 @@ class SvgContourViewer extends Component {
 
     return Render(
       constraints: BoxConstraints.tight(ui.Size(size, size)),
-      measure: (_) => Layout(
-        size: ui.Size(size, size),
-        painter: ContourPainter(path),
-      ),
+      painter: ContourPainter(path),
+      delegate: const FillLayoutDelegate(),
     );
   }
 }

@@ -197,8 +197,7 @@ class ItshoverStaticPainter extends Painter {
   });
 
   @override
-  void draw(
-      PaintContext ctx, ui.Offset offset, Layout layout) {
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     final canvas = ctx.canvas;
     final theme = ctx.theme;
     canvas.save();
@@ -277,15 +276,7 @@ class ItshoverStaticPainter extends Painter {
   }
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ItshoverStaticPainter &&
-          spec == other.spec &&
-          color == other.color &&
-          strokeWidth == other.strokeWidth);
-
-  @override
-  int get hashCode => Object.hash(spec, color, strokeWidth);
+  get props => (spec, color, strokeWidth);
 }
 
 class ItshoverAnimatedPainter extends Painter {
@@ -302,8 +293,7 @@ class ItshoverAnimatedPainter extends Painter {
   });
 
   @override
-  void draw(
-      PaintContext ctx, ui.Offset offset, Layout layout) {
+  void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     final canvas = ctx.canvas;
     final theme = ctx.theme;
     canvas.save();
@@ -506,14 +496,5 @@ class ItshoverAnimatedPainter extends Painter {
   }
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ItshoverAnimatedPainter &&
-          spec == other.spec &&
-          playerState == other.playerState &&
-          color == other.color &&
-          strokeWidth == other.strokeWidth);
-
-  @override
-  int get hashCode => Object.hash(spec, playerState, color, strokeWidth);
+  get props => (spec, playerState, color, strokeWidth);
 }

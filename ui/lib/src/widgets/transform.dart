@@ -55,28 +55,50 @@ class Transform extends StatelessWidget {
   Component? build() {
     return Render(
       child: child,
-      measure: (children) {
-        if (children.isEmpty) return const Layout(size: ui.Size.zero);
-
-        final childLayout = children.first;
-        Matrix4 effectiveTransform = transform;
-
-        if (alignment != null || origin != null) {
-          final ui.Offset translation =
-              (alignment?.resolve(childLayout.size) ?? ui.Offset.zero) +
-              (origin ?? ui.Offset.zero);
-          effectiveTransform =
-              Matrix4.translationValues(translation.dx, translation.dy, 0.0) *
-              transform *
-              Matrix4.translationValues(-translation.dx, -translation.dy, 0.0);
-        }
-
-        if (effectiveTransform == Matrix4.identity()) {
-          return childLayout;
-        }
-
-        return childLayout.copyWith(transform: effectiveTransform);
-      },
+      delegate: TransformLayoutDelegate(
+        transform: transform,
+        alignment: alignment,
+        origin: origin,
+      ),
     );
+  }
+}
+
+class TransformLayoutDelegate extends LayoutDelegate {
+  final Matrix4 transform;
+  final Alignment? alignment;
+  final ui.Offset? origin;
+
+  const TransformLayoutDelegate({
+    required this.transform,
+    this.alignment,
+    this.origin,
+  });
+
+  @override
+  get props => (transform, alignment, origin);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    if (children.isEmpty) return const Layout(size: ui.Size.zero);
+
+    final childLayout = children.first;
+    Matrix4 effectiveTransform = transform;
+
+    if (alignment != null || origin != null) {
+      final ui.Offset translation =
+          (alignment?.resolve(childLayout.size) ?? ui.Offset.zero) +
+          (origin ?? ui.Offset.zero);
+      effectiveTransform =
+          Matrix4.translationValues(translation.dx, translation.dy, 0.0) *
+          transform *
+          Matrix4.translationValues(-translation.dx, -translation.dy, 0.0);
+    }
+
+    if (effectiveTransform == Matrix4.identity()) {
+      return childLayout;
+    }
+
+    return childLayout.copyWith(transform: effectiveTransform);
   }
 }

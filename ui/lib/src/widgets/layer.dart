@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 
 /// A component that forces a compositor layer (saveLayer) for its subtree.
@@ -28,16 +27,7 @@ class Layer extends StatelessWidget {
     return ContextProvider(
       context: opacityContext,
       value: 1.0,
-      child: Render(
-        isLayer: true,
-        // The layer itself gets the opacity, which the renderer will use
-        // as the alpha for the saveLayer paint.
-        measure: (children) {
-          if (children.isEmpty) return const Layout(size: ui.Size.zero);
-          return children.first.copyWith(opacity: opacity);
-        },
-        child: child,
-      ),
+      child: Render(isLayer: true, opacity: opacity, child: child),
     );
   }
 }

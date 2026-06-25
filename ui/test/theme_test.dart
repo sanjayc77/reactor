@@ -139,12 +139,10 @@ void main() {
     final root = Theme(
       data: customTheme,
       child: Gather<Layout>(
-        children: [
+        children: const [
           Render(
-            measure: (_) => const Layout(
-              size: ui.Size(100, 100),
-              painter: TestThemePainter(),
-            ),
+            painter: TestThemePainter(),
+            delegate: FixedSizeLayoutDelegate(ui.Size(100, 100)),
           ),
         ],
         then: (results) {

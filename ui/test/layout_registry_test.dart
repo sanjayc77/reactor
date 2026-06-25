@@ -124,10 +124,10 @@ void main() {
     final app = Padding(
       padding: const EdgeInsets.all(25.0),
       child: Render(
-        measure: (results) {
-          exposedFiber = useFiber();
-          return const Layout(size: ui.Size(50, 50));
-        },
+        delegate: TestFiberLayoutDelegate(
+          (f) => exposedFiber = f,
+          const ui.Size(50, 50),
+        ),
       ),
     );
 
@@ -159,10 +159,10 @@ void main() {
       final app = Padding(
         padding: const EdgeInsets.all(25.0),
         child: Render(
-          measure: (results) {
-            exposedFiber = useFiber();
-            return const Layout(size: ui.Size(50, 50));
-          },
+          delegate: TestFiberLayoutDelegate(
+            (f) => exposedFiber = f,
+            const ui.Size(50, 50),
+          ),
         ),
       );
 
@@ -184,4 +184,20 @@ void main() {
       expect(geom2, same(geom1));
     },
   );
+}
+
+class TestFiberLayoutDelegate extends LayoutDelegate {
+  final void Function(IFiber) onFiber;
+  final ui.Size size;
+
+  const TestFiberLayoutDelegate(this.onFiber, this.size);
+
+  @override
+  get props => (size,);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    onFiber(useFiber());
+    return Layout(size: size);
+  }
 }

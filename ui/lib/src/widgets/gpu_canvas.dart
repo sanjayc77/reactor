@@ -21,11 +21,9 @@ class GpuCanvas extends StatelessWidget {
 
   @override
   Component? build() {
-    final constraints = useContext(constraintsContext);
-
     return Render(
       painter: GpuTexturePainter(source),
-      measure: (_) => Layout(size: constraints.maxSize),
+      delegate: const FillLayoutDelegate(),
       child: portal != null
           ? Unquote(portal: portal!, children: [?child])
           : child,
@@ -38,15 +36,10 @@ class GpuTexturePainter extends Painter {
   const GpuTexturePainter(this.source);
 
   @override
+  get props => (source,);
+
+  @override
   void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
     ctx.addTexture(source.textureId, offset, layout.size);
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is GpuTexturePainter && source == other.source);
-
-  @override
-  int get hashCode => source.hashCode;
 }

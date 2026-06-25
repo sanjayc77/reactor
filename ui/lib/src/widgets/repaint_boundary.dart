@@ -38,55 +38,77 @@ class RepaintBoundary extends StatelessWidget {
 
     return Render(
       child: child,
-      measure: (results) {
-        if (results.isEmpty) return const Layout(size: ui.Size.zero);
+      delegate: RepaintBoundaryLayoutDelegate(
+        pictureRef: pictureRef,
+        lastLayoutRef: lastLayoutRef,
+        theme: theme,
+      ),
+    );
+  }
+}
 
-        final childLayout = results.first;
+class RepaintBoundaryLayoutDelegate extends LayoutDelegate {
+  final Ref<ui.Picture?> pictureRef;
+  final Ref<Layout?> lastLayoutRef;
+  final ThemeData theme;
 
-        // If the child's Layout is value-equal to the last one we measured,
-        // and we have a cached picture, reuse it.
-        if (pictureRef.value != null &&
-            lastLayoutRef.value != null &&
-            (identical(childLayout, lastLayoutRef.value) ||
-                childLayout == lastLayoutRef.value)) {
-          return Layout(
-            size: childLayout.size,
-            painter: RepaintBoundaryPainter(pictureRef.value),
-            // Preserves children for hit-testing & tracking!
-            children: [childLayout],
-            // Bypasses paint tree recursion!
-            paintChildren: false,
-          );
-        }
+  const RepaintBoundaryLayoutDelegate({
+    required this.pictureRef,
+    required this.lastLayoutRef,
+    required this.theme,
+  });
 
-        // Otherwise, child layout has changed or this is the first frame.
-        // We must re-record the child layout.
+  @override
+  get props => (pictureRef, lastLayoutRef, theme);
 
-        // Cleanup the previous picture to prevent native VRAM memory leaks
-        pictureRef.value?.dispose();
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    if (children.isEmpty) return const Layout(size: ui.Size.zero);
 
-        final recorder = ui.PictureRecorder();
-        final canvas = ui.Canvas(recorder);
-        final paintCtx = CanvasPaintContext(canvas, theme);
+    final childLayout = children.first;
 
-        // Record the child's drawing commands
-        View.paintNode(paintCtx, ui.Offset.zero, childLayout);
+    // If the child's Layout is value-equal to the last one we measured,
+    // and we have a cached picture, reuse it.
+    if (pictureRef.value != null &&
+        lastLayoutRef.value != null &&
+        (identical(childLayout, lastLayoutRef.value) ||
+            childLayout == lastLayoutRef.value)) {
+      return Layout(
+        size: childLayout.size,
+        painter: RepaintBoundaryPainter(pictureRef.value),
+        // Preserves children for hit-testing & tracking!
+        children: [childLayout],
+        // Bypasses paint tree recursion!
+        paintChildren: false,
+      );
+    }
 
-        final newPicture = recorder.endRecording();
+    // Otherwise, child layout has changed or this is the first frame.
+    // We must re-record the child layout.
 
-        // Update references
-        pictureRef.value = newPicture;
-        lastLayoutRef.value = childLayout;
+    // Cleanup the previous picture to prevent native VRAM memory leaks
+    pictureRef.value?.dispose();
 
-        return Layout(
-          size: childLayout.size,
-          painter: RepaintBoundaryPainter(newPicture),
-          // Preserves children for hit-testing & tracking!
-          children: [childLayout],
-          // Bypasses paint tree recursion!
-          paintChildren: false,
-        );
-      },
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final paintCtx = CanvasPaintContext(canvas, theme);
+
+    // Record the child's drawing commands
+    View.paintNode(paintCtx, ui.Offset.zero, childLayout);
+
+    final newPicture = recorder.endRecording();
+
+    // Update references
+    pictureRef.value = newPicture;
+    lastLayoutRef.value = childLayout;
+
+    return Layout(
+      size: childLayout.size,
+      painter: RepaintBoundaryPainter(newPicture),
+      // Preserves children for hit-testing & tracking!
+      children: [childLayout],
+      // Bypasses paint tree recursion!
+      paintChildren: false,
     );
   }
 }
@@ -95,6 +117,9 @@ class RepaintBoundaryPainter extends Painter {
   final ui.Picture? picture;
 
   const RepaintBoundaryPainter(this.picture);
+
+  @override
+  get props => (picture,);
 
   @override
   void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
@@ -106,12 +131,4 @@ class RepaintBoundaryPainter extends Painter {
       canvas.restore();
     }
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is RepaintBoundaryPainter && picture == other.picture);
-
-  @override
-  int get hashCode => picture.hashCode;
 }

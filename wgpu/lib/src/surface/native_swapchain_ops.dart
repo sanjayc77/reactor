@@ -26,8 +26,7 @@ bool nativeResizeSwapchain(int surfaceId, int width, int height) => false;
 
 /// Acquires the current frame's back-buffer texture view from a native
 /// swapchain. Returns a mock view on non-native platforms.
-GpuTextureView nativeAcquireTextureView(int surfaceId) =>
-    MockGpuTextureView();
+GpuTextureView nativeAcquireTextureView(int surfaceId) => MockGpuTextureView();
 
 /// Presents the current frame of a native swapchain. No-op on non-native
 /// platforms.

@@ -59,7 +59,8 @@ Object? webConfigureCanvas(
   Object canvas,
   GpuTextureFormat format,
 ) {
-  final ctx = context as WebGpuCanvasContext? ??
+  final ctx =
+      context as WebGpuCanvasContext? ??
       WebGpuCanvasContext.fromCanvas(canvas as JSObject);
   ctx.configure(device: device as WebGpuDevice, format: format);
   return ctx;

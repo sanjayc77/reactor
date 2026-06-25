@@ -30,14 +30,13 @@ class Render extends Component {
   final BoxConstraints? constraints;
 
   /// Defines how to measure this fragment and its children.
-  /// If null, defaults to a passthrough that returns the first child's layout.
   ///
   /// This is the **positional/reflow** concern. Changing it (or [child])
   /// triggers a full re-measurement.
-  final LayoutCallback measure;
+  final LayoutDelegate delegate;
 
   /// The painter that draws this node. This is a **visual/repaint** concern:
-  /// changing it (with [measure] and [child] unchanged) triggers a repaint
+  /// changing it (with [delegate] and [child] unchanged) triggers a repaint
   /// without reflowing the child subtree.
   final Painter? painter;
 
@@ -61,15 +60,27 @@ class Render extends Component {
     Key? key,
     this.child,
     this.constraints,
-    LayoutCallback? measure,
+    this.delegate = const PassthroughLayoutDelegate(),
     this.painter,
     this.opacity,
     this.theme,
     this.data,
     this.isLayer = false,
     this.hitTestable = true,
-  }) : measure = measure ?? passthrough,
-       super(key: key);
+  }) : super(key: key);
+
+  @override
+  Record? get props => (
+    child,
+    constraints,
+    delegate,
+    painter,
+    opacity,
+    theme,
+    data,
+    isLayer,
+    hitTestable,
+  );
 
   @override
   Map<String, dynamic> toDebugJSON() => {
@@ -86,14 +97,15 @@ class Render extends Component {
     final parentConstraints = useContext(constraintsContext);
 
     // Cache of the last measured child-layout results, keyed by the positional
-    // identity of the inputs (measure closure + child component). A visual-only
+    // identity of the inputs (delegate + child component). A visual-only
     // dirty reuses these without re-Gathering/re-measuring the child subtree.
     final cacheRef = useRef<_MeasuredCache?>(null);
+    final innerConstraints = constraints ?? parentConstraints;
 
     Layout buildLayout(List<Layout> results) {
-      final base = measure(results);
+      final base = delegate.performLayout(innerConstraints, results);
       final effectiveOpacity =
-          (base.opacity ?? opacity ?? 1.0) * inheritedOpacity;
+          (opacity ?? base.opacity ?? 1.0) * inheritedOpacity;
       final finalized = base.copyWith(
         painter: painter ?? base.painter,
         opacity: effectiveOpacity,
@@ -109,11 +121,12 @@ class Render extends Component {
 
     // --- Visual-only fast path (repaint without reflow) -------------------
     // The reconciler dirtied us because a visual prop (painter/opacity/theme/
-    // data) changed. If the positional inputs (measure + child) are identical,
+    // data) changed. If the positional inputs (delegate + child) are identical,
     // reuse the cached child results and skip the Gather + child reconcile.
     final cached = cacheRef.value;
-    final positionalUnchanged = cached != null &&
-        identical(cached.measure, measure) &&
+    final positionalUnchanged =
+        cached != null &&
+        cached.delegate == delegate &&
         identical(cached.child, child);
 
     // Leaf nodes never need to Gather; they only measure and draw themselves.
@@ -126,8 +139,6 @@ class Render extends Component {
     }
 
     // --- Positional path (reflow) -----------------------------------------
-    final innerConstraints = constraints ?? parentConstraints;
-
     return Gather<Layout>(
       children: [
         innerConstraints == parentConstraints
@@ -140,7 +151,7 @@ class Render extends Component {
       ],
       then: (results) {
         cacheRef.value = _MeasuredCache(
-          measure: measure,
+          delegate: delegate,
           child: child,
           results: results,
         );
@@ -159,12 +170,12 @@ class Render extends Component {
 /// Cached result of a positional measurement, used to skip reflow on
 /// visual-only changes.
 class _MeasuredCache {
-  final LayoutCallback measure;
+  final LayoutDelegate delegate;
   final Component? child;
   final List<Layout> results;
 
   const _MeasuredCache({
-    required this.measure,
+    required this.delegate,
     required this.child,
     required this.results,
   });

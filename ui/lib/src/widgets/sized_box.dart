@@ -50,17 +50,24 @@ class SizedBox extends StatelessWidget {
     return Render(
       child: child,
       constraints: tightConstraints,
-      measure: (children) {
-        final size = tightConstraints.constrain(
-          children.isNotEmpty ? children.first.size : ui.Size.zero,
-        );
-        return Layout(
-          size: size,
-          children: children.isNotEmpty
-              ? [children.first.copyWith(offset: ui.Offset.zero)]
-              : null,
-        );
-      },
+      delegate: const SizedBoxLayoutDelegate(),
+    );
+  }
+}
+
+class SizedBoxLayoutDelegate extends LayoutDelegate {
+  const SizedBoxLayoutDelegate();
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final size = constraints.constrain(
+      children.isNotEmpty ? children.first.size : ui.Size.zero,
+    );
+    return Layout(
+      size: size,
+      children: children.isNotEmpty
+          ? [children.first.copyWith(offset: ui.Offset.zero)]
+          : null,
     );
   }
 }

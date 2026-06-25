@@ -211,99 +211,118 @@ class ConsumerComponent extends Component {
 
 void main() {
   test(
-      'GPUDeviceProvider renders loading state and then child once resolved',
-      () async {
-    final expectedDevice = FakeGpuDevice();
-    final adapter = FakeGpuAdapter(device: expectedDevice);
-    final gpu = FakeGpuInstance(adapter: adapter);
+    'GPUDeviceProvider renders loading state and then child once resolved',
+    () async {
+      final expectedDevice = FakeGpuDevice();
+      final adapter = FakeGpuAdapter(device: expectedDevice);
+      final gpu = FakeGpuInstance(adapter: adapter);
 
-    GpuDevice? resolvedDevice;
-    bool isUpdateRequested = false;
+      GpuDevice? resolvedDevice;
+      bool isUpdateRequested = false;
 
-    final provider = GPUDeviceProvider(
-      gpu: gpu,
-      loading: const TextComponent('Loading GPU', key: 'loading-key'),
-      child: ConsumerComponent(
-        key: 'consumer-key',
-        onDeviceReady: (device) {
-          resolvedDevice = device;
-        },
-      ),
-    );
+      final provider = GPUDeviceProvider(
+        gpu: gpu,
+        loading: const TextComponent('Loading GPU', key: 'loading-key'),
+        child: ConsumerComponent(
+          key: 'consumer-key',
+          onDeviceReady: (device) {
+            resolvedDevice = device;
+          },
+        ),
+      );
 
-    final reconciler = Reconciler(provider, (_) {
-      isUpdateRequested = true;
-    });
+      final reconciler = Reconciler(provider, (_) {
+        isUpdateRequested = true;
+      });
 
-    // 1. Initial Render: Should show loading screen
-    reconciler.reconcile();
+      // 1. Initial Render: Should show loading screen
+      reconciler.reconcile();
 
-    final loadingFiber =
-        findComponentWithKey(reconciler.rootFiber, 'loading-key');
-    expect(loadingFiber, isNotNull);
-    expect((loadingFiber!.component as TextComponent).text,
-        equals('Loading GPU'));
-    expect(resolvedDevice, isNull);
+      final loadingFiber = findComponentWithKey(
+        reconciler.rootFiber,
+        'loading-key',
+      );
+      expect(loadingFiber, isNotNull);
+      expect(
+        (loadingFiber!.component as TextComponent).text,
+        equals('Loading GPU'),
+      );
+      expect(resolvedDevice, isNull);
 
-    // 2. Wait for async device request to resolve
-    isUpdateRequested = false;
-    await Future.delayed(const Duration(milliseconds: 20));
-    expect(isUpdateRequested, isTrue);
+      // 2. Wait for async device request to resolve
+      isUpdateRequested = false;
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(isUpdateRequested, isTrue);
 
-    // 3. Reconcile/render with resolved device
-    reconciler.reconcile();
+      // 3. Reconcile/render with resolved device
+      reconciler.reconcile();
 
-    // The loading fiber should be gone, and consumer should be rendered
-    final postLoadingFiber =
-        findComponentWithKey(reconciler.rootFiber, 'loading-key');
-    expect(postLoadingFiber, isNull);
+      // The loading fiber should be gone, and consumer should be rendered
+      final postLoadingFiber = findComponentWithKey(
+        reconciler.rootFiber,
+        'loading-key',
+      );
+      expect(postLoadingFiber, isNull);
 
-    final consumerFiber =
-        findComponentWithKey(reconciler.rootFiber, 'consumer-key');
-    expect(consumerFiber, isNotNull);
-    expect(resolvedDevice, same(expectedDevice));
-  });
+      final consumerFiber = findComponentWithKey(
+        reconciler.rootFiber,
+        'consumer-key',
+      );
+      expect(consumerFiber, isNotNull);
+      expect(resolvedDevice, same(expectedDevice));
+    },
+  );
 
-  test('GPUDeviceProvider renders error fallback when async request fails',
-      () async {
-    final gpu = FakeGpuInstance(error: 'Failed to request adapter');
+  test(
+    'GPUDeviceProvider renders error fallback when async request fails',
+    () async {
+      final gpu = FakeGpuInstance(error: 'Failed to request adapter');
 
-    final provider = GPUDeviceProvider(
-      gpu: gpu,
-      loading: const TextComponent('Loading GPU', key: 'loading-key'),
-      errorBuilder: (error) => TextComponent('Error: $error', key: 'error-key'),
-      child: ConsumerComponent(
-        key: 'consumer-key',
-        onDeviceReady: (_) {},
-      ),
-    );
+      final provider = GPUDeviceProvider(
+        gpu: gpu,
+        loading: const TextComponent('Loading GPU', key: 'loading-key'),
+        errorBuilder: (error) =>
+            TextComponent('Error: $error', key: 'error-key'),
+        child: ConsumerComponent(key: 'consumer-key', onDeviceReady: (_) {}),
+      );
 
-    bool isUpdateRequested = false;
-    final reconciler = Reconciler(provider, (_) {
-      isUpdateRequested = true;
-    });
+      bool isUpdateRequested = false;
+      final reconciler = Reconciler(provider, (_) {
+        isUpdateRequested = true;
+      });
 
-    // 1. Initial Render: Should show loading
-    reconciler.reconcile();
-    expect(findComponentWithKey(reconciler.rootFiber, 'loading-key'),
-        isNotNull);
+      // 1. Initial Render: Should show loading
+      reconciler.reconcile();
+      expect(
+        findComponentWithKey(reconciler.rootFiber, 'loading-key'),
+        isNotNull,
+      );
 
-    // 2. Wait for failure
-    await Future.delayed(const Duration(milliseconds: 20));
-    expect(isUpdateRequested, isTrue);
+      // 2. Wait for failure
+      await Future.delayed(const Duration(milliseconds: 20));
+      expect(isUpdateRequested, isTrue);
 
-    // 3. Reconcile
-    reconciler.reconcile();
+      // 3. Reconcile
+      reconciler.reconcile();
 
-    // Should show error and not show loading or consumer
-    expect(findComponentWithKey(reconciler.rootFiber, 'loading-key'), isNull);
-    expect(findComponentWithKey(reconciler.rootFiber, 'consumer-key'), isNull);
+      // Should show error and not show loading or consumer
+      expect(findComponentWithKey(reconciler.rootFiber, 'loading-key'), isNull);
+      expect(
+        findComponentWithKey(reconciler.rootFiber, 'consumer-key'),
+        isNull,
+      );
 
-    final errorFiber = findComponentWithKey(reconciler.rootFiber, 'error-key');
-    expect(errorFiber, isNotNull);
-    expect((errorFiber!.component as TextComponent).text,
-        contains('Failed to request adapter'));
-  });
+      final errorFiber = findComponentWithKey(
+        reconciler.rootFiber,
+        'error-key',
+      );
+      expect(errorFiber, isNotNull);
+      expect(
+        (errorFiber!.component as TextComponent).text,
+        contains('Failed to request adapter'),
+      );
+    },
+  );
 
   test('useGPUDevice throws StateError when called outside provider', () {
     final consumer = ConsumerComponent(onDeviceReady: (_) {});
@@ -312,4 +331,3 @@ void main() {
     expect(() => reconciler.reconcile(), throwsStateError);
   });
 }
-

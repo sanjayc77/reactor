@@ -87,10 +87,8 @@ Future<Uint8List> _renderPainter(Painter painter) async {
 
   final component = Render(
     constraints: BoxConstraints.tight(const ui.Size(size, size)),
-    measure: (children) => Layout(
-      size: const ui.Size(size, size),
-      painter: painter,
-    ),
+    painter: painter,
+    delegate: const FillLayoutDelegate(),
   );
 
   view.mount(component, host: mockHost);

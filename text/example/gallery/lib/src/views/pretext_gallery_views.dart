@@ -18,12 +18,8 @@ class CircularImage extends StatelessWidget {
     final image = useImage(source);
 
     return Render(
-      measure: (children) {
-        return Layout(
-          size: ui.Size(size, size),
-          painter: CircularImagePainter(image),
-        );
-      },
+      painter: CircularImagePainter(image),
+      delegate: FixedSizeLayoutDelegate(ui.Size(size, size)),
     );
   }
 }
@@ -243,10 +239,8 @@ class PretextDragonFlowView extends StatelessWidget {
             width: bounds.width,
             height: bounds.height,
             child: Render(
-              measure: (children) => Layout(
-                size: bounds.size,
-                painter: DragonPainter(path, bounds),
-              ),
+              painter: DragonPainter(path, bounds),
+              delegate: FixedSizeLayoutDelegate(bounds.size),
             ),
           ),
         ],

@@ -477,7 +477,67 @@ typedef DrawCallback =
       ThemeData theme,
     );
 
-typedef LayoutCallback = Layout Function(List<Layout> children);
+abstract class LayoutDelegate {
+  const LayoutDelegate();
+
+  Record? get props => null;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+    final otherDelegate = other as LayoutDelegate;
+    return props == otherDelegate.props;
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, props);
+
+  Layout performLayout(BoxConstraints constraints, List<Layout> children);
+}
+
+class PassthroughLayoutDelegate extends LayoutDelegate {
+  const PassthroughLayoutDelegate();
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    if (children.isEmpty) return const Layout(size: ui.Size.zero);
+    return children.first;
+  }
+}
+
+class FillLayoutDelegate extends LayoutDelegate {
+  const FillLayoutDelegate();
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    return Layout(
+      size: constraints.maxSize,
+      children: children.isNotEmpty
+          ? [children.first.copyWith(offset: ui.Offset.zero)]
+          : null,
+    );
+  }
+}
+
+class FixedSizeLayoutDelegate extends LayoutDelegate {
+  final ui.Size size;
+
+  const FixedSizeLayoutDelegate(this.size);
+
+  @override
+  get props => (size,);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    return Layout(
+      size: size,
+      children: children.isNotEmpty
+          ? [children.first.copyWith(offset: ui.Offset.zero)]
+          : null,
+    );
+  }
+}
 
 bool listEquals<T>(List<T>? a, List<T>? b) {
   if (identical(a, b)) return true;
@@ -604,6 +664,20 @@ class ScenePaintContext implements PaintContext {
 
 abstract class Painter {
   const Painter();
+
+  Record? get props => null;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other.runtimeType != runtimeType) return false;
+    final otherPainter = other as Painter;
+    return props == otherPainter.props;
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, props);
+
   void draw(PaintContext ctx, ui.Offset offset, Layout layout);
 }
 

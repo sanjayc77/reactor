@@ -81,11 +81,7 @@ class Reconciler {
     this.debug = true,
     this.debugName,
   }) {
-    _rootFiber = Fiber(
-      id: 0,
-      component: rootComponent,
-      reconciler: this,
-    );
+    _rootFiber = Fiber(id: 0, component: rootComponent, reconciler: this);
     // Mark the root as dirty immediately so the first reconcile() mounts it.
     _scheduleUpdate(_rootFiber);
   }
@@ -592,8 +588,8 @@ class Reconciler {
     final state = hook.memoizedState;
     if (state == const Object() ||
         (state != null &&
-         state.runtimeType == Object &&
-         (T == Null || T.toString() == 'void'))) {
+            state.runtimeType == Object &&
+            (T == Null || T.toString() == 'void'))) {
       return null as T;
     }
 

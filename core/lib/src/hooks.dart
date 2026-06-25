@@ -373,7 +373,6 @@ int useVersion<T>(T value, [String? debugLabel]) {
   return (state, increment);
 }
 
-
 /// Represents the state of an asynchronous operation.
 sealed class AsyncValue<T> {
   const AsyncValue();

@@ -16,13 +16,12 @@ int nativeCreateSwapchain(
   int windowHandle,
   int width,
   int height,
-) =>
-    ffi.wgpu_create_swapchain_surface(
-      deviceHandle,
-      windowHandle,
-      width,
-      height,
-    );
+) => ffi.wgpu_create_swapchain_surface(
+  deviceHandle,
+  windowHandle,
+  width,
+  height,
+);
 
 /// Resizes an existing native swapchain. Returns true on success.
 bool nativeResizeSwapchain(int surfaceId, int width, int height) =>

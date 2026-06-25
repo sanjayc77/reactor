@@ -33,18 +33,34 @@ class Overlay extends StatelessWidget {
           value: looseConstraints,
           child: Render(
             child: child,
-            measure: (results) {
-              final layout = Render.passthrough(results);
-              return layout.copyWith(
-                data: OverlayLayoutData(
-                  anchorFiber: parentFiber,
-                  position: position,
-                ),
-              );
-            },
+            delegate: OverlayLayoutDelegate(
+              anchorFiber: parentFiber,
+              position: position,
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class OverlayLayoutDelegate extends LayoutDelegate {
+  final IFiber anchorFiber;
+  final OverlayPosition position;
+
+  const OverlayLayoutDelegate({
+    required this.anchorFiber,
+    required this.position,
+  });
+
+  @override
+  get props => (anchorFiber, position);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final layout = Render.passthrough(children);
+    return layout.copyWith(
+      data: OverlayLayoutData(anchorFiber: anchorFiber, position: position),
     );
   }
 }

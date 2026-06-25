@@ -36,14 +36,12 @@ class ItshoverIcon extends Component {
       return [
         Render(
           constraints: BoxConstraints.tight(ui.Size(size, size)),
-          measure: (children) => Layout(
-            size: ui.Size(size, size),
-            painter: ItshoverStaticPainter(
-              spec: spec,
-              color: color,
-              strokeWidth: strokeWidth,
-            ),
+          painter: ItshoverStaticPainter(
+            spec: spec,
+            color: color,
+            strokeWidth: strokeWidth,
           ),
+          delegate: const FillLayoutDelegate(),
         ),
       ];
     }
@@ -117,15 +115,13 @@ class ItshoverIcon extends Component {
 
     final renderChild = Render(
       constraints: BoxConstraints.tight(ui.Size(size, size)),
-      measure: (children) => Layout(
-        size: ui.Size(size, size),
-        painter: ItshoverAnimatedPainter(
-          spec: spec,
-          playerState: player.currentValues,
-          color: color,
-          strokeWidth: strokeWidth,
-        ),
+      painter: ItshoverAnimatedPainter(
+        spec: spec,
+        playerState: player.currentValues,
+        color: color,
+        strokeWidth: strokeWidth,
       ),
+      delegate: const FillLayoutDelegate(),
     );
 
     if (trigger == ItshoverTrigger.tap) {

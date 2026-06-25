@@ -10,7 +10,7 @@ class StaticBox extends StatelessWidget {
   Component? build() {
     return Render(
       constraints: BoxConstraints.tight(size),
-      measure: (children) => Layout(size: size),
+      delegate: const FillLayoutDelegate(),
     );
   }
 }

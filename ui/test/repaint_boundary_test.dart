@@ -39,14 +39,12 @@ class PaintLoggerBox extends StatelessWidget {
 
     return Render(
       constraints: BoxConstraints.tight(finalSize),
-      measure: (children) => Layout(
-        size: finalSize,
-        painter: PaintLoggerPainter(
-          onDraw: () {
-            paintCount++;
-          },
-        ),
+      painter: PaintLoggerPainter(
+        onDraw: () {
+          paintCount++;
+        },
       ),
+      delegate: const FillLayoutDelegate(),
     );
   }
 }
@@ -81,14 +79,12 @@ class NonMemoizedBox extends Component {
     return [
       Render(
         constraints: BoxConstraints.tight(size),
-        measure: (children) => Layout(
-          size: size,
-          painter: PaintLoggerPainter(
-            onDraw: () {
-              paintCount++;
-            },
-          ),
+        painter: PaintLoggerPainter(
+          onDraw: () {
+            paintCount++;
+          },
         ),
+        delegate: const FillLayoutDelegate(),
       ),
     ];
   }
@@ -279,8 +275,7 @@ void main() {
       Gather<Layout>(
         children: [
           Render(
-            measure: (results) =>
-                Layout(size: const ui.Size(500, 500), children: results),
+            delegate: const FixedSizeLayoutDelegate(ui.Size(500, 500)),
             child: RepaintBoundary(
               child: Builder(
                 builder: () {

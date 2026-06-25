@@ -192,209 +192,211 @@ class _OverlayContainer extends Component {
   Iterable<Component>? render() {
     return Render(
       child: child,
-      measure: (results) {
-        if (results.isEmpty) return const Layout(size: ui.Size.zero);
+      delegate: const _OverlayContainerLayoutDelegate(),
+    );
+  }
+}
 
-        final appLayout = results.first;
-        final overlayLayouts = results
-            .where((r) => r.data is OverlayLayoutData)
-            .toList();
+class _OverlayContainerLayoutDelegate extends LayoutDelegate {
+  const _OverlayContainerLayoutDelegate();
 
-        final positionedOverlays = <Layout>[];
-        final viewportSize = appLayout.size;
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    if (children.isEmpty) return const Layout(size: ui.Size.zero);
 
-        for (final layout in overlayLayouts) {
-          final data = layout.data as OverlayLayoutData;
-          final anchorFiber = data.anchorFiber;
-          final position = data.position;
-          final overlaySize = layout.size;
+    final appLayout = children.first;
+    final overlayLayouts = children
+        .where((r) => r.data is OverlayLayoutData)
+        .toList();
 
-          double targetX = 0;
-          double targetY = 0;
+    final positionedOverlays = <Layout>[];
+    final viewportSize = appLayout.size;
 
-          switch (position) {
-            case ViewportPosition(
-              :final alignment,
-              :final offset,
-              :final collisionBehavior,
-            ):
-              final targetOffset =
-                  alignment.resolve(viewportSize) -
-                  alignment.resolve(overlaySize) +
-                  offset;
-              targetX = targetOffset.dx;
-              targetY = targetOffset.dy;
+    for (final layout in overlayLayouts) {
+      final data = layout.data as OverlayLayoutData;
+      final anchorFiber = data.anchorFiber;
+      final position = data.position;
+      final overlaySize = layout.size;
 
-              if (collisionBehavior == CollisionBehavior.shift) {
-                targetX = targetX.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.width - overlaySize.width),
-                );
-                targetY = targetY.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.height - overlaySize.height),
-                );
-              }
+      double targetX = 0;
+      double targetY = 0;
 
-            case AbsolutePosition(
-              :final globalPosition,
-              :final overlayAlignment,
-              :final collisionBehavior,
-            ):
-              final overlayPoint = overlayAlignment.resolve(overlaySize);
-              targetX = globalPosition.dx - overlayPoint.dx;
-              targetY = globalPosition.dy - overlayPoint.dy;
+      switch (position) {
+        case ViewportPosition(
+          :final alignment,
+          :final offset,
+          :final collisionBehavior,
+        ):
+          final targetOffset =
+              alignment.resolve(viewportSize) -
+              alignment.resolve(overlaySize) +
+              offset;
+          targetX = targetOffset.dx;
+          targetY = targetOffset.dy;
 
-              if (collisionBehavior == CollisionBehavior.shift) {
-                targetX = targetX.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.width - overlaySize.width),
-                );
-                targetY = targetY.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.height - overlaySize.height),
-                );
-              }
-
-            case AnchoredPosition(
-              :final anchorAlignment,
-              :final overlayAlignment,
-              :final offset,
-              :final collisionBehavior,
-            ):
-              final anchorGeom = LayoutTraversal.getGeometry(anchorFiber);
-              final anchorOffset = anchorGeom?.globalOffset ?? ui.Offset.zero;
-              final anchorSize = anchorGeom?.size ?? ui.Size.zero;
-
-              final anchorPoint =
-                  anchorOffset + anchorAlignment.resolve(anchorSize);
-              final overlayPoint = overlayAlignment.resolve(overlaySize);
-
-              final originalX = anchorPoint.dx - overlayPoint.dx + offset.dx;
-              final originalY = anchorPoint.dy - overlayPoint.dy + offset.dy;
-
-              targetX = originalX;
-              targetY = originalY;
-
-              if (collisionBehavior == CollisionBehavior.flip ||
-                  collisionBehavior == CollisionBehavior.flipFit) {
-                final offLeft = originalX < 0;
-                final offRight =
-                    originalX + overlaySize.width > viewportSize.width;
-                if (offLeft || offRight) {
-                  final flippedAnchorAlign = Alignment(
-                    1.0 - anchorAlignment.x,
-                    anchorAlignment.y,
-                  );
-                  final flippedOverlayAlign = Alignment(
-                    1.0 - overlayAlignment.x,
-                    overlayAlignment.y,
-                  );
-                  final flippedAnchorPt =
-                      anchorOffset + flippedAnchorAlign.resolve(anchorSize);
-                  final flippedOverlayPt = flippedOverlayAlign.resolve(
-                    overlaySize,
-                  );
-                  final flippedX =
-                      flippedAnchorPt.dx - flippedOverlayPt.dx + offset.dx;
-
-                  if (_getVisibleAmount(
-                        flippedX,
-                        overlaySize.width,
-                        viewportSize.width,
-                      ) >
-                      _getVisibleAmount(
-                        originalX,
-                        overlaySize.width,
-                        viewportSize.width,
-                      )) {
-                    targetX = flippedX;
-                  }
-                }
-
-                final offTop = originalY < 0;
-                final offBottom =
-                    originalY + overlaySize.height > viewportSize.height;
-                if (offTop || offBottom) {
-                  final flippedAnchorAlign = Alignment(
-                    anchorAlignment.x,
-                    1.0 - anchorAlignment.y,
-                  );
-                  final flippedOverlayAlign = Alignment(
-                    overlayAlignment.x,
-                    1.0 - overlayAlignment.y,
-                  );
-                  final flippedAnchorPt =
-                      anchorOffset + flippedAnchorAlign.resolve(anchorSize);
-                  final flippedOverlayPt = flippedOverlayAlign.resolve(
-                    overlaySize,
-                  );
-                  final flippedY =
-                      flippedAnchorPt.dy - flippedOverlayPt.dy + offset.dy;
-
-                  if (_getVisibleAmount(
-                        flippedY,
-                        overlaySize.height,
-                        viewportSize.height,
-                      ) >
-                      _getVisibleAmount(
-                        originalY,
-                        overlaySize.height,
-                        viewportSize.height,
-                      )) {
-                    targetY = flippedY;
-                  }
-                }
-              }
-
-              if (collisionBehavior == CollisionBehavior.shift ||
-                  collisionBehavior == CollisionBehavior.flipFit) {
-                targetX = targetX.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.width - overlaySize.width),
-                );
-                targetY = targetY.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.height - overlaySize.height),
-                );
-              }
-
-            case RelativeOffsetPosition(
-              :final localOffset,
-              :final overlayAlignment,
-              :final offset,
-              :final collisionBehavior,
-            ):
-              final anchorGeom = LayoutTraversal.getGeometry(anchorFiber);
-              final anchorOffset = anchorGeom?.globalOffset ?? ui.Offset.zero;
-              final anchorPoint = anchorOffset + localOffset;
-              final overlayPoint = overlayAlignment.resolve(overlaySize);
-
-              targetX = anchorPoint.dx - overlayPoint.dx + offset.dx;
-              targetY = anchorPoint.dy - overlayPoint.dy + offset.dy;
-
-              if (collisionBehavior == CollisionBehavior.shift) {
-                targetX = targetX.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.width - overlaySize.width),
-                );
-                targetY = targetY.clamp(
-                  0.0,
-                  math.max(0.0, viewportSize.height - overlaySize.height),
-                );
-              }
+          if (collisionBehavior == CollisionBehavior.shift) {
+            targetX = targetX.clamp(
+              0.0,
+              math.max(0.0, viewportSize.width - overlaySize.width),
+            );
+            targetY = targetY.clamp(
+              0.0,
+              math.max(0.0, viewportSize.height - overlaySize.height),
+            );
           }
 
-          positionedOverlays.add(
-            layout.copyWith(offset: ui.Offset(targetX, targetY)),
-          );
-        }
+        case AbsolutePosition(
+          :final globalPosition,
+          :final overlayAlignment,
+          :final collisionBehavior,
+        ):
+          final overlayPoint = overlayAlignment.resolve(overlaySize);
+          targetX = globalPosition.dx - overlayPoint.dx;
+          targetY = globalPosition.dy - overlayPoint.dy;
 
-        return Layout(
-          size: appLayout.size,
-          children: [appLayout, ...positionedOverlays],
-        );
-      },
+          if (collisionBehavior == CollisionBehavior.shift) {
+            targetX = targetX.clamp(
+              0.0,
+              math.max(0.0, viewportSize.width - overlaySize.width),
+            );
+            targetY = targetY.clamp(
+              0.0,
+              math.max(0.0, viewportSize.height - overlaySize.height),
+            );
+          }
+
+        case AnchoredPosition(
+          :final anchorAlignment,
+          :final overlayAlignment,
+          :final offset,
+          :final collisionBehavior,
+        ):
+          final anchorGeom = LayoutTraversal.getGeometry(anchorFiber);
+          final anchorOffset = anchorGeom?.globalOffset ?? ui.Offset.zero;
+          final anchorSize = anchorGeom?.size ?? ui.Size.zero;
+
+          final anchorPoint =
+              anchorOffset + anchorAlignment.resolve(anchorSize);
+          final overlayPoint = overlayAlignment.resolve(overlaySize);
+
+          final originalX = anchorPoint.dx - overlayPoint.dx + offset.dx;
+          final originalY = anchorPoint.dy - overlayPoint.dy + offset.dy;
+
+          targetX = originalX;
+          targetY = originalY;
+
+          if (collisionBehavior == CollisionBehavior.flip ||
+              collisionBehavior == CollisionBehavior.flipFit) {
+            final offLeft = originalX < 0;
+            final offRight = originalX + overlaySize.width > viewportSize.width;
+            if (offLeft || offRight) {
+              final flippedAnchorAlign = Alignment(
+                1.0 - anchorAlignment.x,
+                anchorAlignment.y,
+              );
+              final flippedOverlayAlign = Alignment(
+                1.0 - overlayAlignment.x,
+                overlayAlignment.y,
+              );
+              final flippedAnchorPt =
+                  anchorOffset + flippedAnchorAlign.resolve(anchorSize);
+              final flippedOverlayPt = flippedOverlayAlign.resolve(overlaySize);
+              final flippedX =
+                  flippedAnchorPt.dx - flippedOverlayPt.dx + offset.dx;
+
+              if (_getVisibleAmount(
+                    flippedX,
+                    overlaySize.width,
+                    viewportSize.width,
+                  ) >
+                  _getVisibleAmount(
+                    originalX,
+                    overlaySize.width,
+                    viewportSize.width,
+                  )) {
+                targetX = flippedX;
+              }
+            }
+
+            final offTop = originalY < 0;
+            final offBottom =
+                originalY + overlaySize.height > viewportSize.height;
+            if (offTop || offBottom) {
+              final flippedAnchorAlign = Alignment(
+                anchorAlignment.x,
+                1.0 - anchorAlignment.y,
+              );
+              final flippedOverlayAlign = Alignment(
+                overlayAlignment.x,
+                1.0 - overlayAlignment.y,
+              );
+              final flippedAnchorPt =
+                  anchorOffset + flippedAnchorAlign.resolve(anchorSize);
+              final flippedOverlayPt = flippedOverlayAlign.resolve(overlaySize);
+              final flippedY =
+                  flippedAnchorPt.dy - flippedOverlayPt.dy + offset.dy;
+
+              if (_getVisibleAmount(
+                    flippedY,
+                    overlaySize.height,
+                    viewportSize.height,
+                  ) >
+                  _getVisibleAmount(
+                    originalY,
+                    overlaySize.height,
+                    viewportSize.height,
+                  )) {
+                targetY = flippedY;
+              }
+            }
+          }
+
+          if (collisionBehavior == CollisionBehavior.shift ||
+              collisionBehavior == CollisionBehavior.flipFit) {
+            targetX = targetX.clamp(
+              0.0,
+              math.max(0.0, viewportSize.width - overlaySize.width),
+            );
+            targetY = targetY.clamp(
+              0.0,
+              math.max(0.0, viewportSize.height - overlaySize.height),
+            );
+          }
+
+        case RelativeOffsetPosition(
+          :final localOffset,
+          :final overlayAlignment,
+          :final offset,
+          :final collisionBehavior,
+        ):
+          final anchorGeom = LayoutTraversal.getGeometry(anchorFiber);
+          final anchorOffset = anchorGeom?.globalOffset ?? ui.Offset.zero;
+          final anchorPoint = anchorOffset + localOffset;
+          final overlayPoint = overlayAlignment.resolve(overlaySize);
+
+          targetX = anchorPoint.dx - overlayPoint.dx + offset.dx;
+          targetY = anchorPoint.dy - overlayPoint.dy + offset.dy;
+
+          if (collisionBehavior == CollisionBehavior.shift) {
+            targetX = targetX.clamp(
+              0.0,
+              math.max(0.0, viewportSize.width - overlaySize.width),
+            );
+            targetY = targetY.clamp(
+              0.0,
+              math.max(0.0, viewportSize.height - overlaySize.height),
+            );
+          }
+      }
+
+      positionedOverlays.add(
+        layout.copyWith(offset: ui.Offset(targetX, targetY)),
+      );
+    }
+
+    return Layout(
+      size: appLayout.size,
+      children: [appLayout, ...positionedOverlays],
     );
   }
 }

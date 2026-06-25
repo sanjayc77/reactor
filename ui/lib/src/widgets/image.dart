@@ -45,23 +45,34 @@ class Image extends StatelessWidget {
 
     return Render(
       constraints: constraints.loosen(),
-      measure: (children) {
-        // If we have explicit width/height, use them.
-        // Otherwise, if we have the image, use its intrinsic size.
-        // Otherwise, fallback to zero.
-        double? w = width;
-        double? h = height;
-
-        if (w == null && h == null && image != null) {
-          w = image.width.toDouble();
-          h = image.height.toDouble();
-        }
-
-        final size = constraints.constrain(ui.Size(w ?? 0, h ?? 0));
-
-        return Layout(size: size, painter: ImagePainter(image));
-      },
+      painter: ImagePainter(image),
+      delegate: ImageLayoutDelegate(image: image, width: width, height: height),
     );
+  }
+}
+
+class ImageLayoutDelegate extends LayoutDelegate {
+  final ui.Image? image;
+  final double? width;
+  final double? height;
+
+  const ImageLayoutDelegate({required this.image, this.width, this.height});
+
+  @override
+  get props => (image, width, height);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    double? w = width;
+    double? h = height;
+
+    if (w == null && h == null && image != null) {
+      w = image!.width.toDouble();
+      h = image!.height.toDouble();
+    }
+
+    final size = constraints.constrain(ui.Size(w ?? 0, h ?? 0));
+    return Layout(size: size);
   }
 }
 
@@ -69,6 +80,9 @@ class ImagePainter extends Painter {
   final ui.Image? image;
 
   const ImagePainter(this.image);
+
+  @override
+  get props => (image,);
 
   @override
   void draw(PaintContext ctx, ui.Offset offset, Layout layout) {
@@ -90,11 +104,4 @@ class ImagePainter extends Painter {
       ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) || (other is ImagePainter && image == other.image);
-
-  @override
-  int get hashCode => image.hashCode;
 }

@@ -18,22 +18,27 @@ class DecoratedBox extends StatelessWidget {
 
   @override
   Component? build() {
-    final constraints = useContext(constraintsContext);
-
     return Render(
       child: child,
-      measure: (children) {
-        final size = constraints.constrain(
-          children.isNotEmpty ? children.first.size : Size.zero,
-        );
-        return Layout(
-          size: size,
-          painter: DecoratedPainter(decoration),
-          children: children.isNotEmpty
-              ? [children.first.copyWith(offset: Offset.zero)]
-              : null,
-        );
-      },
+      painter: DecoratedPainter(decoration),
+      delegate: const DecoratedBoxLayoutDelegate(),
+    );
+  }
+}
+
+class DecoratedBoxLayoutDelegate extends LayoutDelegate {
+  const DecoratedBoxLayoutDelegate();
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    final size = constraints.constrain(
+      children.isNotEmpty ? children.first.size : Size.zero,
+    );
+    return Layout(
+      size: size,
+      children: children.isNotEmpty
+          ? [children.first.copyWith(offset: Offset.zero)]
+          : null,
     );
   }
 }
@@ -42,6 +47,9 @@ class DecoratedPainter extends Painter {
   final BoxDecoration decoration;
 
   const DecoratedPainter(this.decoration);
+
+  @override
+  get props => (decoration,);
 
   @override
   void draw(PaintContext ctx, Offset offset, Layout layout) {
@@ -122,12 +130,4 @@ class DecoratedPainter extends Painter {
       }
     }
   }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is DecoratedPainter && decoration == other.decoration);
-
-  @override
-  int get hashCode => decoration.hashCode;
 }

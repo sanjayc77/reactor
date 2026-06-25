@@ -34,46 +34,68 @@ class Align extends StatelessWidget {
     return Render(
       child: child,
       constraints: constraints.loosen(),
-      measure: (children) {
-        if (children.isEmpty) {
-          return Layout(
-            size: constraints.constrain(
-              Size(
-                widthFactor != null ? 0 : double.infinity,
-                heightFactor != null ? 0 : double.infinity,
-              ),
-            ),
-          );
-        }
+      delegate: AlignLayoutDelegate(
+        alignment: alignment,
+        widthFactor: widthFactor,
+        heightFactor: heightFactor,
+      ),
+    );
+  }
+}
 
-        final childLayout = children.first;
-        final size = constraints.constrain(
+class AlignLayoutDelegate extends LayoutDelegate {
+  final Alignment alignment;
+  final double? widthFactor;
+  final double? heightFactor;
+
+  const AlignLayoutDelegate({
+    required this.alignment,
+    this.widthFactor,
+    this.heightFactor,
+  });
+
+  @override
+  get props => (alignment, widthFactor, heightFactor);
+
+  @override
+  Layout performLayout(BoxConstraints constraints, List<Layout> children) {
+    if (children.isEmpty) {
+      return Layout(
+        size: constraints.constrain(
           Size(
-            widthFactor != null
-                ? childLayout.size.width * widthFactor!
-                : (constraints.maxWidth == double.infinity
-                      ? childLayout.size.width
-                      : constraints.maxWidth),
-            heightFactor != null
-                ? childLayout.size.height * heightFactor!
-                : (constraints.maxHeight == double.infinity
-                      ? childLayout.size.height
-                      : constraints.maxHeight),
+            widthFactor != null ? 0 : double.infinity,
+            heightFactor != null ? 0 : double.infinity,
           ),
-        );
+        ),
+      );
+    }
 
-        final offset = alignment.resolve(
-          Size(
-            size.width - childLayout.size.width,
-            size.height - childLayout.size.height,
-          ),
-        );
+    final childLayout = children.first;
+    final size = constraints.constrain(
+      Size(
+        widthFactor != null
+            ? childLayout.size.width * widthFactor!
+            : (constraints.maxWidth == double.infinity
+                  ? childLayout.size.width
+                  : constraints.maxWidth),
+        heightFactor != null
+            ? childLayout.size.height * heightFactor!
+            : (constraints.maxHeight == double.infinity
+                  ? childLayout.size.height
+                  : constraints.maxHeight),
+      ),
+    );
 
-        return Layout(
-          size: size,
-          children: [childLayout.copyWith(offset: offset)],
-        );
-      },
+    final offset = alignment.resolve(
+      Size(
+        size.width - childLayout.size.width,
+        size.height - childLayout.size.height,
+      ),
+    );
+
+    return Layout(
+      size: size,
+      children: [childLayout.copyWith(offset: offset)],
     );
   }
 }
