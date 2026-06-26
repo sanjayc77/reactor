@@ -206,4 +206,15 @@ class BucketQueue {
     _minDepth = 0;
     _length = 0;
   }
+
+  /// Returns all fibers in the queue.
+  List<Fiber> get toList {
+    final list = <Fiber>[];
+    for (final bucket in _buckets) {
+      if (bucket != null) {
+        list.addAll(bucket);
+      }
+    }
+    return list;
+  }
 }

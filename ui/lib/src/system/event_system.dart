@@ -36,10 +36,8 @@ class EventSystem extends Component {
     pressedRef.value = globalPressedFibers;
 
     useFrame((_) {
-      if (globalTappedFibers.isNotEmpty) {
-        setGlobalTappedFibers(const {});
-      }
-    });
+      setGlobalTappedFibers(const {});
+    }, active: globalTappedFibers.isNotEmpty);
 
     useResource((dispose) {
       view.pointerDispatcher = (ui.PointerData data) {

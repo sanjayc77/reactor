@@ -1,6 +1,9 @@
 import 'package:gpux/gpux.dart';
 import 'package:reactor_core/reactor_core.dart';
 import '../device_provider.dart';
+import '../platform/platform.dart';
+import '../render/gpu_command.dart';
+import '../render/gpu_render_job.dart';
 import 'surface_frame.dart';
 import 'surface_target.dart';
 
@@ -70,38 +73,24 @@ class GpuSurface extends Component {
     final device = useGPUDevice();
     final resolvedFormat = format ?? Gpu().preferredCanvasFormat;
 
-    // 1. Configure (or resize) the surface target when the device, format,
-    //    dimensions, or target instance change. Acquire the initial color
-    //    view immediately so the first frame is renderable.
-    final (colorView, setColorView) = useState<GpuTextureView?>(
-      null,
-      'GpuSurface:colorView',
-    );
-    final (surfaceSize, setSurfaceSize) = useState<(int, int)>((
-      width,
-      height,
-    ), 'GpuSurface:surfaceSize');
-    final (configVersion, setConfigVersion) = useState(
-      0,
-      'GpuSurface:configVersion',
-    );
+    // 1. Synchronous Configuration: If the configuration parameters change,
+    //    reconfigure the target.
+    final lastConfigRef = useRef<Object?>(null);
+    final currentConfig = (device, resolvedFormat, width, height, target);
 
-    useEffect(
-      () {
-        target.configure(
-          device: device,
-          format: resolvedFormat,
-          width: width,
-          height: height,
-        );
-        setColorView(target.acquireTextureView());
-        setSurfaceSize((width, height));
-        setConfigVersion(configVersion + 1);
-        return null;
-      },
-      [device, resolvedFormat, width, height, target],
-      'GpuSurface:configure',
-    );
+    final colorViewRef = useRef<GpuTextureView?>(null);
+
+    if (lastConfigRef.value != currentConfig) {
+      target.configure(
+        device: device,
+        format: resolvedFormat,
+        width: width,
+        height: height,
+      );
+      lastConfigRef.value = currentConfig;
+      // Clear the cached view so we acquire a new one for the new configuration
+      colorViewRef.value = null;
+    }
 
     // 2. Release the target's swapchain resources when it is replaced or
     //    unmounted. Borrowed-ownership contract: only target-owned resources
@@ -115,13 +104,15 @@ class GpuSurface extends Component {
     );
 
     // 3. Manage the depth-stencil texture resource cross-platform.
+    //    We rebuild this synchronously using direct width and height props
+    //    to keep the depth buffer aligned with the swapchain.
     final depthView = useResource<GpuTextureView?>(
       (onDispose) {
         if (depthStencilFormat == null) return null;
 
         final texture = device.createTexture(
-          width: surfaceSize.$1,
-          height: surfaceSize.$2,
+          width: width,
+          height: height,
           format: depthStencilFormat!,
           usage: GpuTextureUsage.renderAttachment,
           label: 'GpuSurface Depth Texture',
@@ -133,30 +124,32 @@ class GpuSurface extends Component {
         });
         return view;
       },
-      [device, surfaceSize.$1, surfaceSize.$2, depthStencilFormat],
+      [device, width, height, depthStencilFormat],
       'GpuSurface:depthView',
     );
 
-    // 4. Build the present callback: present the rendered frame and acquire
-    //    the next back-buffer view.
+    // 4. Build the present callback: present the rendered frame and clear
+    //    the cached back-buffer view (so the next tick acquires a fresh one).
     final present = useCallback(
       () {
         target.present();
-        setColorView(target.acquireTextureView());
-        setConfigVersion(configVersion + 1);
+        colorViewRef.value = null;
       },
-      [target, configVersion],
+      [target],
       'GpuSurface:present',
     );
 
-    // 5. Provide the surface frame downstream.
+    // 5. Provide the surface frame downstream and gather render jobs.
+    //    The colorView is resolved lazily on demand.
     final frame = SurfaceFrame(
-      width: surfaceSize.$1,
-      height: surfaceSize.$2,
+      width: width,
+      height: height,
       pixelRatio: pixelRatio,
       format: resolvedFormat,
       backgroundColor: backgroundColor,
-      colorView: colorView,
+      colorView: () {
+        return colorViewRef.value ??= target.acquireTextureView();
+      },
       depthView: depthView,
       present: present,
     );
@@ -165,8 +158,91 @@ class GpuSurface extends Component {
       ContextProvider<SurfaceFrame?>(
         context: surfaceFrameContext,
         value: frame,
-        child: child,
+        child: Gather<GpuRenderJob>(
+          children: [child],
+          then: (jobs) => [_GpuSurfacePresenter(target: target, jobs: jobs)],
+        ),
       ),
     ];
+  }
+}
+
+/// The private presenter component responsible for compiling, executing,
+/// and presenting all gathered GPU render jobs.
+class _GpuSurfacePresenter extends Component {
+  final GpuSurfaceTarget target;
+  final List<GpuRenderJob> jobs;
+
+  const _GpuSurfacePresenter({required this.target, required this.jobs});
+
+  @override
+  get props => (target, jobs);
+
+  @override
+  Iterable<Component>? render() {
+    final device = useGPUDevice();
+    final frame = useSurfaceFrame();
+
+    useEffect(() {
+      if (target is MockSurfaceTarget) {
+        frame.present();
+        return null;
+      }
+
+      final colorView = frame.colorView;
+      if (colorView == null || colorView.isDisposed) return null;
+
+      // 1. Determine clear parameters from gathered commands or background
+      // color.
+      GpuColor clearColor = frame.backgroundColor ?? const GpuColor(0, 0, 0, 1);
+      GpuLoadOp loadOp = frame.backgroundColor != null
+          ? GpuLoadOp.clear
+          : GpuLoadOp.load;
+
+      for (final job in jobs) {
+        for (final cmd in job.commandList.commands) {
+          if (cmd is GpuClearCommand) {
+            clearColor = cmd.color;
+            loadOp = GpuLoadOp.clear;
+            break; // Use first clear command
+          }
+        }
+      }
+
+      // 2. Begin rendering and execute commands
+      final encoder = device.createCommandEncoder(label: 'GpuRender Encoder');
+      final renderPass = encoder.beginRenderPass(
+        colorAttachments: [
+          GpuColorAttachment(
+            view: colorView,
+            loadOp: loadOp,
+            storeOp: GpuStoreOp.store,
+            clearValue: clearColor,
+          ),
+        ],
+      );
+
+      for (final job in jobs) {
+        for (final cmd in job.commandList.commands) {
+          if (cmd is! GpuClearCommand) {
+            cmd.execute(renderPass);
+          }
+        }
+      }
+
+      renderPass.end();
+      device.queue.submit([encoder.finish()]);
+
+      // 3. Wait for the GPU to finish execution before presenting!
+      var cancelled = false;
+      device.queue.onSubmittedWorkDone().then((_) {
+        if (cancelled) return;
+        frame.present();
+      });
+
+      return () => cancelled = true;
+    }, [device, frame.colorView, frame.width, frame.height, jobs]);
+
+    return null;
   }
 }

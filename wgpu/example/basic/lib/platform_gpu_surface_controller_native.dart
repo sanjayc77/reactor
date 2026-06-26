@@ -91,13 +91,11 @@ class PlatformGpuSurfaceController extends Component {
     GpuDevice device,
     WgpuTextureController controller,
   ) {
-    // Dynamically resize the controller if the physical surface size changes.
-    useEffect(() {
-      if (controller.width != width || controller.height != height) {
-        controller.resize(width, height);
-      }
-      return null;
-    }, [controller, width, height]);
+    // Dynamically resize the controller synchronously during the render phase
+    // if the physical surface size changes, eliminating the 1-frame resize lag.
+    if (controller.width != width || controller.height != height) {
+      controller.resize(width, height);
+    }
 
     final (frameIndex, incrementFrameIndex) = useCounter(0, 'frameIndex');
 

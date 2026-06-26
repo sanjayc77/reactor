@@ -23,8 +23,10 @@ class SurfaceFrame {
   /// The color format of the surface swapchain.
   final GpuTextureFormat format;
 
+  final GpuTextureView? Function() _colorViewGetter;
+
   /// The active texture view for the current frame's color back-buffer.
-  final GpuTextureView? colorView;
+  GpuTextureView? get colorView => _colorViewGetter();
 
   /// An optional depth-stencil texture view for depth testing.
   ///
@@ -42,16 +44,16 @@ class SurfaceFrame {
   final void Function() present;
 
   /// Creates a surface frame snapshot.
-  const SurfaceFrame({
+  SurfaceFrame({
     required this.width,
     required this.height,
     required this.pixelRatio,
     required this.format,
     this.backgroundColor,
-    this.colorView,
+    required GpuTextureView? Function() colorView,
     this.depthView,
     required this.present,
-  });
+  }) : _colorViewGetter = colorView;
 
   @override
   bool operator ==(Object other) =>
