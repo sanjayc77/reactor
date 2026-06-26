@@ -55,9 +55,11 @@ class _GpuExecutor extends Component {
       // are not `WgpuResource`, so the guard is a no-op there.
       if (isResourceDisposed(colorView)) return null;
 
-      // 1. Determine clear parameters from gathered commands
-      GpuColor clearColor = const GpuColor(0, 0, 0, 1);
-      GpuLoadOp loadOp = GpuLoadOp.load;
+      // 1. Determine clear parameters from gathered commands or background color
+      GpuColor clearColor = frame.backgroundColor ?? const GpuColor(0, 0, 0, 1);
+      GpuLoadOp loadOp = frame.backgroundColor != null
+          ? GpuLoadOp.clear
+          : GpuLoadOp.load;
 
       for (final cmd in commandList.commands) {
         if (cmd is GpuClearCommand) {

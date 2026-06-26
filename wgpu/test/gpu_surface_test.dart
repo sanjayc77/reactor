@@ -129,6 +129,7 @@ void main() {
           pixelRatio: 2.0,
           format: GpuTextureFormat.rgba8Unorm,
           depthStencilFormat: GpuTextureFormat.depth24PlusStencil8,
+          backgroundColor: const GpuColor(0.1, 0.2, 0.3, 0.4),
           target: const MockSurfaceTarget('fake_js_canvas_element'),
           child: SurfaceConsumer(
             key: 'consumer-key',
@@ -155,6 +156,10 @@ void main() {
       expect(resolvedContext!.height, equals(600));
       expect(resolvedContext!.pixelRatio, equals(2.0));
       expect(resolvedContext!.format, equals(GpuTextureFormat.rgba8Unorm));
+      expect(
+        resolvedContext!.backgroundColor,
+        equals(const GpuColor(0.1, 0.2, 0.3, 0.4)),
+      );
 
       // Confirm colorView matches mock texture view from the mock target
       expect(resolvedContext!.colorView, isNotNull);

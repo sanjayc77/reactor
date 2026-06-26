@@ -32,6 +32,9 @@ class SurfaceFrame {
   /// (i.e. [GpuSurface.depthStencilFormat] is null).
   final GpuTextureView? depthView;
 
+  /// The background clear color.
+  final GpuColor? backgroundColor;
+
   /// Callback to present the rendered frame and acquire the next back-buffer.
   ///
   /// Downstream renderers call this once they have submitted their command
@@ -44,6 +47,7 @@ class SurfaceFrame {
     required this.height,
     required this.pixelRatio,
     required this.format,
+    this.backgroundColor,
     this.colorView,
     this.depthView,
     required this.present,
@@ -58,6 +62,7 @@ class SurfaceFrame {
           height == other.height &&
           pixelRatio == other.pixelRatio &&
           format == other.format &&
+          backgroundColor == other.backgroundColor &&
           colorView == other.colorView &&
           depthView == other.depthView;
 
@@ -67,6 +72,7 @@ class SurfaceFrame {
       height.hashCode ^
       pixelRatio.hashCode ^
       format.hashCode ^
+      backgroundColor.hashCode ^
       colorView.hashCode ^
       depthView.hashCode;
 }

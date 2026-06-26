@@ -155,6 +155,7 @@ class GpuSurface extends Component {
       height: surfaceSize.$2,
       pixelRatio: pixelRatio,
       format: resolvedFormat,
+      backgroundColor: backgroundColor,
       colorView: colorView,
       depthView: depthView,
       present: present,
