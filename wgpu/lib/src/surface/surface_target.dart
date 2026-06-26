@@ -1,13 +1,6 @@
 import 'package:gpux/gpux.dart';
 
-// Platform-specific surface operations are supplied via conditional imports.
-// Native FFI swapchain ops and web canvas ops are resolved independently so
-// each real implementation file only contains its own platform's logic; the
-// stub branches provide no-op fallbacks for the other platform.
-import 'native_swapchain_ops.dart'
-    if (dart.library.io) 'native_swapchain_ops_native.dart';
-import 'web_canvas_ops.dart'
-    if (dart.library.js_interop) 'web_canvas_ops_web.dart';
+import '../platform/platform.dart';
 
 /// Platform-independent operator for a GPU presentation surface (swapchain).
 ///
@@ -100,7 +93,7 @@ final class NativeSurfaceTarget implements GpuSurfaceTarget {
     required int width,
     required int height,
   }) {
-    final deviceHandle = nativeDeviceHandle(device);
+    final deviceHandle = gpuPlatform.nativeDeviceHandle(device);
     if (deviceHandle == null) {
       _isMockMode = true;
       _width = width;
@@ -110,7 +103,7 @@ final class NativeSurfaceTarget implements GpuSurfaceTarget {
 
     _isMockMode = false;
     if (_surfaceId == 0) {
-      _surfaceId = nativeCreateSwapchain(
+      _surfaceId = gpuPlatform.nativeCreateSwapchain(
         deviceHandle,
         windowHandle,
         width,
@@ -118,15 +111,17 @@ final class NativeSurfaceTarget implements GpuSurfaceTarget {
       );
       if (_surfaceId == 0) {
         throw StateError(
-          'Failed to create native swapchain surface: $nativeLastError()',
+          'Failed to create native swapchain surface: '
+          '${gpuPlatform.nativeLastError()}',
         );
       }
       _width = width;
       _height = height;
     } else if (_width != width || _height != height) {
-      if (!nativeResizeSwapchain(_surfaceId, width, height)) {
+      if (!gpuPlatform.nativeResizeSwapchain(_surfaceId, width, height)) {
         throw StateError(
-          'Failed to resize native swapchain surface: $nativeLastError()',
+          'Failed to resize native swapchain surface: '
+          '${gpuPlatform.nativeLastError()}',
         );
       }
       _width = width;
@@ -142,20 +137,20 @@ final class NativeSurfaceTarget implements GpuSurfaceTarget {
     if (_surfaceId == 0) {
       throw StateError('Surface target has not been configured.');
     }
-    return nativeAcquireTextureView(_surfaceId);
+    return gpuPlatform.nativeAcquireTextureView(_surfaceId);
   }
 
   @override
   void present() {
     if (!_isMockMode && _surfaceId != 0) {
-      nativePresent(_surfaceId);
+      gpuPlatform.nativePresent(_surfaceId);
     }
   }
 
   @override
   void dispose() {
     if (!_isMockMode && _surfaceId != 0) {
-      nativeDestroySwapchain(_surfaceId);
+      gpuPlatform.nativeDestroySwapchain(_surfaceId);
       _surfaceId = 0;
     }
   }
@@ -183,11 +178,17 @@ final class WebSurfaceTarget implements GpuSurfaceTarget {
     required int width,
     required int height,
   }) {
-    _context = webConfigureCanvas(_context, device, canvas, format);
+    _context = gpuPlatform.webConfigureCanvas(
+      _context,
+      device,
+      canvas,
+      format,
+    );
   }
 
   @override
-  GpuTextureView acquireTextureView() => webAcquireTextureView(_context);
+  GpuTextureView acquireTextureView() =>
+      gpuPlatform.webAcquireTextureView(_context);
 
   @override
   void present() {
@@ -196,7 +197,7 @@ final class WebSurfaceTarget implements GpuSurfaceTarget {
 
   @override
   void dispose() {
-    webUnconfigureCanvas(_context);
+    gpuPlatform.webUnconfigureCanvas(_context);
     _context = null;
   }
 }
@@ -275,8 +276,3 @@ final class MockSurfaceTarget implements GpuSurfaceTarget {
   }
 }
 
-/// A mock texture view returned by [MockSurfaceTarget].
-class MockGpuTextureView implements GpuTextureView {
-  @override
-  String label = 'MockGpuTextureView';
-}
