@@ -5,36 +5,16 @@ import 'package:reactor_wgpu/reactor_wgpu.dart';
 
 import 'main.dart' show GpuHUD;
 
-/// Adapts a [WgpuTextureController] to reactor_ui's native [TextureSource]
-/// interface so its off-screen GPU texture is composited as a zero-copy
-/// scene-level `addTexture` background layer via [GpuCanvas].
-///
-/// Interim home: its canonical home is the planned `reactor_ui_wgpu` package,
-/// where `WgpuTextureSource` will be the seam between reactor_ui (GPU-agnostic)
-/// and the flutter_wgpu backend.
-// class WgpuTextureSource implements TextureSource {
-//   final WgpuTextureController controller;
-
-//   const WgpuTextureSource(this.controller, this.frameIndex);
-
-//   @override
-//   int get textureId => controller.textureId ?? 0;
-
-//   @override
-//   final int frameIndex;
-// }
-
 /// Native (dart:io) surface controller.
 ///
-/// Asynchronously initializes a [WgpuTextureController] (an off-screen GPU
-/// texture registered with the engine), then renders a [Stack] with a
-/// [GpuCanvas] (hosting the GPU render loop, composited as the zero-copy
-/// background) and a [GpuHUD] overlay on top.
+/// Drives the GPU rendering tree (GpuSurface and children) in the same
+/// Reconciler loop as the CPU canvas.
 class PlatformGpuSurfaceController extends Component {
   final View view;
   final int width;
   final int height;
   final Component child;
+  final Portal portal;
 
   const PlatformGpuSurfaceController({
     super.key,
@@ -42,14 +22,15 @@ class PlatformGpuSurfaceController extends Component {
     required this.width,
     required this.height,
     required this.child,
+    required this.portal,
   });
 
   @override
-  Record? get props => (view, width, height, child);
+  Record? get props => (view, width, height, child, portal);
 
   @override
   Iterable<Component>? render() {
-    final device = useGPUDevice();
+    final device = useGpuDevice();
 
     // Asynchronously initialize WgpuTextureController using the device handle.
     final asyncController = useAsync(
@@ -91,14 +72,66 @@ class PlatformGpuSurfaceController extends Component {
     GpuDevice device,
     WgpuTextureController controller,
   ) {
-    // Dynamically resize the controller synchronously during the render phase
-    // if the physical surface size changes, eliminating the 1-frame resize lag.
     if (controller.width != width || controller.height != height) {
       controller.resize(width, height);
     }
 
-    final (frameIndex, incrementFrameIndex) = useCounter(0, 'frameIndex');
+    return [
+      Stack(
+        children: [
+          GpuCanvas(
+            portal: portal,
+            source: TextureSource(
+              textureId: controller.textureId ?? 0,
+              frameIndex: 0,
+            ),
+            child: _GpuSurfaceWrapper(
+              portal: portal,
+              device: device,
+              controller: controller,
+              view: view,
+              width: width,
+              height: height,
+              child: child,
+            ),
+          ),
+          const GpuHUD(),
+        ],
+      ),
+    ];
+  }
+}
 
+/// Helper component that reads the portal context, instantiates the GpuSurfaceTarget,
+/// and nests the GpuSurface in the main reconciler tree.
+class _GpuSurfaceWrapper extends Component {
+  final Portal portal;
+  final GpuDevice device;
+  final WgpuTextureController controller;
+  final View view;
+  final int width;
+  final int height;
+  final Component child;
+
+  const _GpuSurfaceWrapper({
+    required this.portal,
+    required this.device,
+    required this.controller,
+    required this.view,
+    required this.width,
+    required this.height,
+    required this.child,
+  });
+
+  @override
+  get props => (portal, device, controller, view, width, height, child);
+
+  @override
+  Iterable<Component>? render() {
+    final quoteState = useContext(portal);
+    final frameIndexRef = useRef<int>(0);
+
+    // Create a stable target that updates only when controller or portal state shifts.
     final target = useMemo(() {
       return TextureSurfaceTarget(
         getTextureView: () => controller.surface!.textureView,
@@ -106,34 +139,30 @@ class PlatformGpuSurfaceController extends Component {
           controller.surface!.present();
           controller.markFrameAvailableSync();
 
-          // `textureId` is stable for the lifetime of the controller (resize
-          // reuses the same engine texture registration), so only a paint
-          // revision bump is needed to reactively dirty GpuCanvas's Render
-          // fiber via the TextureSource equality on GpuTexturePainter.
-          incrementFrameIndex();
+          // Immediately notify the GpuCanvas in the same frame tick.
+          frameIndexRef.value++;
+          quoteState.trigger(
+            TextureSource(
+              textureId: controller.textureId ?? 0,
+              frameIndex: frameIndexRef.value,
+            ),
+          );
         },
       );
-    }, [controller, view]);
+    }, [controller, quoteState]);
 
     return [
-      Stack(
-        children: [
-          GpuCanvas(
-            source: TextureSource(
-              textureId: controller.textureId ?? 0,
-              frameIndex: frameIndex,
-            ),
-            child: GpuSurface(
-              width: width,
-              height: height,
-              pixelRatio: view.devicePixelRatio,
-              format: controller.surface!.format,
-              target: target,
-              child: child,
-            ),
-          ),
-          const GpuHUD(),
-        ],
+      ContextProvider<GpuDevice?>(
+        context: gpuDeviceContext,
+        value: device,
+        child: GpuSurface(
+          width: width,
+          height: height,
+          pixelRatio: view.devicePixelRatio,
+          format: controller.surface!.format,
+          target: target,
+          child: child,
+        ),
       ),
     ];
   }

@@ -17,13 +17,24 @@ class QuoteState {
   /// fiber ID.
   final Map<int, Iterable<Component>> quotes;
 
+  /// Event listeners for cross-reconciler signals.
+  final List<void Function(dynamic)> listeners = [];
+
   /// Creates a new [QuoteState] holding routing details.
-  const QuoteState({
+  QuoteState({
     required this.rootId,
     required this.from,
     required this.to,
     required this.quotes,
   });
+
+  /// Triggers all registered signal listeners and marks the target root dirty.
+  void trigger(dynamic value) {
+    for (final listener in List.from(listeners)) {
+      listener(value);
+    }
+    to.markAsDirty();
+  }
 }
 
 /// A context key that identifies a Portal and acts as a registry target.
@@ -148,22 +159,43 @@ final class Quote extends Component {
   }
 }
 
-/// An optimization component (a quote containing a yeet) that signals the
-/// portal target root to mark it dirty without modifying the main tree.
-final class Signal extends Component {
+/// A component that quotes a signal value into a portal, triggering all
+/// registered listeners and marking the target root dirty.
+final class Signal<T> extends Component {
   /// The portal to ping.
   final Portal portal;
 
-  /// Creates a new [Signal] optimizer.
-  const Signal({super.key, required this.portal});
+  /// The payload value associated with this signal.
+  final T? value;
+
+  /// Creates a new [Signal] carrying an optional [value].
+  const Signal({super.key, required this.portal, this.value});
 
   @override
-  get props => (portal,);
+  get props => (portal, value);
 
   @override
   Iterable<Component>? render() {
     final quoteState = useContext(portal);
-    quoteState.to.markAsDirty();
+    quoteState.trigger(value);
     return null;
   }
+}
+
+/// A hook that subscribes to portal signals and returns the latest value.
+T? useSignal<T>(Portal portal, {T? initialValue}) {
+  final (state, setState) = useState<T?>(initialValue);
+  final quoteState = useContext(portal);
+
+  useEffect(() {
+    void listener(dynamic val) {
+      if (val is T) {
+        setState(val);
+      }
+    }
+    quoteState.listeners.add(listener);
+    return () => quoteState.listeners.remove(listener);
+  }, [quoteState]);
+
+  return state;
 }

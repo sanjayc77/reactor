@@ -70,7 +70,7 @@ class GpuSurface extends Component {
 
   @override
   Iterable<Component>? render() {
-    final device = useGPUDevice();
+    final device = useGpuDevice();
     final resolvedFormat = format ?? Gpu().preferredCanvasFormat;
 
     // 1. Synchronous Configuration: If the configuration parameters change,
@@ -160,7 +160,14 @@ class GpuSurface extends Component {
         value: frame,
         child: Gather<GpuRenderJob>(
           children: [child],
-          then: (jobs) => [_GpuSurfacePresenter(target: target, jobs: jobs)],
+          then: (jobs) => [
+            _GpuSurfacePresenter(
+              target: target,
+              jobs: jobs,
+              width: width,
+              height: height,
+            ),
+          ],
         ),
       ),
     ];
@@ -172,15 +179,22 @@ class GpuSurface extends Component {
 class _GpuSurfacePresenter extends Component {
   final GpuSurfaceTarget target;
   final List<GpuRenderJob> jobs;
+  final int width;
+  final int height;
 
-  const _GpuSurfacePresenter({required this.target, required this.jobs});
+  const _GpuSurfacePresenter({
+    required this.target,
+    required this.jobs,
+    required this.width,
+    required this.height,
+  });
 
   @override
-  get props => (target, jobs);
+  get props => (target, jobs, width, height);
 
   @override
   Iterable<Component>? render() {
-    final device = useGPUDevice();
+    final device = useGpuDevice();
     final frame = useSurfaceFrame();
 
     useEffect(() {

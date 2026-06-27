@@ -10,6 +10,9 @@ import 'platform_gpu_surface_controller_native.dart';
 /// Root app (native): requests a GPU device, then mounts the platform-specific
 /// surface controller. Native-only entrypoint — the web entrypoint is
 /// `main_web.dart` (reactor_dom + DOM canvas).
+/// Global portal for cross-reconciler GPU coordination.
+final gpuPortal = Portal('gpuPortal');
+
 class App extends Component {
   const App({super.key});
 
@@ -26,11 +29,12 @@ class App extends Component {
     final width = (constraints.maxWidth * view.devicePixelRatio).round();
     final height = (constraints.maxHeight * view.devicePixelRatio).round();
 
-    return GPUDeviceProvider(
+    return GpuDeviceProvider(
       child: PlatformGpuSurfaceController(
         view: view,
         width: width,
         height: height,
+        portal: gpuPortal,
         child: const GpuRender(
           child: AnimatedClear(color: GpuColor(0.05, 0.15, 0.3, 1.0)),
         ),
@@ -79,7 +83,7 @@ class AnimatedClear extends Component {
       color.a,
     );
 
-    return [GPUClear(color: animatedColor)];
+    return [GpuClear(color: animatedColor)];
   }
 }
 

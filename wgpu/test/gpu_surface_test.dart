@@ -121,7 +121,7 @@ void main() {
 
       SurfaceFrame? resolvedContext;
 
-      final provider = GPUDeviceProvider(
+      final provider = GpuDeviceProvider(
         gpu: gpu,
         child: GpuSurface(
           width: 800,

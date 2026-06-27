@@ -21,12 +21,49 @@ class GpuCanvas extends StatelessWidget {
 
   @override
   Component? build() {
+    if (portal != null) {
+      return Unquote(
+        portal: portal!,
+        children: [
+          _GpuCanvasContent(
+            portal: portal!,
+            source: source,
+            child: child,
+          ),
+        ],
+      );
+    }
+
     return Render(
       painter: GpuTexturePainter(source),
       delegate: const FillLayoutDelegate(),
-      child: portal != null
-          ? Unquote(portal: portal!, children: [?child])
-          : child,
+      child: child,
+    );
+  }
+}
+
+class _GpuCanvasContent extends StatelessWidget {
+  final Portal portal;
+  final TextureSource source;
+  final Component? child;
+
+  const _GpuCanvasContent({
+    required this.portal,
+    required this.source,
+    this.child,
+  });
+
+  @override
+  Record? get props => (portal, source, child);
+
+  @override
+  Component? build() {
+    final effectiveSource = useSignal<TextureSource>(portal) ?? source;
+
+    return Render(
+      painter: GpuTexturePainter(effectiveSource),
+      delegate: const FillLayoutDelegate(),
+      child: child,
     );
   }
 }

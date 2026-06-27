@@ -62,6 +62,10 @@ abstract class Host {
     _postFrameCallbacks.add(callback);
   }
 
+  bool _beginFrameCalled = false;
+  final Stopwatch _stopwatch = Stopwatch()..start();
+  Duration _timeOffset = Duration.zero;
+
   Duration _lastFrameTime = Duration.zero;
 
   /// The timestamp of the last frame received in [onBeginFrame].
@@ -86,6 +90,8 @@ abstract class Host {
   }
 
   void _handleBeginFrame(Duration duration) {
+    _beginFrameCalled = true;
+    _timeOffset = duration - _stopwatch.elapsed;
     _lastFrameTime = duration;
     final callbacks = List<void Function(Duration)>.from(_frameCallbacks);
     for (final callback in callbacks) {
@@ -94,6 +100,17 @@ abstract class Host {
   }
 
   void _handleDrawFrame() {
+    if (!_beginFrameCalled) {
+      // Draw-only frame (e.g. window resize). Tick the animation driver using the current time.
+      final duration = _stopwatch.elapsed + _timeOffset;
+      _lastFrameTime = duration;
+      final callbacks = List<void Function(Duration)>.from(_frameCallbacks);
+      for (final callback in callbacks) {
+        callback(duration);
+      }
+    }
+    _beginFrameCalled = false;
+
     for (final renderer in List<Renderer>.from(_renderers.values)) {
       if (renderer.reconciler.needsReconcile) {
         renderer.reconcile();

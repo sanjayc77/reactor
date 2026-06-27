@@ -388,7 +388,7 @@ class Reconciler {
     fiber.isDirty = true;
     _dirtyQueue.add(fiber);
 
-    if (wasEmpty && Reconciler.current == null) {
+    if (wasEmpty && Reconciler.current != this) {
       onNeedUpdate(this);
     }
   }

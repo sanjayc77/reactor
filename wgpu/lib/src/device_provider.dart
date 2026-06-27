@@ -5,8 +5,8 @@ import 'package:reactor_core/reactor_core.dart';
 final gpuDeviceContext = createContext<GpuDevice?>(null, 'gpuDeviceContext');
 
 /// A hook to retrieve the current [GpuDevice] from the context.
-/// Throws a [StateError] if called outside of a [GPUDeviceProvider].
-GpuDevice useGPUDevice() {
+/// Throws a [StateError] if called outside of a [GpuDeviceProvider].
+GpuDevice useGpuDevice() {
   final device = useContext(gpuDeviceContext);
   if (device == null) {
     throw StateError('useGPUDevice must be called within a GPUDeviceProvider.');
@@ -19,7 +19,7 @@ GpuDevice useGPUDevice() {
 ///
 /// This component delegates platform-specific loading and error rendering
 /// to the application via the [loading] and [errorBuilder] properties.
-class GPUDeviceProvider extends Component {
+class GpuDeviceProvider extends Component {
   /// The component tree to render once the device is successfully initialized.
   final Component child;
 
@@ -40,8 +40,8 @@ class GPUDeviceProvider extends Component {
   /// An optional GPU instance to use (primarily for unit testing and mocking).
   final GpuInstance? gpu;
 
-  /// Creates a [GPUDeviceProvider] component.
-  const GPUDeviceProvider({
+  /// Creates a [GpuDeviceProvider] component.
+  const GpuDeviceProvider({
     super.key,
     required this.child,
     this.loading,

@@ -85,7 +85,15 @@ final motionDriverContext = createContext<MotionDriver?>(null, 'MotionDriver');
 
 /// A hook that invokes a callback on every frame tick of the [MotionDriver].
 /// Auto-registers and cleans up the ticker when the component unmounts.
-void useFrame(void Function(Duration) callback, {bool active = true}) {
+///
+/// If [once] is true, the callback is invoked exactly once on the next frame tick.
+/// To schedule subsequent ticks on-demand, include trigger variables in [dependencies].
+void useFrame(
+  void Function(Duration) callback, {
+  bool active = true,
+  bool once = false,
+  List<Object?> dependencies = const [],
+}) {
   final driver = useContext(motionDriverContext);
   if (driver == null) return;
 
@@ -97,16 +105,21 @@ void useFrame(void Function(Duration) callback, {bool active = true}) {
     (dispose) {
       if (!active) return null;
 
-      final ticker = _HookTicker((elapsed) {
+      late final MotionTicker ticker;
+      ticker = _HookTicker((elapsed) {
         callbackRef.value(elapsed);
-        fiber.markAsDirty();
+        if (once) {
+          driver.removeTicker(ticker);
+        } else {
+          fiber.markAsDirty();
+        }
       });
       driver.addTicker(ticker);
       dispose(() {
         driver.removeTicker(ticker);
       });
     },
-    [driver, active],
+    [driver, active, once, ...dependencies],
     'useFrame',
   );
 }

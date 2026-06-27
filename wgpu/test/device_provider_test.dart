@@ -203,7 +203,7 @@ class ConsumerComponent extends Component {
 
   @override
   Iterable<Component>? render() {
-    final device = useGPUDevice();
+    final device = useGpuDevice();
     onDeviceReady(device);
     return null;
   }
@@ -220,7 +220,7 @@ void main() {
       GpuDevice? resolvedDevice;
       bool isUpdateRequested = false;
 
-      final provider = GPUDeviceProvider(
+      final provider = GpuDeviceProvider(
         gpu: gpu,
         loading: const TextComponent('Loading GPU', key: 'loading-key'),
         child: ConsumerComponent(
@@ -278,7 +278,7 @@ void main() {
     () async {
       final gpu = FakeGpuInstance(error: 'Failed to request adapter');
 
-      final provider = GPUDeviceProvider(
+      final provider = GpuDeviceProvider(
         gpu: gpu,
         loading: const TextComponent('Loading GPU', key: 'loading-key'),
         errorBuilder: (error) =>

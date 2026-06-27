@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'host.dart';
 import '../system/host_system.dart';
 import '../system/layout_system.dart';
 import '../system/event_system.dart';

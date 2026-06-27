@@ -155,6 +155,19 @@ class BoxConstraints {
       maxHeight: (maxHeight - vertical).clamp(0.0, double.infinity),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! BoxConstraints) return false;
+    return other.minWidth == minWidth &&
+        other.maxWidth == maxWidth &&
+        other.minHeight == minHeight &&
+        other.maxHeight == maxHeight;
+  }
+
+  @override
+  int get hashCode => Object.hash(minWidth, maxWidth, minHeight, maxHeight);
 }
 
 class EdgeInsets {

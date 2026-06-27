@@ -17,7 +17,7 @@ class App extends Component {
 
   @override
   Iterable<Component>? render() => [
-    GPUDeviceProvider(child: const WebGpuApp()),
+    GpuDeviceProvider(child: const WebGpuApp()),
   ];
 }
 
@@ -83,7 +83,7 @@ class WebGpuApp extends Component {
         height: height,
         target: target,
         child: const GpuRender(
-          child: GPUClear(color: GpuColor(0.05, 0.15, 0.3, 1.0)),
+          child: GpuClear(color: GpuColor(0.05, 0.15, 0.3, 1.0)),
         ),
       ),
       // HUD overlay (reactor_dom) — a DOM sibling of the canvas, composited on

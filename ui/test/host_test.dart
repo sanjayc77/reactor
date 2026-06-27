@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:reactor_ui/src/services/host.dart';
-import 'package:reactor_ui/src/system/host_system.dart';
 
 void main() {
   group('Host tests', () {

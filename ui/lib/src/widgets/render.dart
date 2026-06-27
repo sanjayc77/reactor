@@ -97,13 +97,11 @@ class Render extends Component {
     final parentConstraints = useContext(constraintsContext);
 
     // Cache of the last measured child-layout results, keyed by the positional
-    // identity of the inputs (delegate + child component). A visual-only
-    // dirty reuses these without re-Gathering/re-measuring the child subtree.
+    // identity of the inputs (delegate + child component).
     final cacheRef = useRef<_MeasuredCache?>(null);
     final innerConstraints = constraints ?? parentConstraints;
 
-    Layout buildLayout(List<Layout> results) {
-      final base = delegate.performLayout(innerConstraints, results);
+    Layout finalizeLayout(Layout base) {
       final effectiveOpacity =
           (opacity ?? base.opacity ?? 1.0) * inheritedOpacity;
       final finalized = base.copyWith(
@@ -119,26 +117,42 @@ class Render extends Component {
       return finalized;
     }
 
-    // --- Visual-only fast path (repaint without reflow) -------------------
-    // The reconciler dirtied us because a visual prop (painter/opacity/theme/
-    // data) changed. If the positional inputs (delegate + child) are identical,
-    // reuse the cached child results and skip the Gather + child reconcile.
-    final cached = cacheRef.value;
-    final positionalUnchanged =
-        cached != null &&
-        cached.delegate == delegate &&
-        identical(cached.child, child);
-
-    // Leaf nodes never need to Gather; they only measure and draw themselves.
+    // --- Leaf node path (no Gather required) ------------------------------
     if (child == null) {
-      return Yeet(value: buildLayout(const []));
+      final cached = cacheRef.value;
+      final positionalUnchanged =
+          cached != null &&
+          cached.delegate == delegate &&
+          cached.constraints == innerConstraints &&
+          cached.child == null;
+
+      final Layout base;
+      if (positionalUnchanged) {
+        base = cached.baseLayout;
+      } else {
+        base = delegate.performLayout(innerConstraints, const []);
+        cacheRef.value = _MeasuredCache(
+          delegate: delegate,
+          child: null,
+          results: const [],
+          constraints: innerConstraints,
+          baseLayout: base,
+        );
+      }
+
+      return Yeet(value: finalizeLayout(base));
     }
 
-    if (positionalUnchanged) {
-      return Yeet(value: buildLayout(cached.results));
+    // Helper to check if lists contain identical items (by reference)
+    bool isListIdentical(List<Layout> a, List<Layout> b) {
+      if (a.length != b.length) return false;
+      for (int i = 0; i < a.length; i++) {
+        if (!identical(a[i], b[i])) return false;
+      }
+      return true;
     }
 
-    // --- Positional path (reflow) -----------------------------------------
+    // --- Non-leaf node path (always Gather to preserve child fibers) -------
     return Gather<Layout>(
       children: [
         innerConstraints == parentConstraints
@@ -150,12 +164,29 @@ class Render extends Component {
               ),
       ],
       then: (results) {
-        cacheRef.value = _MeasuredCache(
-          delegate: delegate,
-          child: child,
-          results: results,
-        );
-        return Yeet(value: buildLayout(results));
+        final cached = cacheRef.value;
+        final positionalUnchanged =
+            cached != null &&
+            cached.delegate == delegate &&
+            cached.constraints == innerConstraints &&
+            identical(cached.child, child) &&
+            isListIdentical(results, cached.results);
+
+        final Layout base;
+        if (positionalUnchanged) {
+          base = cached.baseLayout;
+        } else {
+          base = delegate.performLayout(innerConstraints, results);
+          cacheRef.value = _MeasuredCache(
+            delegate: delegate,
+            child: child,
+            results: results,
+            constraints: innerConstraints,
+            baseLayout: base,
+          );
+        }
+
+        return Yeet(value: finalizeLayout(base));
       },
     );
   }
@@ -173,10 +204,14 @@ class _MeasuredCache {
   final LayoutDelegate delegate;
   final Component? child;
   final List<Layout> results;
+  final BoxConstraints constraints;
+  final Layout baseLayout;
 
   const _MeasuredCache({
     required this.delegate,
     required this.child,
     required this.results,
+    required this.constraints,
+    required this.baseLayout,
   });
 }
