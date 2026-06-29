@@ -60,8 +60,8 @@ class Fiber implements IFiber, Comparable<Fiber> {
   /// The depth of the fiber in the fiber tree.
   int depth;
 
-  /// Flagged by state updates to queue Reconciler passes
-  bool isDirty = false;
+  /// Flagged by state updates to queue Reconciler passes.
+  bool isDirty = true;
 
   /// List of `HookState` for all positional hooks called during the current
   /// render pass.
@@ -128,6 +128,11 @@ class Fiber implements IFiber, Comparable<Fiber> {
 
     // 4. Prevent zombie executions if this fiber was pending in a dirty queue
     isDirty = false;
+  }
+
+  /// Schedules this fiber for a reconciliation update.
+  void markAsDirty({bool force = false}) {
+    reconciler.scheduleUpdate(this, force: force);
   }
 
   /// Get or create the current hook and advance the hook index.

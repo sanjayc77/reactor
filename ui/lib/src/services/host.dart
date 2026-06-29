@@ -101,7 +101,8 @@ abstract class Host {
 
   void _handleDrawFrame() {
     if (!_beginFrameCalled) {
-      // Draw-only frame (e.g. window resize). Tick the animation driver using the current time.
+      // Draw-only frame (e.g. window resize). Tick the animation driver using
+      // the current time.
       final duration = _stopwatch.elapsed + _timeOffset;
       _lastFrameTime = duration;
       final callbacks = List<void Function(Duration)>.from(_frameCallbacks);

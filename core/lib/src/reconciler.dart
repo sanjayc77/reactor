@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'package:meta/meta.dart';
 import 'component.dart';
 import 'builtins.dart';
 import 'fiber.dart';
@@ -83,14 +84,14 @@ class Reconciler {
   }) {
     _rootFiber = Fiber(id: 0, component: rootComponent, reconciler: this);
     // Mark the root as dirty immediately so the first reconcile() mounts it.
-    _scheduleUpdate(_rootFiber);
+    _rootFiber.markAsDirty(force: true);
   }
 
   /// Optional: Allow updating the root's props from the outside.
   void update(Component newComponent) {
     if (_rootFiber.component != newComponent) {
       _rootFiber.component = newComponent;
-      _scheduleUpdate(_rootFiber);
+      _rootFiber.markAsDirty();
     }
   }
 
@@ -207,16 +208,13 @@ class Reconciler {
     final gather = fiber.component as Gather;
 
     // 1. Initialize the Resume continuation if it doesn't exist
-    if (fiber.next == null) {
-      fiber.next = Fiber(
-        id: generateId(),
-        component: const Resume(),
-        reconciler: fiber.reconciler,
-        parent: fiber,
-        yeets: fiber.yeets, // Inherit outer scope
-      );
-      fiber.next!.markAsDirty();
-    }
+    fiber.next ??= Fiber(
+      id: generateId(),
+      component: const Resume(),
+      reconciler: fiber.reconciler,
+      parent: fiber,
+      yeets: fiber.yeets, // Inherit outer scope
+    );
 
     // 2. Polymorphic Strategy Selection
     if (gather is Capture) {
@@ -335,7 +333,7 @@ class Reconciler {
             return true;
           }());
           fiber.component = newComponent;
-          _scheduleUpdate(fiber);
+          fiber.markAsDirty();
 
           // Also schedule update for the continuation fiber. We do this so that
           // if the closure of the Gather changes, it gets updated.
@@ -360,8 +358,6 @@ class Reconciler {
           parent: parent,
         );
         newFiber.index = i;
-        newFiber.isDirty =
-            true; // Mark as dirty so it gets reconciled in the current pass
         newChildren.add(newFiber);
       }
       i++;
@@ -379,9 +375,14 @@ class Reconciler {
     parent.children = newChildren;
   }
 
-  void _scheduleUpdate(Fiber fiber) {
-    // If already scheduled, do nothing.
-    if (fiber.isDirty) return;
+  /// Schedules the given [fiber] for a reconciliation update.
+  ///
+  /// This is an internal framework method and should not be called directly.
+  /// Use [Fiber.markAsDirty] instead.
+  @internal
+  void scheduleUpdate(Fiber fiber, {bool force = false}) {
+    // If already scheduled, do nothing unless forced.
+    if (fiber.isDirty && !force) return;
 
     final wasEmpty = _dirtyQueue.isEmpty;
 
@@ -423,10 +424,6 @@ class Reconciler {
 
     T currentState = hook.memoizedState as T;
 
-    // Capture the current reconciler instance to ensure updates happen on the
-    // correct tree.
-    final reconciler = this;
-
     void setState(T newState) {
       final latestState = hook.memoizedState as T;
       if (newState == latestState) {
@@ -437,7 +434,7 @@ class Reconciler {
       hook.memoizedState = newState;
 
       // OPTIMIZATION: Mark this fiber as dirty
-      reconciler._scheduleUpdate(fiber);
+      fiber.markAsDirty();
     }
 
     return (currentState, setState);
@@ -659,13 +656,5 @@ class Reconciler {
       }
     }
     return true;
-  }
-}
-
-/// Developer extension utilities for [Fiber] objects.
-extension FiberUtils on Fiber {
-  /// Schedules this fiber for a reconciliation update.
-  void markAsDirty() {
-    reconciler._scheduleUpdate(this);
   }
 }

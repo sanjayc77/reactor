@@ -86,8 +86,9 @@ final motionDriverContext = createContext<MotionDriver?>(null, 'MotionDriver');
 /// A hook that invokes a callback on every frame tick of the [MotionDriver].
 /// Auto-registers and cleans up the ticker when the component unmounts.
 ///
-/// If [once] is true, the callback is invoked exactly once on the next frame tick.
-/// To schedule subsequent ticks on-demand, include trigger variables in [dependencies].
+/// If [once] is true, the callback is invoked exactly once on the next frame
+/// tick. To schedule subsequent ticks on-demand, include trigger variables in
+/// [dependencies].
 void useFrame(
   void Function(Duration) callback, {
   bool active = true,
