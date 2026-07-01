@@ -251,7 +251,8 @@ class Reconciler {
   }
 
   void _reconcileChildren(Fiber parent, Iterable<Component>? newComponents) {
-    if (newComponents == null) {
+    if (newComponents == null ||
+        (newComponents is! Component && newComponents.isEmpty)) {
       if (parent.children.isNotEmpty) {
         for (final child in parent.children) {
           child.dispose();
@@ -296,17 +297,6 @@ class Reconciler {
         0,
       );
       parent.children = [newChild];
-      return;
-    }
-
-    // 0. Remove all children if no new components are provided.
-    if (newComponents.isEmpty) {
-      if (parent.children.isNotEmpty) {
-        for (final child in parent.children) {
-          child.dispose();
-        }
-        parent.children = const [];
-      }
       return;
     }
 
