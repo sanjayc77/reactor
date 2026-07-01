@@ -251,8 +251,95 @@ class Reconciler {
   }
 
   void _reconcileChildren(Fiber parent, Iterable<Component>? newComponents) {
+    if (newComponents == null) {
+      if (parent.children.isNotEmpty) {
+        for (final child in parent.children) {
+          child.dispose();
+        }
+        parent.children = const [];
+      }
+      return;
+    }
+
+    if (newComponents is Component) {
+      final oldChildren = parent.children;
+      Fiber? matchedFiber;
+
+      // Match by key if present, otherwise match by index (first unkeyed child)
+      if (newComponents.key != null) {
+        for (final child in oldChildren) {
+          if (child.component.key == newComponents.key) {
+            matchedFiber = child;
+            break;
+          }
+        }
+      } else {
+        for (final child in oldChildren) {
+          if (child.component.key == null) {
+            matchedFiber = child;
+            break;
+          }
+        }
+      }
+
+      // Dispose all other old children
+      for (final child in oldChildren) {
+        if (child != matchedFiber) {
+          child.dispose();
+        }
+      }
+
+      final Fiber newChild;
+      if (matchedFiber != null &&
+          matchedFiber.component.runtimeType == newComponents.runtimeType) {
+        newChild = matchedFiber;
+        if (newChild.component != newComponents) {
+          assert(() {
+            if (newChild.component.runtimeType == newComponents.runtimeType &&
+                !identical(newChild.component, newComponents) &&
+                newComponents.props == null) {
+              final name = newComponents.runtimeType.toString();
+              final baseName = name.split('<').first;
+              if (baseName != 'Gather' &&
+                  baseName != 'Capture' &&
+                  baseName != 'MapReducer' &&
+                  baseName != 'Resume' &&
+                  baseName != 'Yeet' &&
+                  baseName != 'ContextProvider' &&
+                  baseName != 'Render') {
+                developer.log(
+                  'Performance Warning: $name is not const and does not '
+                  'override props. It will always re-render when its '
+                  'parent changes.',
+                  name: 'reactor.performance',
+                );
+              }
+            }
+            return true;
+          }());
+          newChild.component = newComponents;
+          newChild.markAsDirty();
+          newChild.next?.markAsDirty();
+        } else {
+          newChild.component = newComponents;
+        }
+        newChild.index = 0;
+      } else {
+        matchedFiber?.dispose();
+        newChild = Fiber(
+          id: generateId(),
+          component: newComponents,
+          reconciler: parent.reconciler,
+          parent: parent,
+        );
+        newChild.index = 0;
+      }
+      parent.children = [newChild];
+      return;
+    }
+
     // 0. Remove all children if no new components are provided.
-    if (newComponents == null || newComponents.isEmpty) {
+    if (newComponents.isEmpty) {
       if (parent.children.isNotEmpty) {
         for (final child in parent.children) {
           child.dispose();
