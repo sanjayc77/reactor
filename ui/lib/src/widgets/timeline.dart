@@ -675,16 +675,14 @@ class Timeline extends Component {
       setPlayheadMs(player.playheadMs);
     }, active: isolated);
 
-    return [
-      ContextProvider<TimelineRegistry?>(
-        context: timelineRegistryContext,
-        value: registry,
-        child: ContextProvider<Map<Key, MotionProps>>(
-          context: timelineProgressContext,
-          value: player.currentValues,
-          child: child,
-        ),
+    return ContextProvider<TimelineRegistry?>(
+      context: timelineRegistryContext,
+      value: registry,
+      child: ContextProvider<Map<Key, MotionProps>>(
+        context: timelineProgressContext,
+        value: player.currentValues,
+        child: child,
       ),
-    ];
+    );
   }
 }

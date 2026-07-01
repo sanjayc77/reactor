@@ -499,22 +499,20 @@ class _StatefulMotionWrapper extends Component {
 
     callback(setAnimate, renderedLayout);
 
-    return [
-      Render(
-        child: Motion(
-          animate: animate,
-          transition: const Transition(
-            duration: Duration(milliseconds: 100),
-            easing: .linear,
-          ),
-          child: const SizedBox(width: 50, height: 50),
+    return Render(
+      child: Motion(
+        animate: animate,
+        transition: const Transition(
+          duration: Duration(milliseconds: 100),
+          easing: .linear,
         ),
-        delegate: CallbackLayoutDelegate((l) {
-          renderedLayout = l;
-          callback(setAnimate, renderedLayout);
-        }),
+        child: const SizedBox(width: 50, height: 50),
       ),
-    ];
+      delegate: CallbackLayoutDelegate((l) {
+        renderedLayout = l;
+        callback(setAnimate, renderedLayout);
+      }),
+    );
   }
 }
 
@@ -522,14 +520,14 @@ class _PageA extends Component {
   final Component child;
   const _PageA({required this.child});
   @override
-  Iterable<Component>? render() => [child];
+  Iterable<Component>? render() => child;
 }
 
 class _PageB extends Component {
   final Component child;
   const _PageB({required this.child});
   @override
-  Iterable<Component>? render() => [child];
+  Iterable<Component>? render() => child;
 }
 
 class _PageSwapWrapper extends Component {
@@ -542,27 +540,23 @@ class _PageSwapWrapper extends Component {
     callback(() => setShowPageA(false));
 
     if (showPageA) {
-      return const [
-        _PageA(
-          child: Motion(
-            key: .global('shared-element'),
-            child: SizedBox(width: 50, height: 50),
-          ),
+      return const _PageA(
+        child: Motion(
+          key: .global('shared-element'),
+          child: SizedBox(width: 50, height: 50),
         ),
-      ];
+      );
     } else {
-      return const [
-        _PageB(
-          child: Motion(
-            key: .global('shared-element'),
-            transition: Transition(
-              duration: Duration(milliseconds: 100),
-              easing: .linear,
-            ),
-            child: SizedBox(width: 100, height: 100),
+      return const _PageB(
+        child: Motion(
+          key: .global('shared-element'),
+          transition: Transition(
+            duration: Duration(milliseconds: 100),
+            easing: .linear,
           ),
+          child: SizedBox(width: 100, height: 100),
         ),
-      ];
+      );
     }
   }
 }
@@ -585,26 +579,24 @@ class _StatefulLoopingMotionWrapper extends Component {
       setState((props, loop, alternate));
     }, renderedLayout);
 
-    return [
-      Render(
-        child: Motion(
-          animate: state.$1,
-          loop: state.$2,
-          alternate: state.$3,
-          transition: const Transition(
-            duration: Duration(milliseconds: 100),
-            easing: .linear,
-          ),
-          child: const SizedBox(width: 50, height: 50),
+    return Render(
+      child: Motion(
+        animate: state.$1,
+        loop: state.$2,
+        alternate: state.$3,
+        transition: const Transition(
+          duration: Duration(milliseconds: 100),
+          easing: .linear,
         ),
-        delegate: CallbackLayoutDelegate((l) {
-          renderedLayout = l;
-          callback((props, loop, alternate) {
-            setState((props, loop, alternate));
-          }, renderedLayout);
-        }),
+        child: const SizedBox(width: 50, height: 50),
       ),
-    ];
+      delegate: CallbackLayoutDelegate((l) {
+        renderedLayout = l;
+        callback((props, loop, alternate) {
+          setState((props, loop, alternate));
+        }, renderedLayout);
+      }),
+    );
   }
 }
 
@@ -618,30 +610,28 @@ class _TimelineLoopWrapper extends Component {
   Iterable<Component>? render() {
     Layout? renderedLayout;
 
-    return [
-      Timeline(
-        loop: loop,
-        sequence: (seq) {
-          seq.add(
-            const .local('box'),
-            x: 100.0,
-            duration: const Duration(milliseconds: 100),
-            easing: .linear,
-            offset: const .absolute(0),
-          );
-        },
-        child: Render(
-          child: const Motion(
-            key: .local('box'),
-            child: SizedBox(width: 50, height: 50),
-          ),
-          delegate: CallbackLayoutDelegate((l) {
-            renderedLayout = l;
-            callback(renderedLayout);
-          }),
+    return Timeline(
+      loop: loop,
+      sequence: (seq) {
+        seq.add(
+          const .local('box'),
+          x: 100.0,
+          duration: const Duration(milliseconds: 100),
+          easing: .linear,
+          offset: const .absolute(0),
+        );
+      },
+      child: Render(
+        child: const Motion(
+          key: .local('box'),
+          child: SizedBox(width: 50, height: 50),
         ),
+        delegate: CallbackLayoutDelegate((l) {
+          renderedLayout = l;
+          callback(renderedLayout);
+        }),
       ),
-    ];
+    );
   }
 }
 

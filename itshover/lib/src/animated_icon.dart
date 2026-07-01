@@ -33,17 +33,15 @@ class ItshoverIcon extends Component {
   @override
   Iterable<Component>? render() {
     if (!animated) {
-      return [
-        Render(
-          constraints: BoxConstraints.tight(ui.Size(size, size)),
-          painter: ItshoverStaticPainter(
-            spec: spec,
-            color: color,
-            strokeWidth: strokeWidth,
-          ),
-          delegate: const FillLayoutDelegate(),
+      return Render(
+        constraints: BoxConstraints.tight(ui.Size(size, size)),
+        painter: ItshoverStaticPainter(
+          spec: spec,
+          color: color,
+          strokeWidth: strokeWidth,
         ),
-      ];
+        delegate: const FillLayoutDelegate(),
+      );
     }
 
     final isHovered = useHover();
@@ -125,14 +123,12 @@ class ItshoverIcon extends Component {
     );
 
     if (trigger == ItshoverTrigger.tap) {
-      return [
-        GestureDetector(
-          onTap: () {}, // empty handler to act as a tap target
-          child: renderChild,
-        ),
-      ];
+      return GestureDetector(
+        onTap: () {}, // empty handler to act as a tap target
+        child: renderChild,
+      );
     }
 
-    return [renderChild];
+    return renderChild;
   }
 }

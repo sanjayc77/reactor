@@ -16,15 +16,11 @@ class GpuRender extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [
-      Gather<GpuCommand>(
-        children: [child],
-        then: (commands) => [
-          Yeet<GpuRenderJob>(
-            value: GpuRenderJob(commandList: GpuCommandList(commands)),
-          ),
-        ],
+    return Gather<GpuCommand>(
+      children: [child],
+      then: (commands) => Yeet<GpuRenderJob>(
+        value: GpuRenderJob(commandList: GpuCommandList(commands)),
       ),
-    ];
+    );
   }
 }

@@ -48,16 +48,14 @@ class App extends Component {
       return null;
     }, []);
 
-    return [
-      Capture<String>(
-        context: stringCapture,
-        then: (captured) {
-          testCapturedValues = captured;
-          return Layout(captured);
-        },
-        children: Parent(values),
-      ),
-    ];
+    return Capture<String>(
+      context: stringCapture,
+      then: (captured) {
+        testCapturedValues = captured;
+        return Layout(captured);
+      },
+      children: Parent(values),
+    );
   }
 }
 
@@ -96,16 +94,14 @@ class NestedCaptureApp extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [
-      Capture<String>(
-        context: stringCapture,
-        then: (outerValues) {
-          testOuterValues = outerValues;
-          return null;
-        },
-        children: const NestedStructure(),
-      ),
-    ];
+    return Capture<String>(
+      context: stringCapture,
+      then: (outerValues) {
+        testOuterValues = outerValues;
+        return null;
+      },
+      children: const NestedStructure(),
+    );
   }
 }
 
@@ -136,16 +132,14 @@ class BailedOutCaptureApp extends Component {
     // They will bail out of the rendering traversal.
     // But Capture MUST still evaluate its 'then' callback
     // when 'propagatedCaptures' changes from the child.
-    return [
-      Capture<String>(
-        context: stringCapture,
-        then: (values) {
-          testOuterValues = values;
-          return null;
-        },
-        children: const DeepStateChild(),
-      ),
-    ];
+    return Capture<String>(
+      context: stringCapture,
+      then: (values) {
+        testOuterValues = values;
+        return null;
+      },
+      children: const DeepStateChild(),
+    );
   }
 }
 
@@ -182,16 +176,14 @@ class SwapperApp extends Component {
   const SwapperApp();
   @override
   Iterable<Component>? render() {
-    return [
-      Capture<String>(
-        context: stringCapture,
-        then: (values) {
-          testCapturedValues = values;
-          return null;
-        },
-        children: const ParentSwapper(),
-      ),
-    ];
+    return Capture<String>(
+      context: stringCapture,
+      then: (values) {
+        testCapturedValues = values;
+        return null;
+      },
+      children: const ParentSwapper(),
+    );
   }
 }
 

@@ -34,16 +34,14 @@ class PortalTestApp extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [
-      Unquote(
-        portal: testPortal,
-        children: [
-          mainChild,
-          if (showQuote)
-            Quote(portal: testPortal, children: [Leaf(quoteContent)]),
-        ],
-      ),
-    ];
+    return Unquote(
+      portal: testPortal,
+      children: [
+        mainChild,
+        if (showQuote)
+          Quote(portal: testPortal, children: [Leaf(quoteContent)]),
+      ],
+    );
   }
 }
 

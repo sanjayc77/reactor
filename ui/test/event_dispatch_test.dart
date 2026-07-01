@@ -32,12 +32,10 @@ class TapButton extends Component {
   Iterable<Component>? render() {
     final tapped = useTapped();
     renderLogs.add('$name: tapped=$tapped');
-    return [
-      GestureDetector(
-        onTap: () {},
-        child: const SizedBox(width: 200, height: 100),
-      ),
-    ];
+    return GestureDetector(
+      onTap: () {},
+      child: const SizedBox(width: 200, height: 100),
+    );
   }
 }
 
@@ -54,15 +52,13 @@ class TestWrapper extends Component {
   Iterable<Component>? render() {
     final (value, setValue) = useState(0);
     onStateSetterExposed(setValue);
-    return [
-      GestureDetector(
-        onTap: () {
-          onTapLog('tap: $value');
-        },
-        // Constant child to force bailout of the GestureDetector.
-        child: const SizedBox(width: 200, height: 200),
-      ),
-    ];
+    return GestureDetector(
+      onTap: () {
+        onTapLog('tap: $value');
+      },
+      // Constant child to force bailout of the GestureDetector.
+      child: const SizedBox(width: 200, height: 200),
+    );
   }
 }
 

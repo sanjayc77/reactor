@@ -18,20 +18,18 @@ class HostSystem extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [
-      ContextProvider<Host>(
-        context: hostContext,
-        value: host,
-        child: ContextProvider<AssetLoader>(
-          context: assetLoaderContext,
-          value: host.assetLoader,
-          child: ContextProvider<ImageCache?>(
-            context: imageCacheContext,
-            value: host.imageCache,
-            child: child,
-          ),
+    return ContextProvider<Host>(
+      context: hostContext,
+      value: host,
+      child: ContextProvider<AssetLoader>(
+        context: assetLoaderContext,
+        value: host.assetLoader,
+        child: ContextProvider<ImageCache?>(
+          context: imageCacheContext,
+          value: host.imageCache,
+          child: child,
         ),
       ),
-    ];
+    );
   }
 }

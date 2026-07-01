@@ -71,7 +71,7 @@ class WrapperComponent extends Component {
   get props => (child,);
 
   @override
-  Iterable<Component>? render() => [child];
+  Iterable<Component>? render() => child;
 }
 
 class ExposureWidget extends Component {
@@ -85,7 +85,7 @@ class ExposureWidget extends Component {
   @override
   Iterable<Component>? render() {
     onFiberExposed(useFiber());
-    return [const SizedBox(width: 40, height: 40)];
+    return const SizedBox(width: 40, height: 40);
   }
 }
 

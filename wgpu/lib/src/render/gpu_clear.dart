@@ -15,6 +15,6 @@ class GpuClear extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [Yeet<GpuCommand>(value: GpuClearCommand(color))];
+    return Yeet<GpuCommand>(value: GpuClearCommand(color));
   }
 }

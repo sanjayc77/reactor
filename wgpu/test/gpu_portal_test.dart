@@ -46,7 +46,7 @@ class CpuApp extends Component {
           QuoteStateGrabber(portal: portal, onQuoteState: onQuoteState),
           CpuCanvasSubtree(portal),
         ],
-      )
+      ),
     ];
   }
 }
@@ -72,9 +72,7 @@ class GpuApp extends Component {
   @override
   Iterable<Component>? render() {
     gpuLogs.add('GpuApp: signalValue=$signalValue');
-    return [
-      Signal<String>(portal: portal, value: signalValue),
-    ];
+    return Signal<String>(portal: portal, value: signalValue);
   }
 }
 
@@ -85,9 +83,7 @@ void main() {
   });
 
   group('Cross-Reconciler Portals', () {
-    test(
-        'subscribes, signals, and updates CPU tree selectively',
-        () {
+    test('subscribes, signals, and updates CPU tree selectively', () {
       const testPortal = Portal('testPortal');
       QuoteState? capturedQuoteState;
 
@@ -135,12 +131,10 @@ void main() {
       // 4. Run CPU Reconciler and verify selective re-rendering (O(1) bailout)
       cpuReconciler.reconcile();
       expect(cpuReconciler.needsReconcile, isFalse);
-      
+
       // CpuLeaf must NOT re-render (it's a static sibling).
       // CpuApp must NOT re-render (it wasn't dirtied).
-      expect(cpuLogs, [
-        'CpuCanvasSubtree: signalValue=frame_1',
-      ]);
+      expect(cpuLogs, ['CpuCanvasSubtree: signalValue=frame_1']);
       cpuLogs.clear();
 
       // 5. Verify quiescence (running reconcile again does nothing)
@@ -163,9 +157,7 @@ void main() {
 
       expect(cpuReconciler.needsReconcile, isTrue);
       cpuReconciler.reconcile();
-      expect(cpuLogs, [
-        'CpuCanvasSubtree: signalValue=frame_2',
-      ]);
+      expect(cpuLogs, ['CpuCanvasSubtree: signalValue=frame_2']);
     });
   });
 }

@@ -59,21 +59,19 @@ class EventSystem extends Component {
       return null;
     }, [view]);
 
-    return [
-      ContextProvider<Set<int>>(
-        context: hoverContext,
-        value: globalHoveredFibers,
+    return ContextProvider<Set<int>>(
+      context: hoverContext,
+      value: globalHoveredFibers,
+      child: ContextProvider<Set<int>>(
+        context: pressedContext,
+        value: globalPressedFibers,
         child: ContextProvider<Set<int>>(
-          context: pressedContext,
-          value: globalPressedFibers,
-          child: ContextProvider<Set<int>>(
-            context: tappedContext,
-            value: globalTappedFibers,
-            child: child,
-          ),
+          context: tappedContext,
+          value: globalTappedFibers,
+          child: child,
         ),
       ),
-    ];
+    );
   }
 
   void _handlePointerData(

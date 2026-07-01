@@ -583,7 +583,7 @@ class Motion extends Component {
       wrapped = Opacity(opacity: opacity, child: wrapped);
     }
 
-    return [wrapped];
+    return wrapped;
   }
 }
 

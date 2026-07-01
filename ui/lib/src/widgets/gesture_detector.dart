@@ -43,5 +43,5 @@ class GestureDetector extends Component {
   get props => (child,);
 
   @override
-  Iterable<Component>? render() => [child];
+  Iterable<Component>? render() => child;
 }

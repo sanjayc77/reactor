@@ -63,9 +63,9 @@ class TestApp extends Component {
     final childBox = PaintLoggerBox(size);
 
     if (baked) {
-      return [RepaintBoundary(child: childBox)];
+      return RepaintBoundary(child: childBox);
     } else {
-      return [childBox];
+      return childBox;
     }
   }
 }
@@ -76,17 +76,15 @@ class NonMemoizedBox extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [
-      Render(
-        constraints: BoxConstraints.tight(size),
-        painter: PaintLoggerPainter(
-          onDraw: () {
-            paintCount++;
-          },
-        ),
-        delegate: const FillLayoutDelegate(),
+    return Render(
+      constraints: BoxConstraints.tight(size),
+      painter: PaintLoggerPainter(
+        onDraw: () {
+          paintCount++;
+        },
       ),
-    ];
+      delegate: const FillLayoutDelegate(),
+    );
   }
 }
 

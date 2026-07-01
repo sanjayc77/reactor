@@ -29,12 +29,10 @@ class TestBypassApp extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [
-      const Padding(
-        padding: EdgeInsets.all(10),
-        child: SizedBox(width: 50, height: 50),
-      ),
-    ];
+    return const Padding(
+      padding: EdgeInsets.all(10),
+      child: SizedBox(width: 50, height: 50),
+    );
   }
 }
 

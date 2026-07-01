@@ -154,23 +154,19 @@ class GpuSurface extends Component {
       present: present,
     );
 
-    return [
-      ContextProvider<SurfaceFrame?>(
-        context: surfaceFrameContext,
-        value: frame,
-        child: Gather<GpuRenderJob>(
-          children: [child],
-          then: (jobs) => [
-            _GpuSurfacePresenter(
-              target: target,
-              jobs: jobs,
-              width: width,
-              height: height,
-            ),
-          ],
+    return ContextProvider<SurfaceFrame?>(
+      context: surfaceFrameContext,
+      value: frame,
+      child: Gather<GpuRenderJob>(
+        children: [child],
+        then: (jobs) => _GpuSurfacePresenter(
+          target: target,
+          jobs: jobs,
+          width: width,
+          height: height,
         ),
       ),
-    ];
+    );
   }
 }
 

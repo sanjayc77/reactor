@@ -7,7 +7,7 @@ class Leaf extends Component {
 
   @override
   Iterable<Component>? render() {
-    return [Yeet(value: value)];
+    return Yeet(value: value);
   }
 }
 
@@ -18,19 +18,17 @@ class InnerBoundary extends Component {
   @override
   Iterable<Component>? render() {
     // This gather should stop all yeets from its children
-    return [
-      Gather<String>(
-        reducer: (self, children) => [
-          ...children.expand((c) => c as Iterable<String>),
-          if (self != null) self as String,
-        ],
-        children: [child],
-        then: (result) {
-          // It DOES NOT yeet anything further up
-          return null;
-        },
-      ),
-    ];
+    return Gather<String>(
+      reducer: (self, children) => [
+        ...children.expand((c) => c as Iterable<String>),
+        if (self != null) self as String,
+      ],
+      children: [child],
+      then: (result) {
+        // It DOES NOT yeet anything further up
+        return null;
+      },
+    );
   }
 }
 
@@ -85,7 +83,7 @@ void main() {
             then: (results) {
               // EXPLICIT BUBBLE
               if (results.isEmpty) return null;
-              return [Yeet(value: results.first)];
+              return Yeet(value: results.first);
             },
           ),
         ],

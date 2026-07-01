@@ -29,26 +29,24 @@ class LayoutSystem extends Component {
       dispose(() => view.removeListener(listener));
     }, [view]);
 
-    return [
-      Gather<Layout>(
-        children: [
-          ContextProvider<BoxConstraints>(
-            context: constraintsContext,
-            value: constraints,
-            child: child,
-          ),
-        ],
-        then: (results) {
-          assert(
-            results.length == 1,
-            'LayoutSystem expected 1 result, got ${results.length}',
-          );
-          if (results.isNotEmpty) {
-            view.updateLayout(results.first, Theme.of());
-          }
-          return null;
-        },
-      ),
-    ];
+    return Gather<Layout>(
+      children: [
+        ContextProvider<BoxConstraints>(
+          context: constraintsContext,
+          value: constraints,
+          child: child,
+        ),
+      ],
+      then: (results) {
+        assert(
+          results.length == 1,
+          'LayoutSystem expected 1 result, got ${results.length}',
+        );
+        if (results.isNotEmpty) {
+          view.updateLayout(results.first, Theme.of());
+        }
+        return null;
+      },
+    );
   }
 }

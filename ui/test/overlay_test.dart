@@ -107,21 +107,19 @@ class GenericOverlayApp extends Component {
     final (show, setShow) = useState(false);
     onSetShowExposed(setShow);
 
-    return [
-      SizedBox(
-        width: viewportSize.width,
-        height: viewportSize.height,
-        child: Padding(
-          padding: padding,
-          child: InnerAnchor(
-            overlayChild: overlayChild,
-            position: position,
-            show: show,
-            size: anchorSize,
-          ),
+    return SizedBox(
+      width: viewportSize.width,
+      height: viewportSize.height,
+      child: Padding(
+        padding: padding,
+        child: InnerAnchor(
+          overlayChild: overlayChild,
+          position: position,
+          show: show,
+          size: anchorSize,
         ),
       ),
-    ];
+    );
   }
 }
 
@@ -738,17 +736,15 @@ class TransformedAnchorApp extends Component {
     final (show, setShow) = useState(false);
     onSetShowExposed(setShow);
 
-    return [
-      Transform.translate(
-        offset: const ui.Offset(20, 30),
-        child: InnerAnchor(
-          overlayChild: overlayChild,
-          position: position,
-          show: show,
-          size: const ui.Size(40, 30),
-        ),
+    return Transform.translate(
+      offset: const ui.Offset(20, 30),
+      child: InnerAnchor(
+        overlayChild: overlayChild,
+        position: position,
+        show: show,
+        size: const ui.Size(40, 30),
       ),
-    ];
+    );
   }
 }
 

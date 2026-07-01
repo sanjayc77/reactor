@@ -48,57 +48,48 @@ class PlatformGpuSurfaceController extends Component {
     );
 
     return switch (asyncController) {
-      AsyncLoading() => [
-        Center(
-          child: Text(
-            'Initializing Texture Controller...',
-            style: TextStyle(color: ui.Color(0xFF8A8F98)),
-          ),
+      AsyncLoading() => Center(
+        child: Text(
+          'Initializing Texture Controller...',
+          style: TextStyle(color: ui.Color(0xFF8A8F98)),
         ),
-      ],
-      AsyncError(:final error) => [
-        Center(
-          child: Text(
-            'Error initializing GPU: $error',
-            style: const TextStyle(color: ui.Color(0xFFFF5252)),
-          ),
+      ),
+      AsyncError(:final error) => Center(
+        child: Text(
+          'Error initializing GPU: $error',
+          style: const TextStyle(color: ui.Color(0xFFFF5252)),
         ),
-      ],
+      ),
       AsyncData(:final data) => _buildSurface(device, data),
     };
   }
 
-  Iterable<Component> _buildSurface(
-    GpuDevice device,
-    WgpuTextureController controller,
-  ) {
+  Component _buildSurface(GpuDevice device, WgpuTextureController controller) {
     if (controller.width != width || controller.height != height) {
       controller.resize(width, height);
     }
 
-    return [
-      Stack(
-        children: [
-          GpuCanvas(
-            portal: portal,
-            source: TextureSource(
-              textureId: controller.textureId ?? 0,
-              frameIndex: 0,
-            ),
-            child: _GpuSurfaceWrapper(
-              portal: portal,
-              device: device,
-              controller: controller,
-              view: view,
-              width: width,
-              height: height,
-              child: child,
-            ),
+    return Stack(
+      children: [
+        GpuCanvas(
+          portal: portal,
+          source: TextureSource(
+            textureId: controller.textureId ?? 0,
+            frameIndex: 0,
           ),
-          const GpuHUD(),
-        ],
-      ),
-    ];
+          child: _GpuSurfaceWrapper(
+            portal: portal,
+            device: device,
+            controller: controller,
+            view: view,
+            width: width,
+            height: height,
+            child: child,
+          ),
+        ),
+        const GpuHUD(),
+      ],
+    );
   }
 }
 
@@ -151,19 +142,17 @@ class _GpuSurfaceWrapper extends Component {
       );
     }, [controller, quoteState]);
 
-    return [
-      ContextProvider<GpuDevice?>(
-        context: gpuDeviceContext,
-        value: device,
-        child: GpuSurface(
-          width: width,
-          height: height,
-          pixelRatio: view.devicePixelRatio,
-          format: controller.surface!.format,
-          target: target,
-          child: child,
-        ),
+    return ContextProvider<GpuDevice?>(
+      context: gpuDeviceContext,
+      value: device,
+      child: GpuSurface(
+        width: width,
+        height: height,
+        pixelRatio: view.devicePixelRatio,
+        format: controller.surface!.format,
+        target: target,
+        child: child,
       ),
-    ];
+    );
   }
 }

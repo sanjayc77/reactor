@@ -83,7 +83,7 @@ class AnimatedClear extends Component {
       color.a,
     );
 
-    return [GpuClear(color: animatedColor)];
+    return GpuClear(color: animatedColor);
   }
 }
 

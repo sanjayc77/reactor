@@ -29,16 +29,14 @@ class AnimationSystem extends Component {
       return null;
     }, [driver]);
 
-    return [
-      ContextProvider<MotionDriver?>(
-        context: motionDriverContext,
-        value: driver,
-        child: ContextProvider<MotionRegistry?>(
-          context: motionRegistryContext,
-          value: registry,
-          child: child,
-        ),
+    return ContextProvider<MotionDriver?>(
+      context: motionDriverContext,
+      value: driver,
+      child: ContextProvider<MotionRegistry?>(
+        context: motionRegistryContext,
+        value: registry,
+        child: child,
       ),
-    ];
+    );
   }
 }

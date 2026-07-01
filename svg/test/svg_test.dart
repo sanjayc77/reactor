@@ -257,7 +257,7 @@ class ParentTestWidget extends Component {
   Iterable<Component>? render() {
     final (count, setCount) = useState(0);
     registerTrigger(() => setCount(count + 1));
-    return [childBuilder()];
+    return childBuilder();
   }
 }
 

@@ -85,10 +85,10 @@ class App extends Component {
     };
 
     if (!showCounter) {
-      return [const GreetingWidget(name: 'Cleanup')];
+      return const GreetingWidget(name: 'Cleanup');
     }
 
-    return [CounterWidget(step: step)];
+    return CounterWidget(step: step);
   }
 }
 

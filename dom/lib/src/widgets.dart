@@ -11,9 +11,8 @@ class Div extends Component {
   const Div({this.className, this.style, required this.child});
 
   @override
-  Iterable<Component>? render() => [
-    DomElement(tag: 'div', className: className, style: style, child: child),
-  ];
+  Iterable<Component>? render() =>
+      DomElement(tag: 'div', className: className, style: style, child: child);
 }
 
 class Button extends Component {
@@ -23,7 +22,6 @@ class Button extends Component {
   const Button({required this.label, this.style, this.onClick});
 
   @override
-  Iterable<Component>? render() => [
-    DomElement(tag: 'button', text: label, style: style, onClick: onClick),
-  ];
+  Iterable<Component>? render() =>
+      DomElement(tag: 'button', text: label, style: style, onClick: onClick);
 }
