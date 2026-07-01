@@ -289,51 +289,12 @@ class Reconciler {
         }
       }
 
-      final Fiber newChild;
-      if (matchedFiber != null &&
-          matchedFiber.component.runtimeType == newComponents.runtimeType) {
-        newChild = matchedFiber;
-        if (newChild.component != newComponents) {
-          assert(() {
-            if (newChild.component.runtimeType == newComponents.runtimeType &&
-                !identical(newChild.component, newComponents) &&
-                newComponents.props == null) {
-              final name = newComponents.runtimeType.toString();
-              final baseName = name.split('<').first;
-              if (baseName != 'Gather' &&
-                  baseName != 'Capture' &&
-                  baseName != 'MapReducer' &&
-                  baseName != 'Resume' &&
-                  baseName != 'Yeet' &&
-                  baseName != 'ContextProvider' &&
-                  baseName != 'Render') {
-                developer.log(
-                  'Performance Warning: $name is not const and does not '
-                  'override props. It will always re-render when its '
-                  'parent changes.',
-                  name: 'reactor.performance',
-                );
-              }
-            }
-            return true;
-          }());
-          newChild.component = newComponents;
-          newChild.markAsDirty();
-          newChild.next?.markAsDirty();
-        } else {
-          newChild.component = newComponents;
-        }
-        newChild.index = 0;
-      } else {
-        matchedFiber?.dispose();
-        newChild = Fiber(
-          id: generateId(),
-          component: newComponents,
-          reconciler: parent.reconciler,
-          parent: parent,
-        );
-        newChild.index = 0;
-      }
+      final newChild = _reconcileSingleFiber(
+        parent,
+        matchedFiber,
+        newComponents,
+        0,
+      );
       parent.children = [newChild];
       return;
     }
@@ -381,85 +342,88 @@ class Reconciler {
       }
 
       // 3. Process the Match
-      if (matchedFiber != null &&
-          matchedFiber.component.runtimeType == newComponent.runtimeType) {
-        final fiber = matchedFiber;
-        // Found a matching fiber! Update it.
-        if (fiber.component != newComponent) {
-          assert(() {
-            if (fiber.component.runtimeType == newComponent.runtimeType &&
-                !identical(fiber.component, newComponent) &&
-                newComponent.props == null) {
-              final name = newComponent.runtimeType.toString();
-              final baseName = name.split('<').first;
-              // Ignore internal framework primitives:
-              // - Gather, Capture, MapReducer: Spatial reduction boundaries
-              //   that wrap closures.
-              // - Resume: Continuation placeholder component managed by
-              //   the engine.
-              // - Yeet: Spatial emission leaf node.
-              // - ContextProvider: Framework provider which safely propagates
-              //   context value changes.
-              // - Render: Internal rendering/layout bridge widget that
-              //   wraps the measure closure.
-              if (baseName != 'Gather' &&
-                  baseName != 'Capture' &&
-                  baseName != 'MapReducer' &&
-                  baseName != 'Resume' &&
-                  baseName != 'Yeet' &&
-                  baseName != 'ContextProvider' &&
-                  baseName != 'Render') {
-                developer.log(
-                  'Performance Warning: $name is not const and does not '
-                  'override props. It will always re-render when its '
-                  'parent changes.',
-                  name: 'reactor.performance',
-                );
-              }
-            }
-            return true;
-          }());
-          fiber.component = newComponent;
-          fiber.markAsDirty();
-
-          // Also schedule update for the continuation fiber. We do this so that
-          // if the closure of the Gather changes, it gets updated.
-          fiber.next?.markAsDirty();
-        } else {
-          // Stale closure prevention: Update the component reference on the
-          // fiber during a bailout to ensure the latest closures are
-          // accessible.
-          fiber.component = newComponent;
-        }
-
-        fiber.index = i;
-        newChildren.add(fiber);
-      } else {
-        // 4. No match found: Dispose old fiber and mount a new one.
-        matchedFiber?.dispose();
-
-        final newFiber = Fiber(
-          id: generateId(),
-          component: newComponent,
-          reconciler: parent.reconciler,
-          parent: parent,
-        );
-        newFiber.index = i;
-        newChildren.add(newFiber);
-      }
+      final fiber = _reconcileSingleFiber(
+        parent,
+        matchedFiber,
+        newComponent,
+        i,
+      );
+      newChildren.add(fiber);
       i++;
     }
 
-    // 5. Cleanup: Any fibers left in oldKeyMap or unkeyedOldChildren were
-    // abandoned.
-    for (var fiber in oldKeyMap.values) {
-      fiber.dispose();
+    // 4. Dispose any remaining old children that weren't matched
+    for (final child in oldKeyMap.values) {
+      child.dispose();
     }
-    for (int i = unkeyedIndex; i < unkeyedOldChildren.length; i++) {
-      unkeyedOldChildren[i].dispose();
+    for (int j = unkeyedIndex; j < unkeyedOldChildren.length; j++) {
+      unkeyedOldChildren[j].dispose();
     }
 
     parent.children = newChildren;
+  }
+
+  Fiber _reconcileSingleFiber(
+    Fiber parent,
+    Fiber? matchedFiber,
+    Component newComponent,
+    int index,
+  ) {
+    if (matchedFiber != null &&
+        matchedFiber.component.runtimeType == newComponent.runtimeType) {
+      final fiber = matchedFiber;
+      if (fiber.component != newComponent) {
+        assert(() {
+          if (fiber.component.runtimeType == newComponent.runtimeType &&
+              !identical(fiber.component, newComponent) &&
+              newComponent.props == null) {
+            final name = newComponent.runtimeType.toString();
+            final baseName = name.split('<').first;
+            if (baseName != 'Gather' &&
+                baseName != 'Capture' &&
+                baseName != 'MapReducer' &&
+                baseName != 'Resume' &&
+                baseName != 'Yeet' &&
+                baseName != 'ContextProvider' &&
+                baseName != 'Render') {
+              developer.log(
+                'Performance Warning: $name is not const and does not '
+                'override props. It will always re-render when its '
+                'parent changes.',
+                name: 'reactor.performance',
+              );
+            }
+          }
+          return true;
+        }());
+        fiber.component = newComponent;
+        fiber.markAsDirty();
+
+        // Also schedule update for the continuation fiber. We do this so that
+        // if the closure of the Gather changes, it gets updated.
+        fiber.next?.markAsDirty();
+      } else {
+        // Stale closure prevention: Update the component reference on the
+        // fiber during a bailout to ensure the latest closures are
+        // accessible.
+        fiber.component = newComponent;
+      }
+
+      fiber.index = index;
+      return fiber;
+    } else {
+      // No match found: Dispose old fiber and mount a new one.
+      matchedFiber?.dispose();
+
+      final newFiber = Fiber(
+        id: generateId(),
+        component: newComponent,
+        reconciler: parent.reconciler,
+        parent: parent,
+      );
+      newFiber.index = index;
+      return newFiber;
+    }
   }
 
   /// Schedules the given [fiber] for a reconciliation update.
