@@ -63,6 +63,23 @@ This document acts as the agent handoff and orientation guide for the `reactor_t
 
 ---
 
+## Phase 5 Gallery Views Guidance
+
+When implementing Phase 5 in [pretext_gallery_views.dart](file:///Users/sanjay/work/dart-projects/reactor/text/example/gallery/lib/src/views/pretext_gallery_views.dart):
+
+1. **`PretextDropCapView`**:
+   - Currently uses a manual mathematical loop to generate a stepped list of `SizedBox` exclusion zone children.
+   - Refactor it to use the new columns flow and shape inclusion boundary.
+
+2. **`PretextDragonFlowView`**:
+   - Currently draws a static `DragonPainter` path inside a rectangular bounding box.
+   - Refactor it to pass the `Path` shape directly to a child layout (e.g. using a custom widget or `VectorGraphic` that sets `Layout.shape`), allowing `RichText` to wrap text organically around the dragon's curves instead of a rectangular box.
+
+3. **`pretext_shrinkwrap` (New View)**:
+   - Create a side-by-side or toggled layout showing a `RichText` component with `shrinkWrap: true` vs `shrinkWrap: false` to visually demonstrate the width solver adapting to short and wrapped text blocks.
+
+---
+
 ## File Structure & Navigation
 
 - [lib/src/rich_text.dart](file:///Users/sanjay/work/dart-projects/reactor/text/lib/src/rich_text.dart): Public widget API, `usePreparedText` hook, layout cache, and delegate coordination.
