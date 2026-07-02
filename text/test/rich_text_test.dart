@@ -276,6 +276,74 @@ void main() {
     expect(richTextLayout.size.width, lessThan(450.0));
     expect(richTextLayout.size.width, greaterThan(0.0));
   });
+
+  testWidgets('RichText layout width respects shrinkWrap flag', (tester) async {
+    Layout? layoutResultFalse;
+    Layout? layoutResultTrue;
+
+    // 1. shrinkWrap = false
+    final reconcilerFalse = reconcile(
+      Gather<Layout>(
+        children: const [
+          SizedBox(
+            width: 500.0,
+            child: RichText(
+              sync: true,
+              shrinkWrap: false,
+              text: TextSpan(
+                text: 'Short',
+                style: TextStyle(fontSize: 20.0, height: 1.0),
+              ),
+            ),
+          ),
+        ],
+        then: (results) {
+          if (results.isNotEmpty) layoutResultFalse = results.first;
+          return null;
+        },
+      ),
+      (update) {},
+    );
+    reconcilerFalse.reconcile();
+
+    // 2. shrinkWrap = true
+    final reconcilerTrue = reconcile(
+      Gather<Layout>(
+        children: const [
+          SizedBox(
+            width: 500.0,
+            child: RichText(
+              sync: true,
+              shrinkWrap: true,
+              text: TextSpan(
+                text: 'Short',
+                style: TextStyle(fontSize: 20.0, height: 1.0),
+              ),
+            ),
+          ),
+        ],
+        then: (results) {
+          if (results.isNotEmpty) layoutResultTrue = results.first;
+          return null;
+        },
+      ),
+      (update) {},
+    );
+    reconcilerTrue.reconcile();
+
+    expect(layoutResultFalse, isNotNull);
+    expect(layoutResultTrue, isNotNull);
+
+    var richTextFalse = layoutResultFalse!.children!.first;
+    var richTextTrue = layoutResultTrue!.children!.first;
+
+    // With shrinkWrap: false, it should take the full constraints.maxWidth
+    expect(richTextFalse.size.width, equals(500.0));
+
+    // With shrinkWrap: true, it should shrink-wrap to the actual text content width
+    expect(richTextTrue.size.width, lessThan(500.0));
+    expect(richTextTrue.size.width, greaterThan(0.0));
+  });
 }
 
 class TestShapeComponent extends StatelessWidget {

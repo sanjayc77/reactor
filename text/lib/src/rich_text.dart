@@ -269,9 +269,12 @@ class RichTextLayoutDelegate extends LayoutDelegate {
       (prev, res) => math.max(prev, res.offset.dy + res.size.height),
     );
     final double finalH = math.max(maxLineHeight, maxChildHeight);
+    final double layoutW = shrinkWrap
+        ? maxW
+        : (constraints.maxWidth.isFinite ? constraints.maxWidth : maxW);
 
     final layout = Layout(
-      size: ui.Size(maxW, finalH),
+      size: ui.Size(layoutW, finalH),
       children: positionedChildren,
       painter: RichTextPainter(paragraphs),
     );
@@ -378,16 +381,24 @@ class RichTextLayoutDelegate extends LayoutDelegate {
 
       // Apply shape inclusion if shape is provided
       if (shape != null) {
-        final shapeInterval = PathScanlineCache.getInterval(
-            shape!, yMid, columnLeft, columnRight);
-        if (shapeInterval == null) {
-          // No overlap with shape on this line: move to next line/scanline
+        final shapeTop = PathScanlineCache.getInterval(shape!, lineTop, columnLeft, columnRight);
+        final shapeMid = PathScanlineCache.getInterval(shape!, yMid, columnLeft, columnRight);
+        final shapeBottom = PathScanlineCache.getInterval(shape!, lineBottom, columnLeft, columnRight);
+
+        if (shapeTop == null || shapeMid == null || shapeBottom == null) {
+          // If any part of the line height is outside the shape, skip this line
           currentY += lineHeight;
           lineCount++;
           continue;
         }
-        bestLeft = shapeInterval.$1;
-        bestRight = shapeInterval.$2;
+
+        bestLeft = math.max(shapeTop.$1, math.max(shapeMid.$1, shapeBottom.$1));
+        bestRight = math.min(shapeTop.$2, math.min(shapeMid.$2, shapeBottom.$2));
+        if (bestLeft >= bestRight) {
+          currentY += lineHeight;
+          lineCount++;
+          continue;
+        }
       }
 
       // Apply child exclusion zones
@@ -400,18 +411,34 @@ class RichTextLayoutDelegate extends LayoutDelegate {
             double exStart = childRect.left;
             double exEnd = childRect.right;
 
-            // If the child layout has a custom shape, query its interval at yMid
+            // If the child layout has a custom shape, query its interval at lineTop, yMid, lineBottom
             if (child.shape != null) {
-              final yLocal = yMid - child.offset.dy;
-              final localInterval = PathScanlineCache.getInterval(
-                child.shape!,
-                yLocal,
-                0.0,
-                child.size.width,
-              );
-              if (localInterval != null) {
-                exStart = localInterval.$1 + child.offset.dx;
-                exEnd = localInterval.$2 + child.offset.dx;
+              final yLocalTop = lineTop - child.offset.dy;
+              final yLocalMid = yMid - child.offset.dy;
+              final yLocalBottom = lineBottom - child.offset.dy;
+
+              final intervalTop = PathScanlineCache.getInterval(child.shape!, yLocalTop, 0.0, child.size.width);
+              final intervalMid = PathScanlineCache.getInterval(child.shape!, yLocalMid, 0.0, child.size.width);
+              final intervalBottom = PathScanlineCache.getInterval(child.shape!, yLocalBottom, 0.0, child.size.width);
+
+              double? minS;
+              double? maxE;
+              if (intervalTop != null) {
+                minS = intervalTop.$1;
+                maxE = intervalTop.$2;
+              }
+              if (intervalMid != null) {
+                minS = minS == null ? intervalMid.$1 : math.min(minS, intervalMid.$1);
+                maxE = maxE == null ? intervalMid.$2 : math.max(maxE, intervalMid.$2);
+              }
+              if (intervalBottom != null) {
+                minS = minS == null ? intervalBottom.$1 : math.min(minS, intervalBottom.$1);
+                maxE = maxE == null ? intervalBottom.$2 : math.max(maxE, intervalBottom.$2);
+              }
+
+              if (minS != null && maxE != null) {
+                exStart = minS + child.offset.dx;
+                exEnd = maxE + child.offset.dx;
               } else {
                 // If the shape has no overlap at this line, skip exclusion for this child
                 continue;
@@ -424,6 +451,13 @@ class RichTextLayoutDelegate extends LayoutDelegate {
                 bestLeft = math.max(bestLeft, exEnd);
               } else if (exEnd >= bestRight - 0.1) {
                 bestRight = math.min(bestRight, exStart);
+              } else {
+                // Middle exclusion: choose the wider remaining gap
+                if (exStart - bestLeft > bestRight - exEnd) {
+                  bestRight = exStart;
+                } else {
+                  bestLeft = exEnd;
+                }
               }
             }
           }
@@ -528,7 +562,7 @@ class RichTextLayoutDelegate extends LayoutDelegate {
 }
 
 class PathScanlineCache {
-  static final Map<ui.Path, Map<int, (double, double)?>> _cache = {};
+  static final Map<ui.Path, Map<(int, int, int), (double, double)?>> _cache = {};
 
   static (double, double)? getInterval(
     ui.Path path,
@@ -537,13 +571,14 @@ class PathScanlineCache {
     double maxX,
   ) {
     final keyY = (yLocal * 10).round();
+    final key = (keyY, minX.round(), maxX.round());
     final pathCache = _cache.putIfAbsent(path, () => {});
-    if (pathCache.containsKey(keyY)) {
-      return pathCache[keyY];
+    if (pathCache.containsKey(key)) {
+      return pathCache[key];
     }
 
     final result = _computeInterval(path, yLocal, minX, maxX);
-    pathCache[keyY] = result;
+    pathCache[key] = result;
     return result;
   }
 

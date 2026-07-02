@@ -12,6 +12,7 @@ final Map<String, Component> viewRegistry = {
   'pretext_drop_cap': const PretextDropCapView(),
   'pretext_dragon_flow': const PretextDragonFlowView(),
   'pretext_rich_note': const PretextRichNoteView(),
+  'pretext_shrinkwrap': const PretextShrinkwrapView(),
 };
 
 class GalleryApp extends StatelessWidget {
