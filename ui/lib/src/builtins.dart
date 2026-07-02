@@ -712,6 +712,7 @@ class Layout {
   final ui.Offset offset;
   final List<Layout>? children;
   final LayoutData? data;
+  final ui.Path? shape;
 
   final Matrix4? transform;
   final double? opacity;
@@ -727,6 +728,7 @@ class Layout {
     this.offset = const ui.Offset(0, 0),
     this.children,
     this.data,
+    this.shape,
     this.transform,
     this.opacity,
     this.isLayer = false,
@@ -766,6 +768,9 @@ class Layout {
     // 3. Check bounds
     final ui.Rect bounds = ui.Offset.zero & size;
     if (!bounds.contains(localPoint)) {
+      return false;
+    }
+    if (shape != null && !shape!.contains(localPoint)) {
       return false;
     }
 
@@ -833,6 +838,7 @@ class Layout {
     ui.Offset? offset,
     List<Layout>? children,
     LayoutData? data,
+    ui.Path? shape,
     Matrix4? transform,
     double? opacity,
     bool? isLayer,
@@ -847,6 +853,7 @@ class Layout {
       offset: offset ?? this.offset,
       children: children ?? this.children,
       data: data ?? this.data,
+      shape: shape ?? this.shape,
       transform: transform ?? this.transform,
       opacity: opacity ?? this.opacity,
       isLayer: isLayer ?? this.isLayer,

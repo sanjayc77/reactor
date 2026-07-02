@@ -6,22 +6,77 @@ import 'package:dart_pretext/dart_pretext.dart' as engine;
 import 'text_engine.dart';
 import 'text_span.dart';
 
+/// A hook that asynchronously prepares a [TextSpan] using a background isolate
+/// and returns the [PreparedText] result when complete.
+PreparedText? usePreparedText(TextSpan text, TextStyle style) {
+  final state = useState<PreparedText?>(null);
+
+  useEffect(() {
+    var isCancelled = false;
+    state.$2(null);
+
+    TextEngine.prepareRichAsync(text, style).then((prepared) {
+      if (!isCancelled) {
+        state.$2(prepared);
+      }
+    });
+
+    return () {
+      isCancelled = true;
+    };
+  }, [text, style]);
+
+  return state.$1;
+}
+
 /// A widget that renders text with multiple styles using the Pretext engine,
 /// and allows child widgets to act as exclusion zones for text flow.
 class RichText extends StatelessWidget {
-  final TextSpan text;
+  final TextSpan? text;
+  final PreparedText? prepared;
   final List<Component>? children;
   final Alignment alignment;
+  final bool sync;
+  final int startLine;
+  final int? maxLines;
+  final int columns;
+  final double columnGap;
+  final double? columnHeight;
+  final ui.Path? shape;
+  final bool shrinkWrap;
 
   const RichText({
     super.key,
-    required this.text,
+    this.text,
+    this.prepared,
     this.children,
     this.alignment = Alignment.topLeft,
-  });
+    this.sync = false,
+    this.startLine = 0,
+    this.maxLines,
+    this.columns = 1,
+    this.columnGap = 16.0,
+    this.columnHeight,
+    this.shape,
+    this.shrinkWrap = false,
+  }) : assert(text != null || prepared != null,
+            'Either text or prepared must be provided');
 
   @override
-  get props => (text, children, alignment);
+  get props => (
+        text,
+        prepared,
+        children,
+        alignment,
+        sync,
+        startLine,
+        maxLines,
+        columns,
+        columnGap,
+        columnHeight,
+        shape,
+        shrinkWrap
+      );
 
   @override
   Component? build() {
@@ -29,60 +84,102 @@ class RichText extends StatelessWidget {
     final defaultStyle = useContext(defaultTextStyleContext);
     final inheritedOpacity = useContext(opacityContext);
 
-    // 1. Prepare the text (horizontal-only segment analysis)
-    final PreparedText prepared = useMemo(() {
-      final engineInstance = TextEngine();
-      final rootStyle =
-          theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
-      return engineInstance.prepareRich(text, rootStyle);
-    }, [text, defaultStyle, theme]);
+    final rootStyle =
+        theme.textTheme.bodyMedium.merge(defaultStyle).merge(text?.style);
 
-    // 2. Persistent cache for layout and materialization results
+    final bool prepareSynchronously =
+        sync || prepared != null || (text != null && text!.textLength < 1000);
+
+    final PreparedText? resolvedPrepared;
+    if (prepareSynchronously) {
+      resolvedPrepared = useMemo(() {
+        if (prepared != null) return prepared!;
+        final engineInstance = TextEngine();
+        return engineInstance.prepareRich(text!, rootStyle);
+      }, [text, prepared, rootStyle]);
+    } else {
+      resolvedPrepared = usePreparedText(text!, rootStyle);
+    }
+
+    if (resolvedPrepared == null) {
+      return const SizedBox();
+    }
+
+    // Persistent cache for layout and materialization results
     final cache = useResource((dispose) => _RichTextCache(), []);
 
-    // 3. Wrap everything in a single Render pass
+    // Wrap everything in a single Render pass
     return Render(
       child: Fragment(children ?? []),
       delegate: RichTextLayoutDelegate(
-        text: text,
         alignment: alignment,
-        prepared: prepared,
+        prepared: resolvedPrepared,
         cache: cache,
-        theme: theme,
-        defaultStyle: defaultStyle,
+        rootStyle: rootStyle,
         inheritedOpacity: inheritedOpacity,
+        theme: theme,
+        startLine: startLine,
+        maxLines: maxLines,
+        columns: columns,
+        columnGap: columnGap,
+        columnHeight: columnHeight,
+        shape: shape,
+        shrinkWrap: shrinkWrap,
       ),
     );
   }
 }
 
 class RichTextLayoutDelegate extends LayoutDelegate {
-  final TextSpan text;
   final Alignment alignment;
   final PreparedText prepared;
   final _RichTextCache cache;
-  final ThemeData theme;
-  final TextStyle defaultStyle;
+  final TextStyle rootStyle;
   final double inheritedOpacity;
+  final ThemeData theme;
+  final int startLine;
+  final int? maxLines;
+  final int columns;
+  final double columnGap;
+  final double? columnHeight;
+  final ui.Path? shape;
+  final bool shrinkWrap;
 
   const RichTextLayoutDelegate({
-    required this.text,
     required this.alignment,
     required this.prepared,
     required this.cache,
-    required this.theme,
-    required this.defaultStyle,
+    required this.rootStyle,
     required this.inheritedOpacity,
+    required this.theme,
+    required this.startLine,
+    required this.maxLines,
+    required this.columns,
+    required this.columnGap,
+    required this.columnHeight,
+    required this.shape,
+    required this.shrinkWrap,
   });
 
   @override
-  get props =>
-      (text, alignment, prepared, cache, theme, defaultStyle, inheritedOpacity);
+  get props => (
+        alignment,
+        prepared,
+        cache,
+        rootStyle,
+        inheritedOpacity,
+        theme,
+        startLine,
+        maxLines,
+        columns,
+        columnGap,
+        columnHeight,
+        shape,
+        shrinkWrap,
+      );
 
   @override
   Layout performLayout(BoxConstraints constraints, List<Layout> children) {
-    final rootStyle =
-        theme.textTheme.bodyMedium.merge(defaultStyle).merge(text.style);
     final lineHeight = (rootStyle.height ?? 1.2) * (rootStyle.fontSize ?? 14.0);
     final rootBaseColor = theme.resolve(rootStyle.color);
     final rootAlpha = rootBaseColor.a * inheritedOpacity;
@@ -97,18 +194,58 @@ class RichTextLayoutDelegate extends LayoutDelegate {
       lineHeight: lineHeight,
       inheritedOpacity: inheritedOpacity,
       theme: theme,
+      startLine: startLine,
+      maxLines: maxLines,
+      columns: columns,
+      columnGap: columnGap,
+      columnHeight: columnHeight,
+      shape: shape,
+      shrinkWrap: shrinkWrap,
     )) {
       return cache.layout!;
     }
 
-    final (positionedChildren, exclusionZones) =
+    final (positionedChildren, _) =
         _resolveExclusionZones(children, constraints);
+
+    // Speculative shrinkwrap width solver
+    double targetWidth = constraints.maxWidth;
+    if (shrinkWrap) {
+      final initialLines = _steerTextLines(
+        prepared.enginePrepared,
+        positionedChildren,
+        constraints,
+        lineHeight,
+        constraints.maxWidth,
+      );
+      final int targetCount = initialLines.length;
+
+      double low = 0.0;
+      double high = constraints.maxWidth;
+      for (int step = 0; step < 10; step++) {
+        final mid = (low + high) / 2;
+        final testLines = _steerTextLines(
+          prepared.enginePrepared,
+          positionedChildren,
+          constraints,
+          lineHeight,
+          mid,
+        );
+        if (testLines.length <= targetCount) {
+          high = mid;
+        } else {
+          low = mid;
+        }
+      }
+      targetWidth = high;
+    }
 
     final lines = _steerTextLines(
       prepared.enginePrepared,
-      exclusionZones,
+      positionedChildren,
       constraints,
       lineHeight,
+      targetWidth,
     );
 
     final paragraphs = _materializeLines(
@@ -122,15 +259,19 @@ class RichTextLayoutDelegate extends LayoutDelegate {
     );
 
     // Final size calculation
-    final double maxW = _calculateMaxWidth(lines, exclusionZones);
-    final double currentHeight = lines.length * lineHeight;
+    final double maxW = _calculateMaxWidth(lines, positionedChildren);
+    final double maxLineHeight = lines.isEmpty
+        ? 0.0
+        : lines.fold(
+            0.0, (prev, line) => math.max(prev, line.$2.dy + lineHeight));
     final double maxChildHeight = positionedChildren.fold(
       0.0,
       (prev, res) => math.max(prev, res.offset.dy + res.size.height),
     );
+    final double finalH = math.max(maxLineHeight, maxChildHeight);
 
     final layout = Layout(
-      size: ui.Size(maxW, math.max(currentHeight, maxChildHeight)),
+      size: ui.Size(maxW, finalH),
       children: positionedChildren,
       painter: RichTextPainter(paragraphs),
     );
@@ -145,6 +286,13 @@ class RichTextLayoutDelegate extends LayoutDelegate {
       inheritedOpacity: inheritedOpacity,
       theme: theme,
       layout: layout,
+      startLine: startLine,
+      maxLines: maxLines,
+      columns: columns,
+      columnGap: columnGap,
+      columnHeight: columnHeight,
+      shape: shape,
+      shrinkWrap: shrinkWrap,
     );
 
     return layout;
@@ -171,48 +319,133 @@ class RichTextLayoutDelegate extends LayoutDelegate {
     return (positionedChildren, exclusionZones);
   }
 
-  List<(engine.LayoutLine, double)> _steerTextLines(
+  List<(engine.LayoutLine, ui.Offset)> _steerTextLines(
     engine.PreparedText prepared,
-    List<ui.Rect> exclusionZones,
+    List<Layout> positionedChildren,
     BoxConstraints constraints,
     double lineHeight,
+    double totalWidth,
   ) {
-    final List<(engine.LayoutLine, double)> lines = [];
+    final List<(engine.LayoutLine, ui.Offset)> lines = [];
     engine.LayoutCursor cursor =
         engine.LayoutCursor(segmentIndex: 0, graphemeIndex: 0);
+
+    final double colWidth =
+        (totalWidth - (columnGap * (columns - 1))) / columns;
+    final double colHeight = columnHeight ??
+        (constraints.maxHeight != double.infinity
+            ? constraints.maxHeight
+            : double.infinity);
+
+    // 1. Fast arithmetic walk up to startLine
+    for (int i = 0; i < startLine; i++) {
+      if (cursor.segmentIndex >= prepared.widths.length) break;
+      final nLine = engine.layoutNextLine(prepared, cursor, colWidth);
+      if (nLine == null) break;
+      cursor = nLine.end;
+    }
+
     double currentY = 0.0;
+    int currentColumn = 0;
+    int lineCount = 0;
 
+    // 2. Layout and materialize only the visible slice up to maxLines
     while (cursor.segmentIndex < prepared.widths.length) {
-      final lineTop = currentY;
-      final lineBottom = currentY + lineHeight;
+      if (maxLines != null && lineCount >= maxLines!) {
+        break;
+      }
 
-      double bestX = 0.0;
-      double bestWidth = constraints.maxWidth;
+      // If columns > 1, check if vertical space is exhausted in current column
+      if (columns > 1 && currentY + lineHeight > colHeight) {
+        currentColumn++;
+        currentY = 0.0;
+        if (currentColumn >= columns) {
+          break; // All columns filled
+        }
+      }
 
-      for (final zone in exclusionZones) {
-        if (zone.bottom > lineTop && zone.top < lineBottom) {
-          if (zone.left <= 0.1) {
-            bestX = math.max(bestX, zone.right);
-            bestWidth = math.min(bestWidth, constraints.maxWidth - bestX);
-          } else if (zone.right >= constraints.maxWidth - 0.1) {
-            bestWidth = math.min(bestWidth, zone.left - bestX);
+      final double columnLeft =
+          currentColumn == 0 ? 0.0 : currentColumn * (colWidth + columnGap);
+      final double columnRight =
+          columns == 1 ? totalWidth : columnLeft + colWidth;
+
+      final double lineTop = currentY;
+      final double lineBottom = currentY + lineHeight;
+      final double yMid = lineTop + lineHeight / 2.0;
+
+      double bestLeft = columnLeft;
+      double bestRight = columnRight;
+
+      // Apply shape inclusion if shape is provided
+      if (shape != null) {
+        final shapeInterval = PathScanlineCache.getInterval(
+            shape!, yMid, columnLeft, columnRight);
+        if (shapeInterval == null) {
+          // No overlap with shape on this line: move to next line/scanline
+          currentY += lineHeight;
+          lineCount++;
+          continue;
+        }
+        bestLeft = shapeInterval.$1;
+        bestRight = shapeInterval.$2;
+      }
+
+      // Apply child exclusion zones
+      for (final child in positionedChildren) {
+        final childRect = child.offset & child.size;
+        // Check if there is vertical overlap
+        if (childRect.bottom > lineTop && childRect.top < lineBottom) {
+          // Check if there is horizontal overlap with current column boundaries
+          if (childRect.left < columnRight && childRect.right > columnLeft) {
+            double exStart = childRect.left;
+            double exEnd = childRect.right;
+
+            // If the child layout has a custom shape, query its interval at yMid
+            if (child.shape != null) {
+              final yLocal = yMid - child.offset.dy;
+              final localInterval = PathScanlineCache.getInterval(
+                child.shape!,
+                yLocal,
+                0.0,
+                child.size.width,
+              );
+              if (localInterval != null) {
+                exStart = localInterval.$1 + child.offset.dx;
+                exEnd = localInterval.$2 + child.offset.dx;
+              } else {
+                // If the shape has no overlap at this line, skip exclusion for this child
+                continue;
+              }
+            }
+
+            // Exclude the horizontal interval [exStart, exEnd] from [bestLeft, bestRight]
+            if (exStart < bestRight && exEnd > bestLeft) {
+              if (exStart <= bestLeft + 0.1) {
+                bestLeft = math.max(bestLeft, exEnd);
+              } else if (exEnd >= bestRight - 0.1) {
+                bestRight = math.min(bestRight, exStart);
+              }
+            }
           }
         }
       }
 
+      final double bestWidth = math.max(0.0, bestRight - bestLeft);
       final nLine = engine.layoutNextLine(prepared, cursor, bestWidth);
       if (nLine == null) break;
 
-      lines.add((nLine, bestX));
+      lines.add((nLine, ui.Offset(bestLeft, currentY)));
       cursor = nLine.end;
       currentY += lineHeight;
+      lineCount++;
     }
+
     return lines;
   }
 
   List<(ui.Paragraph, ui.Offset)> _materializeLines(
     PreparedText prepared,
-    List<(engine.LayoutLine, double)> lines,
+    List<(engine.LayoutLine, ui.Offset)> lines,
     TextStyle rootStyle,
     ui.Color rootColor,
     double lineHeight,
@@ -223,7 +456,7 @@ class RichTextLayoutDelegate extends LayoutDelegate {
     final enginePrepared = prepared.enginePrepared;
 
     for (int i = 0; i < lines.length; i++) {
-      final (line, offsetX) = lines[i];
+      final (line, offset) = lines[i];
       final pb = ui.ParagraphBuilder(rootStyle.toParagraphStyle());
       pb.pushStyle(rootStyle.toTextStyle(color: rootColor));
 
@@ -257,7 +490,7 @@ class RichTextLayoutDelegate extends LayoutDelegate {
 
       final p = pb.build()
         ..layout(const ui.ParagraphConstraints(width: double.infinity));
-      paragraphs.add((p, ui.Offset(offsetX, i * lineHeight)));
+      paragraphs.add((p, offset));
     }
     return paragraphs;
   }
@@ -280,17 +513,103 @@ class RichTextLayoutDelegate extends LayoutDelegate {
   }
 
   double _calculateMaxWidth(
-    List<(engine.LayoutLine, double)> lines,
-    List<ui.Rect> exclusionZones,
+    List<(engine.LayoutLine, ui.Offset)> lines,
+    List<Layout> children,
   ) {
     double maxW = 0;
-    for (final (line, offsetX) in lines) {
-      maxW = math.max(maxW, line.width + offsetX);
+    for (final (line, offset) in lines) {
+      maxW = math.max(maxW, line.width + offset.dx);
     }
-    for (final zone in exclusionZones) {
-      maxW = math.max(maxW, zone.right);
+    for (final child in children) {
+      maxW = math.max(maxW, child.offset.dx + child.size.width);
     }
     return maxW;
+  }
+}
+
+class PathScanlineCache {
+  static final Map<ui.Path, Map<int, (double, double)?>> _cache = {};
+
+  static (double, double)? getInterval(
+    ui.Path path,
+    double yLocal,
+    double minX,
+    double maxX,
+  ) {
+    final keyY = (yLocal * 10).round();
+    final pathCache = _cache.putIfAbsent(path, () => {});
+    if (pathCache.containsKey(keyY)) {
+      return pathCache[keyY];
+    }
+
+    final result = _computeInterval(path, yLocal, minX, maxX);
+    pathCache[keyY] = result;
+    return result;
+  }
+
+  static (double, double)? _computeInterval(
+    ui.Path path,
+    double yMid,
+    double leftBound,
+    double rightBound,
+  ) {
+    const double step = 16.0;
+
+    double? insideX;
+    for (double x = leftBound; x <= rightBound; x += step) {
+      if (path.contains(ui.Offset(x, yMid))) {
+        insideX = x;
+        break;
+      }
+    }
+    if (insideX == null && path.contains(ui.Offset(rightBound, yMid))) {
+      insideX = rightBound;
+    }
+
+    if (insideX == null) return null;
+
+    double startX = leftBound;
+    if (insideX > leftBound) {
+      double searchStart = insideX - step;
+      while (searchStart >= leftBound &&
+          path.contains(ui.Offset(searchStart, yMid))) {
+        searchStart -= step;
+      }
+      double low = math.max(leftBound, searchStart);
+      double high = insideX;
+
+      for (int k = 0; k < 10; k++) {
+        final mid = (low + high) / 2;
+        if (path.contains(ui.Offset(mid, yMid))) {
+          high = mid;
+        } else {
+          low = mid;
+        }
+      }
+      startX = high;
+    }
+
+    double endX = rightBound;
+    double searchEnd = insideX + step;
+    while (
+        searchEnd <= rightBound && path.contains(ui.Offset(searchEnd, yMid))) {
+      searchEnd += step;
+    }
+    double low = insideX;
+    double high = math.min(rightBound, searchEnd);
+
+    for (int k = 0; k < 10; k++) {
+      final mid = (low + high) / 2;
+      if (path.contains(ui.Offset(mid, yMid))) {
+        low = mid;
+      } else {
+        high = mid;
+      }
+    }
+    endX = low;
+
+    if (startX >= endX) return null;
+    return (startX, endX);
   }
 }
 
@@ -319,6 +638,13 @@ class _RichTextCache {
   double? _lineHeight;
   double? _inheritedOpacity;
   ThemeData? _theme;
+  int? _startLine;
+  int? _maxLines;
+  int? _columns;
+  double? _columnGap;
+  double? _columnHeight;
+  ui.Path? _shape;
+  bool? _shrinkWrap;
 
   Layout? layout;
 
@@ -330,6 +656,13 @@ class _RichTextCache {
     required double lineHeight,
     required double inheritedOpacity,
     required ThemeData theme,
+    required int startLine,
+    required int? maxLines,
+    required int columns,
+    required double columnGap,
+    required double? columnHeight,
+    required ui.Path? shape,
+    required bool shrinkWrap,
   }) {
     if (layout == null) return false;
     if (_constraints != constraints) return false;
@@ -338,6 +671,13 @@ class _RichTextCache {
     if (_lineHeight != lineHeight) return false;
     if (_inheritedOpacity != inheritedOpacity) return false;
     if (_theme != theme) return false;
+    if (_startLine != startLine) return false;
+    if (_maxLines != maxLines) return false;
+    if (_columns != columns) return false;
+    if (_columnGap != columnGap) return false;
+    if (_columnHeight != columnHeight) return false;
+    if (_shape != shape) return false;
+    if (_shrinkWrap != shrinkWrap) return false;
 
     // Check results list
     if (_results == null || _results!.length != results.length) return false;
@@ -361,6 +701,13 @@ class _RichTextCache {
     required double inheritedOpacity,
     required ThemeData theme,
     required Layout layout,
+    required int startLine,
+    required int? maxLines,
+    required int columns,
+    required double columnGap,
+    required double? columnHeight,
+    required ui.Path? shape,
+    required bool shrinkWrap,
   }) {
     _constraints = constraints;
     _results = List.from(results); // Shallow copy
@@ -370,5 +717,12 @@ class _RichTextCache {
     _inheritedOpacity = inheritedOpacity;
     _theme = theme;
     this.layout = layout;
+    _startLine = startLine;
+    _maxLines = maxLines;
+    _columns = columns;
+    _columnGap = columnGap;
+    _columnHeight = columnHeight;
+    _shape = shape;
+    _shrinkWrap = shrinkWrap;
   }
 }

@@ -5,6 +5,7 @@ import 'package:reactor_ui/reactor_ui.dart';
 import 'package:vector_graphics_codec/vector_graphics_codec.dart';
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart';
 import 'listener.dart';
+import 'utils.dart';
 
 class _PictureInfo {
   final ui.Picture picture;
@@ -49,6 +50,11 @@ class VectorGraphic extends Component {
       return _PictureInfo(picture: picture, size: listener.size);
     }, [bytes]);
 
+    final path = useMemo(() {
+      if (bytes.isEmpty) return null;
+      return extractVectorPath(bytes);
+    }, [bytes]);
+
     if (pictureInfo == null) {
       return SizedBox(width: width ?? 0, height: height ?? 0);
     }
@@ -71,6 +77,9 @@ class VectorGraphic extends Component {
         width: width,
         height: height,
         pictureInfo: pictureInfo,
+        path: path,
+        fit: fit,
+        alignment: alignment,
       ),
     );
   }
@@ -80,22 +89,80 @@ class VectorGraphicLayoutDelegate extends LayoutDelegate {
   final double? width;
   final double? height;
   final _PictureInfo pictureInfo;
+  final ui.Path? path;
+  final BoxFit fit;
+  final Alignment alignment;
 
   const VectorGraphicLayoutDelegate({
     this.width,
     this.height,
     required this.pictureInfo,
+    this.path,
+    required this.fit,
+    required this.alignment,
   });
 
   @override
-  get props => (width, height, pictureInfo);
+  get props => (width, height, pictureInfo, path, fit, alignment);
 
   @override
   Layout performLayout(BoxConstraints constraints, List<Layout> children) {
     final double w = width ?? pictureInfo.size.width;
     final double h = height ?? pictureInfo.size.height;
+
+    ui.Path? transformedPath;
+    if (path != null) {
+      final double srcW = pictureInfo.size.width;
+      final double srcH = pictureInfo.size.height;
+      if (srcW > 0 && srcH > 0 && w > 0 && h > 0) {
+        double scaleX = w / srcW;
+        double scaleY = h / srcH;
+
+        switch (fit) {
+          case BoxFit.fill:
+            break;
+          case BoxFit.contain:
+            final double scale = scaleX < scaleY ? scaleX : scaleY;
+            scaleX = scale;
+            scaleY = scale;
+            break;
+          case BoxFit.cover:
+            final double scale = scaleX > scaleY ? scaleX : scaleY;
+            scaleX = scale;
+            scaleY = scale;
+            break;
+          case BoxFit.fitWidth:
+            scaleY = scaleX;
+            break;
+          case BoxFit.fitHeight:
+            scaleX = scaleY;
+            break;
+          case BoxFit.none:
+            scaleX = 1.0;
+            scaleY = 1.0;
+            break;
+          case BoxFit.scaleDown:
+            final double scale = scaleX < scaleY ? scaleX : scaleY;
+            final double finalScale = scale < 1.0 ? scale : 1.0;
+            scaleX = finalScale;
+            scaleY = finalScale;
+            break;
+        }
+
+        final double finalW = srcW * scaleX;
+        final double finalH = srcH * scaleY;
+        final double dx = (w - finalW) * (alignment.x + 1.0) / 2.0;
+        final double dy = (h - finalH) * (alignment.y + 1.0) / 2.0;
+
+        final matrix = Matrix4.translationValues(dx, dy, 0.0)
+          ..multiply(Matrix4.diagonal3Values(scaleX, scaleY, 1.0));
+        transformedPath = path!.transform(matrix.storage);
+      }
+    }
+
     return Layout(
       size: ui.Size(w, h),
+      shape: transformedPath,
     );
   }
 }
