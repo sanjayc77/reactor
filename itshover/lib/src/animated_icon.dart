@@ -44,7 +44,7 @@ class ItshoverIcon extends Component {
       );
     }
 
-    final isHovered = useHover();
+    final isHovered = useHovered();
     final isPressed = usePressed();
     final isTapped = useTapped();
 

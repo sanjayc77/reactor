@@ -74,6 +74,8 @@ class Reconciler {
   /// Hooks scheduled for execution.
   final List<HookState> _effectQueue = [];
 
+  bool _warnedSpurious = false;
+
   /// Creates a new [Reconciler] managing a component tree starting from
   /// [rootComponent].
   Reconciler(
@@ -118,6 +120,23 @@ class Reconciler {
   void reconcile() {
     // Is reconciling currently ?
     if (Reconciler.current != null) {
+      return;
+    }
+
+    if (_dirtyQueue.isEmpty && _effectQueue.isEmpty) {
+      assert(() {
+        if (debug && !_warnedSpurious) {
+          _warnedSpurious = true;
+          developer.log(
+            'Performance Warning: reconcile() called with no dirty fibers '
+            'or pending effects. Ensure the host only invokes reconcile() '
+            'when needsReconcile is true, or reactively in response to '
+            'onNeedUpdate.',
+            name: 'reactor.performance',
+          );
+        }
+        return true;
+      }());
       return;
     }
 

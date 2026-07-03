@@ -12,13 +12,13 @@ class Button extends Component {
 
   @override
   Iterable<Component>? render() {
-    final hover = useHover();
+    final isHovered = useHovered();
     final pressed = usePressed();
     print(
       'Button render: name=$name, '
       'listHashCode=${renderLogs.hashCode}, logs=$renderLogs',
     );
-    renderLogs.add('$name: hover=$hover pressed=$pressed');
+    renderLogs.add('$name: hover=$isHovered pressed=$pressed');
     return const SizedBox(width: 200, height: 100);
   }
 }

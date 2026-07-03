@@ -12,7 +12,7 @@ final tappedContext = createContext<Set<int>>(const {}, 'tappedContext');
 /// Hook to reactively subscribe to the hover state of the calling component.
 ///
 /// Returns true if this component is currently hovered, false otherwise.
-bool useHover() {
+bool useHovered() {
   final fiber = useFiber();
   final hoveredSet = useContext(hoverContext);
   return hoveredSet.contains(fiber.id);

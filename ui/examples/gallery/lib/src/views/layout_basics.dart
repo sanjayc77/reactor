@@ -203,15 +203,15 @@ class _HoverBox extends Component {
 
   @override
   Iterable<Component>? render() {
-    final hover = useHover();
+    final isHovered = useHovered();
     final (hoverOffset, setHoverOffset) = useState<ui.Offset?>(null);
 
     useEffect(() {
-      if (!hover) {
+      if (!isHovered) {
         setHoverOffset(null);
       }
       return null;
-    }, [hover]);
+    }, [isHovered]);
 
     return [
       GestureDetector(
@@ -220,20 +220,20 @@ class _HoverBox extends Component {
         },
         child: Motion(
           initial: const .rotateZ(0.0),
-          animate: .rotateZ(hover ? 2.0 * math.pi : 0.0),
-          loop: hover,
-          transition: hover
+          animate: .rotateZ(isHovered ? 2.0 * math.pi : 0.0),
+          loop: isHovered,
+          transition: isHovered
               ? Transition(duration: 2.seconds, easing: .linear)
               : Transition(duration: 500.ms, easing: .cubicOut),
           child: _Box(
-            color: hover
+            color: isHovered
                 ? const ui.Color(0xFFFF8888)
                 : const ui.Color(0xFFFF5555),
             size: 100,
           ),
         ),
       ),
-      if (hover && hoverOffset != null)
+      if (isHovered && hoverOffset != null)
         Overlay(
           position: .relative(
             localOffset: hoverOffset,
