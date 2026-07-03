@@ -322,14 +322,14 @@ class RichTextLayoutDelegate extends LayoutDelegate {
     return (positionedChildren, exclusionZones);
   }
 
-  List<(engine.LayoutLine, ui.Offset)> _steerTextLines(
+  List<(engine.LayoutLine, ui.Offset, bool, double)> _steerTextLines(
     engine.PreparedText prepared,
     List<Layout> positionedChildren,
     BoxConstraints constraints,
     double lineHeight,
     double totalWidth,
   ) {
-    final List<(engine.LayoutLine, ui.Offset)> lines = [];
+    final List<(engine.LayoutLine, ui.Offset, bool, double)> lines = [];
     engine.LayoutCursor cursor =
         engine.LayoutCursor(segmentIndex: 0, graphemeIndex: 0);
 
@@ -381,9 +381,12 @@ class RichTextLayoutDelegate extends LayoutDelegate {
 
       // Apply shape inclusion if shape is provided
       if (shape != null) {
-        final shapeTop = PathScanlineCache.getInterval(shape!, lineTop, columnLeft, columnRight);
-        final shapeMid = PathScanlineCache.getInterval(shape!, yMid, columnLeft, columnRight);
-        final shapeBottom = PathScanlineCache.getInterval(shape!, lineBottom, columnLeft, columnRight);
+        final shapeTop = cache.scanlineCache
+            .getInterval(shape!, lineTop, columnLeft, columnRight);
+        final shapeMid = cache.scanlineCache
+            .getInterval(shape!, yMid, columnLeft, columnRight);
+        final shapeBottom = cache.scanlineCache
+            .getInterval(shape!, lineBottom, columnLeft, columnRight);
 
         if (shapeTop == null || shapeMid == null || shapeBottom == null) {
           // If any part of the line height is outside the shape, skip this line
@@ -393,7 +396,8 @@ class RichTextLayoutDelegate extends LayoutDelegate {
         }
 
         bestLeft = math.max(shapeTop.$1, math.max(shapeMid.$1, shapeBottom.$1));
-        bestRight = math.min(shapeTop.$2, math.min(shapeMid.$2, shapeBottom.$2));
+        bestRight =
+            math.min(shapeTop.$2, math.min(shapeMid.$2, shapeBottom.$2));
         if (bestLeft >= bestRight) {
           currentY += lineHeight;
           lineCount++;
@@ -417,9 +421,12 @@ class RichTextLayoutDelegate extends LayoutDelegate {
               final yLocalMid = yMid - child.offset.dy;
               final yLocalBottom = lineBottom - child.offset.dy;
 
-              final intervalTop = PathScanlineCache.getInterval(child.shape!, yLocalTop, 0.0, child.size.width);
-              final intervalMid = PathScanlineCache.getInterval(child.shape!, yLocalMid, 0.0, child.size.width);
-              final intervalBottom = PathScanlineCache.getInterval(child.shape!, yLocalBottom, 0.0, child.size.width);
+              final intervalTop = cache.scanlineCache
+                  .getInterval(child.shape!, yLocalTop, 0.0, child.size.width);
+              final intervalMid = cache.scanlineCache
+                  .getInterval(child.shape!, yLocalMid, 0.0, child.size.width);
+              final intervalBottom = cache.scanlineCache.getInterval(
+                  child.shape!, yLocalBottom, 0.0, child.size.width);
 
               double? minS;
               double? maxE;
@@ -428,12 +435,20 @@ class RichTextLayoutDelegate extends LayoutDelegate {
                 maxE = intervalTop.$2;
               }
               if (intervalMid != null) {
-                minS = minS == null ? intervalMid.$1 : math.min(minS, intervalMid.$1);
-                maxE = maxE == null ? intervalMid.$2 : math.max(maxE, intervalMid.$2);
+                minS = minS == null
+                    ? intervalMid.$1
+                    : math.min(minS, intervalMid.$1);
+                maxE = maxE == null
+                    ? intervalMid.$2
+                    : math.max(maxE, intervalMid.$2);
               }
               if (intervalBottom != null) {
-                minS = minS == null ? intervalBottom.$1 : math.min(minS, intervalBottom.$1);
-                maxE = maxE == null ? intervalBottom.$2 : math.max(maxE, intervalBottom.$2);
+                minS = minS == null
+                    ? intervalBottom.$1
+                    : math.min(minS, intervalBottom.$1);
+                maxE = maxE == null
+                    ? intervalBottom.$2
+                    : math.max(maxE, intervalBottom.$2);
               }
 
               if (minS != null && maxE != null) {
@@ -468,7 +483,9 @@ class RichTextLayoutDelegate extends LayoutDelegate {
       final nLine = engine.layoutNextLine(prepared, cursor, bestWidth);
       if (nLine == null) break;
 
-      lines.add((nLine, ui.Offset(bestLeft, currentY)));
+      final bool isClear =
+          (bestLeft == columnLeft) && (bestRight == columnRight);
+      lines.add((nLine, ui.Offset(bestLeft, currentY), isClear, colWidth));
       cursor = nLine.end;
       currentY += lineHeight;
       lineCount++;
@@ -479,7 +496,7 @@ class RichTextLayoutDelegate extends LayoutDelegate {
 
   List<(ui.Paragraph, ui.Offset)> _materializeLines(
     PreparedText prepared,
-    List<(engine.LayoutLine, ui.Offset)> lines,
+    List<(engine.LayoutLine, ui.Offset, bool, double)> lines,
     TextStyle rootStyle,
     ui.Color rootColor,
     double lineHeight,
@@ -489,8 +506,74 @@ class RichTextLayoutDelegate extends LayoutDelegate {
     final List<(ui.Paragraph, ui.Offset)> paragraphs = [];
     final enginePrepared = prepared.enginePrepared;
 
-    for (int i = 0; i < lines.length; i++) {
-      final (line, offset) = lines[i];
+    int i = 0;
+    while (i < lines.length) {
+      final (line, offset, isClear, width) = lines[i];
+
+      if (isClear) {
+        // Find how many consecutive clear lines have the same offset.dx (same column) and same width
+        int count = 1;
+        while (i + count < lines.length) {
+          final nextLine = lines[i + count];
+          if (nextLine.$3 &&
+              nextLine.$2.dx == offset.dx &&
+              nextLine.$4 == width) {
+            count++;
+          } else {
+            break;
+          }
+        }
+
+        if (count > 1) {
+          final pb = ui.ParagraphBuilder(rootStyle.toParagraphStyle());
+          pb.pushStyle(rootStyle.toTextStyle(color: rootColor));
+
+          for (int lineIdx = 0; lineIdx < count; lineIdx++) {
+            final currentLine = lines[i + lineIdx].$1;
+            final int lastSeg = currentLine.end.graphemeIndex > 0
+                ? currentLine.end.segmentIndex
+                : currentLine.end.segmentIndex - 1;
+
+            for (int s = currentLine.start.segmentIndex; s <= lastSeg; s++) {
+              if (s >= enginePrepared.segments.length) break;
+              final style = prepared.segmentStyles[s];
+              final textStr = enginePrepared.segments[s];
+
+              final baseColor = theme.resolve(style.color);
+              final effectiveColor =
+                  baseColor.withValues(alpha: baseColor.a * inheritedOpacity);
+
+              final displayedText = _getDisplayedText(
+                textStr,
+                s,
+                currentLine.start,
+                currentLine.end,
+              );
+
+              final needsPush =
+                  style != rootStyle || effectiveColor != rootColor;
+              if (needsPush) {
+                pb.pushStyle(style.toTextStyle(color: effectiveColor));
+              }
+              pb.addText(displayedText);
+              if (needsPush) pb.pop();
+            }
+
+            if (lineIdx < count - 1) {
+              pb.addText('\n');
+            }
+          }
+
+          final p = pb.build()
+            ..layout(const ui.ParagraphConstraints(width: double.infinity));
+          paragraphs.add((p, offset));
+
+          i += count;
+          continue;
+        }
+      }
+
+      // Single line fallback
       final pb = ui.ParagraphBuilder(rootStyle.toParagraphStyle());
       pb.pushStyle(rootStyle.toTextStyle(color: rootColor));
 
@@ -523,9 +606,12 @@ class RichTextLayoutDelegate extends LayoutDelegate {
       }
 
       final p = pb.build()
-        ..layout(const ui.ParagraphConstraints(width: double.infinity));
+        ..layout(
+            ui.ParagraphConstraints(width: isClear ? width : double.infinity));
       paragraphs.add((p, offset));
+      i++;
     }
+
     return paragraphs;
   }
 
@@ -547,11 +633,11 @@ class RichTextLayoutDelegate extends LayoutDelegate {
   }
 
   double _calculateMaxWidth(
-    List<(engine.LayoutLine, ui.Offset)> lines,
+    List<(engine.LayoutLine, ui.Offset, bool, double)> lines,
     List<Layout> children,
   ) {
     double maxW = 0;
-    for (final (line, offset) in lines) {
+    for (final (line, offset, _, _) in lines) {
       maxW = math.max(maxW, line.width + offset.dx);
     }
     for (final child in children) {
@@ -562,9 +648,10 @@ class RichTextLayoutDelegate extends LayoutDelegate {
 }
 
 class PathScanlineCache {
-  static final Map<ui.Path, Map<(int, int, int), (double, double)?>> _cache = {};
+  final Map<ui.Path, Map<(int, int, int), (double, double)?>> _cache = {};
+  final Map<ui.Path, List<List<ui.Offset>>> _pathContours = {};
 
-  static (double, double)? getInterval(
+  (double, double)? getInterval(
     ui.Path path,
     double yLocal,
     double minX,
@@ -577,74 +664,77 @@ class PathScanlineCache {
       return pathCache[key];
     }
 
-    final result = _computeInterval(path, yLocal, minX, maxX);
+    final result = _computeIntervalAnalytic(path, yLocal, minX, maxX);
     pathCache[key] = result;
     return result;
   }
 
-  static (double, double)? _computeInterval(
-    ui.Path path,
-    double yMid,
-    double leftBound,
-    double rightBound,
-  ) {
-    const double step = 16.0;
-
-    double? insideX;
-    for (double x = leftBound; x <= rightBound; x += step) {
-      if (path.contains(ui.Offset(x, yMid))) {
-        insideX = x;
-        break;
-      }
-    }
-    if (insideX == null && path.contains(ui.Offset(rightBound, yMid))) {
-      insideX = rightBound;
-    }
-
-    if (insideX == null) return null;
-
-    double startX = leftBound;
-    if (insideX > leftBound) {
-      double searchStart = insideX - step;
-      while (searchStart >= leftBound &&
-          path.contains(ui.Offset(searchStart, yMid))) {
-        searchStart -= step;
-      }
-      double low = math.max(leftBound, searchStart);
-      double high = insideX;
-
-      for (int k = 0; k < 10; k++) {
-        final mid = (low + high) / 2;
-        if (path.contains(ui.Offset(mid, yMid))) {
-          high = mid;
-        } else {
-          low = mid;
+  List<List<ui.Offset>> _getOrFlattenPath(ui.Path path) {
+    return _pathContours.putIfAbsent(path, () {
+      final List<List<ui.Offset>> contours = [];
+      final ui.PathMetrics metrics = path.computeMetrics();
+      for (final ui.PathMetric metric in metrics) {
+        final List<ui.Offset> vertices = [];
+        double distance = 0.0;
+        while (distance < metric.length) {
+          final tangent = metric.getTangentForOffset(distance);
+          if (tangent != null) {
+            vertices.add(tangent.position);
+          }
+          distance += 4.0; // 4px spacing for high-precision boundaries
+        }
+        final endTangent = metric.getTangentForOffset(metric.length);
+        if (endTangent != null) {
+          vertices.add(endTangent.position);
+        }
+        if (vertices.isNotEmpty) {
+          contours.add(vertices);
         }
       }
-      startX = high;
-    }
+      return contours;
+    });
+  }
 
-    double endX = rightBound;
-    double searchEnd = insideX + step;
-    while (
-        searchEnd <= rightBound && path.contains(ui.Offset(searchEnd, yMid))) {
-      searchEnd += step;
-    }
-    double low = insideX;
-    double high = math.min(rightBound, searchEnd);
+  (double, double)? _computeIntervalAnalytic(
+    ui.Path path,
+    double yLocal,
+    double minX,
+    double maxX,
+  ) {
+    final contours = _getOrFlattenPath(path);
+    if (contours.isEmpty) return null;
 
-    for (int k = 0; k < 10; k++) {
-      final mid = (low + high) / 2;
-      if (path.contains(ui.Offset(mid, yMid))) {
-        low = mid;
-      } else {
-        high = mid;
+    double? bestMin;
+    double? bestMax;
+
+    for (final contour in contours) {
+      final count = contour.length;
+      if (count < 2) continue;
+      for (int i = 0; i < count; i++) {
+        final p1 = contour[i];
+        final p2 = contour[(i + 1) % count];
+
+        // Check if edge crosses the horizontal line
+        if ((p1.dy <= yLocal && p2.dy > yLocal) ||
+            (p2.dy <= yLocal && p1.dy > yLocal)) {
+          final double t = (yLocal - p1.dy) / (p2.dy - p1.dy);
+          final double intersectX = p1.dx + t * (p2.dx - p1.dx);
+
+          // Constrain intersection to [minX, maxX]
+          if (intersectX >= minX && intersectX <= maxX) {
+            bestMin =
+                bestMin == null ? intersectX : math.min(bestMin, intersectX);
+            bestMax =
+                bestMax == null ? intersectX : math.max(bestMax, intersectX);
+          }
+        }
       }
     }
-    endX = low;
 
-    if (startX >= endX) return null;
-    return (startX, endX);
+    if (bestMin == null || bestMax == null || bestMin >= bestMax) {
+      return null;
+    }
+    return (bestMin, bestMax);
   }
 }
 
@@ -681,6 +771,7 @@ class _RichTextCache {
   ui.Path? _shape;
   bool? _shrinkWrap;
 
+  final PathScanlineCache scanlineCache = PathScanlineCache();
   Layout? layout;
 
   bool isValid({

@@ -77,3 +77,14 @@ If `shrinkWrap` is `true`:
   - Unit tests for child exclusion zone wrapping.
 - **[test/screen_diff_test.dart](file:///Users/sanjay/work/dart-projects/reactor/text/test/screen_diff_test.dart)**:
   - Screen diff (golden) tests verifying typography specimens, drop cap wrap-around, dragon diagonal flows, rich notes, and speculative shrink-wrapping.
+
+---
+
+## 5. Pending Tasks & Improvements (TODO)
+
+- [ ] **Vertical Zone Partitioning (Coarse-Grained Batching)**: Modify `_steerTextLines` and `_materializeLines` to group consecutive lines that do not intersect any inclusion/exclusion shapes into single `ui.Paragraph` layout calls. This will reduce native layout bridge overhead by 60–90% in typical shape-wrapping layouts.
+- [ ] **Analytical Polygon & Transform Queries**: For interactive or animated shapes (like the dragon flow), avoid querying `PathScanlineCache` (which calls `ui.Path.contains(...)` and thrashes on frame-by-frame path changes). Implement a polygon vertex intersection pass ($O(V)$) on the CPU, making shape animations extremely fast.
+- [ ] **Scoped Cache Lifecycle**: Refactor the global `PathScanlineCache` map to be a scoped cache managed by the layout coordinator or delegate, preventing unbounded memory growth when paths are generated dynamically.
+- [ ] **Cursor & Selection Hit-Testing**: Implement coordinate-to-grapheme lookup primitives inside `PreparedText` and `RichTextLayoutDelegate` to support cursor placement and text selection overlays.
+- [ ] **Enhanced Hyphenation & Knuth-Plass Integration**: Further integrate pretext's global break-balancing strategies with custom hyphenation support.
+
