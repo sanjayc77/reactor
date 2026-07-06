@@ -1,16 +1,26 @@
 import 'package:meta/meta.dart';
 import 'package:reactor_core/reactor_core.dart' hide Key;
 import 'key.dart';
+import 'style.dart';
+import 'stylesheet.dart';
 import '../builtins.dart';
 
 @immutable
 abstract class Widget extends Component {
-  const Widget({Key? key}) : super(key: key);
+  final Style? styles;
+
+  const Widget({Key? key, this.styles}) : super(key: key);
 
   @override
   @nonVirtual
   Iterable<Component>? render() {
-    return build();
+    Component? result = build();
+    if (result == null) return null;
+
+    if (styles != null) {
+      result = Styled(style: styles!, child: result);
+    }
+    return result;
   }
 
   /// Describes the part of the user interface represented by this widget.
@@ -51,7 +61,7 @@ final constraintsContext = createContext<BoxConstraints>(
 /// }
 /// ```
 abstract class StatelessWidget extends Widget {
-  const StatelessWidget({super.key});
+  const StatelessWidget({super.key, super.styles});
 
   @override
   Component? build();
@@ -101,7 +111,7 @@ abstract class StatelessWidget extends Widget {
 /// }
 /// ```
 abstract class StatefulWidget extends Widget {
-  const StatefulWidget({super.key});
+  const StatefulWidget({super.key, super.styles});
 
   // Factory method to create the mutable state
   State createState();

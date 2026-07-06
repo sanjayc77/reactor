@@ -1,49 +1,105 @@
 import 'dart:ui';
 import 'package:reactor_ui/reactor_ui.dart';
 
+/// A universal layout and drawing surface widget that can apply visual
+/// decorations (fill, border, radius, shadow) and constraints to a child.
+///
+/// It acts as the core drawing primitive, similar to HTML's `div` or
+/// Flutter's `Container`. If no visual properties, padding, size, or
+/// constraints are defined, it optimizes out the [Render] node and serves
+/// as a no-op passthrough.
 class Box extends StatelessWidget {
-  final Color color;
+  final Color? color;
   final Size? size;
+  final EdgeInsets? padding;
+  final Border? border;
+  final double? borderRadius;
+  final List<BoxShadow>? boxShadow;
+  final BoxConstraints? constraints;
   final Component? child;
 
-  const Box({super.key, required this.color, this.size, this.child});
+  const Box({
+    super.key,
+    super.styles,
+    this.color,
+    this.size,
+    this.padding,
+    this.border,
+    this.borderRadius,
+    this.boxShadow,
+    this.constraints,
+    this.child,
+  });
 
   @override
-  get props => (color, size, child);
+  get props => (
+    color,
+    size,
+    padding,
+    border,
+    borderRadius,
+    boxShadow,
+    constraints,
+    child,
+  );
 
   @override
   Map<String, dynamic> toDebugJSON() => {
     ...super.toDebugJSON(),
     'color': color.toString(),
     'size': size.toString(),
+    if (padding != null) 'padding': padding.toString(),
+    if (border != null) 'border': border.toString(),
+    if (borderRadius != null) 'borderRadius': borderRadius,
+    if (boxShadow != null) 'boxShadow': boxShadow.toString(),
+    if (constraints != null) 'constraints': constraints.toString(),
   };
 
   @override
   Component? build() {
-    final constraints = useContext(constraintsContext);
+    final parentConstraints = useContext(constraintsContext);
+    var resolvedConstraints = constraints ?? parentConstraints;
 
-    final finalSize = constraints.constrain(size ?? Size.infinite);
+    if (size != null) {
+      final finalSize = resolvedConstraints.constrain(size!);
+      resolvedConstraints = BoxConstraints.tight(finalSize);
+    }
+
+    Component? innerChild = child;
+
+    // Wrap child in Padding internally if padding is specified
+    if (padding != null && padding != EdgeInsets.zero) {
+      innerChild = Padding(
+        padding: padding!,
+        child: child ?? const SizedBox.shrink(),
+      );
+    }
+
+    final hasVisuals =
+        color != null ||
+        border != null ||
+        borderRadius != null ||
+        boxShadow != null;
+
+    // Zero-overhead passthrough optimization:
+    if (!hasVisuals && constraints == null && size == null && padding == null) {
+      return child;
+    }
 
     return Render(
-      child: child,
-      constraints: BoxConstraints.tight(finalSize),
-      painter: BoxPainter(color),
-      delegate: const FillLayoutDelegate(),
+      child: innerChild,
+      constraints: (constraints != null || size != null)
+          ? resolvedConstraints
+          : null,
+      painter: hasVisuals
+          ? StylePainter(
+              color: color,
+              border: border,
+              borderRadius: borderRadius,
+              boxShadow: boxShadow,
+            )
+          : null,
+      delegate: const DecoratedBoxLayoutDelegate(),
     );
-  }
-}
-
-class BoxPainter extends Painter {
-  final Color color;
-
-  const BoxPainter(this.color);
-
-  @override
-  get props => (color,);
-
-  @override
-  void draw(PaintContext ctx, Offset offset, Layout layout) {
-    final paint = Paint()..color = ctx.theme.resolve(color);
-    ctx.canvas.drawRect(offset & layout.size, paint);
   }
 }

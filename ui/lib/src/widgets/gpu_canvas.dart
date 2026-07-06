@@ -25,11 +25,7 @@ class GpuCanvas extends StatelessWidget {
       return Unquote(
         portal: portal!,
         children: [
-          _GpuCanvasContent(
-            portal: portal!,
-            source: source,
-            child: child,
-          ),
+          _GpuCanvasContent(portal: portal!, source: source, child: child),
         ],
       );
     }

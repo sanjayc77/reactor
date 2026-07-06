@@ -7,13 +7,21 @@ class SizedBox extends StatelessWidget {
   final double? height;
   final Component? child;
 
-  const SizedBox({super.key, this.width, this.height, this.child});
+  const SizedBox({
+    super.key,
+    super.styles,
+    this.width,
+    this.height,
+    this.child,
+  });
 
-  const SizedBox.expand({super.key, this.child})
+  const SizedBox.expand({super.key, super.styles, this.child})
     : width = double.infinity,
       height = double.infinity;
 
-  const SizedBox.shrink({super.key, this.child}) : width = 0.0, height = 0.0;
+  const SizedBox.shrink({super.key, super.styles, this.child})
+    : width = 0.0,
+      height = 0.0;
 
   @override
   get props => (width, height, child);

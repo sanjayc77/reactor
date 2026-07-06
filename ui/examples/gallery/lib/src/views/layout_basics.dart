@@ -163,6 +163,11 @@ class LayoutBasicsView extends StatelessWidget {
                 ),
               ),
             ),
+
+            const SizedBox(height: 20.0),
+
+            // Responsive Card using stylesheet & hooks
+            const _ResponsiveCard(),
           ],
         ),
       ),
@@ -426,6 +431,97 @@ class _DropdownCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+enum ResponsiveCardStyle { card }
+
+class ResponsiveCardSheet extends StyleSheet {
+  final Breakpoint breakpoint;
+
+  const ResponsiveCardSheet(this.breakpoint);
+
+  @override
+  Style getStyle(Object selector) {
+    if (selector != ResponsiveCardStyle.card) return const Style();
+    switch (breakpoint) {
+      case Breakpoint.xs:
+        return const Style(
+          tags: [
+            Tag(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              color: ui.Color(0xFFE57373), // Red
+              borderRadius: 8.0,
+              textStyle: TextStyle(
+                color: ui.Color(0xFFFFFFFF),
+                fontSize: 12,
+                fontWeight: ui.FontWeight.bold,
+              ),
+            ),
+          ],
+        );
+      case Breakpoint.sm:
+      case Breakpoint.md:
+        return const Style(
+          tags: [
+            Tag(
+              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              color: ui.Color(0xFF64B5F6), // Blue
+              borderRadius: 12.0,
+              textStyle: TextStyle(
+                color: ui.Color(0xFFFFFFFF),
+                fontSize: 14,
+                fontWeight: ui.FontWeight.bold,
+              ),
+            ),
+          ],
+        );
+      case Breakpoint.lg:
+      case Breakpoint.xl:
+        return const Style(
+          tags: [
+            Tag(
+              padding: EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+              color: ui.Color(0xFF81C784), // Green
+              borderRadius: 16.0,
+              textStyle: TextStyle(
+                color: ui.Color(0xFFFFFFFF),
+                fontSize: 16,
+                fontWeight: ui.FontWeight.bold,
+              ),
+            ),
+          ],
+        );
+    }
+  }
+}
+
+class _ResponsiveCard extends StatelessWidget {
+  const _ResponsiveCard();
+
+  @override
+  Component? build() {
+    final mediaQuery = useMediaQuery();
+    final breakpoint = useBreakpoint();
+    final sheet = ResponsiveCardSheet(breakpoint);
+
+    final bpName = useBreakpointValue(
+      xs: 'Extra Small (Phone)',
+      sm: 'Small (Tablet)',
+      md: 'Medium (Landscape Tablet)',
+      lg: 'Large (Desktop)',
+    );
+
+    return ContextProvider<StyleSheet?>(
+      context: styleSheetContext,
+      value: sheet,
+      child: Button(
+        styles: const Style(classes: [ResponsiveCardStyle.card]),
+        label:
+            'Breakpoint: $bpName (${mediaQuery.width.toStringAsFixed(0)}x${mediaQuery.height.toStringAsFixed(0)})',
+        onPressed: () {},
       ),
     );
   }

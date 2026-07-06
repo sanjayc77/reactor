@@ -171,6 +171,8 @@ class BoxConstraints {
 }
 
 class EdgeInsets {
+  static const EdgeInsets zero = EdgeInsets.all(0.0);
+
   final double left;
   final double top;
   final double right;

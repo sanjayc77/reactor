@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:meta/meta.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 import '../system/host_system.dart';
 import '../system/layout_system.dart';
@@ -39,8 +40,19 @@ class View {
 
   ui.Size get physicalSize => _flutterView?.physicalSize ?? _physicalSize;
 
+  @visibleForTesting
+  set physicalSize(ui.Size size) {
+    _physicalSize = size;
+    notifyListeners();
+  }
+
   double get devicePixelRatio =>
       _flutterView?.devicePixelRatio ?? _devicePixelRatio;
+
+  ui.ViewPadding get padding => _flutterView?.padding ?? ui.ViewPadding.zero;
+
+  ui.ViewPadding get viewInsets =>
+      _flutterView?.viewInsets ?? ui.ViewPadding.zero;
 
   BoxConstraints get constraints =>
       BoxConstraints.tight(physicalSize / devicePixelRatio);
@@ -102,7 +114,7 @@ class View {
             view: this,
             child: LayoutSystem(
               view: this,
-              child: OverlaySystem(child: app),
+              child: MediaQuery(child: OverlaySystem(child: app)),
             ),
           ),
         ),
