@@ -1,48 +1,33 @@
 /// A sealed class representing component keys in Reactor.
 /// Inherits from Object to integrate seamlessly with the reconciler's key
 /// system.
-sealed class Key {
-  const Key();
+sealed class Key<T> {
+  final T value;
+  const Key(this.value);
 
-  /// Creates a local value-based key.
-  const factory Key.local(String value) = ValueKey<String>;
-
-  /// Creates a globally unique key for Shared Element Transitions.
-  const factory Key.global(String value) = GlobalKey;
+  @override
+  String toString() => value.toString();
 }
 
 /// A key that designates identity relative to sibling widgets.
-sealed class LocalKey extends Key {
-  const LocalKey();
-}
-
-/// A key that uses a value of type [T] for local identity.
-class ValueKey<T> extends LocalKey {
-  final T value;
-  const ValueKey(this.value);
+class LocalKey<T> extends Key<T> {
+  const LocalKey(super.value);
 
   @override
   bool operator ==(Object other) =>
-      other is ValueKey<T> && other.value == value;
+      other is LocalKey<T> && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
-
-  @override
-  String toString() => 'ValueKey($value)';
 }
 
 /// A key that is globally unique across the entire application tree.
-class GlobalKey extends Key {
-  final String value;
-  const GlobalKey(this.value);
+class GlobalKey extends Key<String> {
+  const GlobalKey(super.value);
 
   @override
   bool operator ==(Object other) => other is GlobalKey && other.value == value;
 
   @override
   int get hashCode => value.hashCode;
-
-  @override
-  String toString() => 'GlobalKey($value)';
 }

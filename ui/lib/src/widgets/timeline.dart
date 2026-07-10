@@ -289,24 +289,13 @@ TimelineSpec<K> compileTimelineSpec<K>(
       previousStepEndMs = math.max(previousStepEndMs, endTimeMs);
     } else if (step is TimelineStaggerStep) {
       final matchedKeys = gatheredKeys.where((k) {
-        final String val;
-        if (k is ValueKey) {
-          val = k.value.toString();
-        } else if (k is Enum) {
-          val = k.name;
-        } else {
-          val = k.toString();
-        }
+        final val = k is Enum ? k.name : k.toString();
         return val.startsWith(step.prefix);
       }).toList();
 
       matchedKeys.sort((a, b) {
-        final aVal = a is ValueKey
-            ? a.value.toString()
-            : (a is Enum ? a.name : a.toString());
-        final bVal = b is ValueKey
-            ? b.value.toString()
-            : (b is Enum ? b.name : b.toString());
+        final aVal = a is Enum ? a.name : a.toString();
+        final bVal = b is Enum ? b.name : b.toString();
         return aVal.compareTo(bVal);
       });
 

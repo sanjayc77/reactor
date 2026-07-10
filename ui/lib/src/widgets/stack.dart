@@ -94,12 +94,14 @@ class Stack extends StatelessWidget {
 
   const Stack({
     super.key,
+    super.classes,
+    super.styles,
     required this.children,
     this.alignment = Alignment.topLeft,
   });
 
   @override
-  get props => (Fragment(children), alignment);
+  get props => (classes, styles, Fragment(children), alignment);
 
   @override
   Map<String, dynamic> toDebugJSON() => {
@@ -109,8 +111,18 @@ class Stack extends StatelessWidget {
 
   @override
   Component? build() {
+    int i = 0;
+    final wrappedChildren = children.map((child) {
+      final index = i++;
+      return ContextProvider<SiblingMetadata?>(
+        context: siblingMetadataContext,
+        value: SiblingMetadata(index: index, siblings: children),
+        child: child,
+      );
+    }).toList();
+
     return Render(
-      child: Fragment(children),
+      child: Fragment(wrappedChildren),
       delegate: StackLayoutDelegate(alignment: alignment),
     );
   }

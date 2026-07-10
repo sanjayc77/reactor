@@ -121,7 +121,7 @@ void main() {
       final root = Theme(
         data: ThemeData.dark(),
         child: const Box(
-          key: .local('my-box'),
+          key: LocalKey('my-box'),
           color: ui.Color(0xFFFF0000),
           size: ui.Size(120.0, 120.0),
           child: Align(
@@ -133,7 +133,7 @@ void main() {
                 padding: EdgeInsets.all(5.0),
                 child: Text(
                   'Hello Debug',
-                  key: .local('my-text'),
+                  key: LocalKey('my-text'),
                   style: TextStyle(fontSize: 12.0),
                 ),
               ),
@@ -160,7 +160,7 @@ void main() {
       // Find Box fiber
       final boxFiber = findComponentWithKey(
         reconciler.rootFiber,
-        const Key.local('my-box'),
+        const LocalKey('my-box'),
       );
       expect(boxFiber, isNotNull);
       expect(boxFiber!.component, isA<Box>());
@@ -173,7 +173,7 @@ void main() {
       // Find Text fiber
       final textFiber = findComponentWithKey(
         reconciler.rootFiber,
-        const Key.local('my-text'),
+        const LocalKey('my-text'),
       );
       expect(textFiber, isNotNull);
       expect(textFiber!.component, isA<Text>());

@@ -61,7 +61,7 @@ void main() {
           const SizedBox(height: 50),
           OffsetTrigger(
             overlayChild: const SizedBox(
-              key: .local('overlay'),
+              key: LocalKey('overlay'),
               width: 20,
               height: 20,
             ),

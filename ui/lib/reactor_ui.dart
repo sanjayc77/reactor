@@ -53,6 +53,7 @@ export 'src/widgets/text.dart';
 export 'src/widgets/style.dart';
 export 'src/widgets/style_painter.dart';
 export 'src/widgets/stylesheet.dart';
+export 'src/widgets/selector.dart';
 export 'src/widgets/theme.dart';
 export 'src/widgets/timeline.dart';
 export 'src/widgets/transform.dart';

@@ -139,13 +139,13 @@ void main() {
         child: Timeline(
           sequence: (tl) => tl
               .add(
-                const .local('box1'),
+                const LocalKey('box1'),
                 x: 100.0,
                 duration: const Duration(milliseconds: 100),
                 easing: .linear,
               )
               .add(
-                const .local('box2'),
+                const LocalKey('box2'),
                 y: 200.0,
                 duration: const Duration(milliseconds: 100),
                 easing: .linear,
@@ -154,11 +154,11 @@ void main() {
           child: const Stack(
             children: [
               Motion(
-                key: .local('box1'),
+                key: LocalKey('box1'),
                 child: SizedBox(width: 10, height: 10),
               ),
               Motion(
-                key: .local('box2'),
+                key: LocalKey('box2'),
                 child: SizedBox(width: 10, height: 10),
               ),
             ],
@@ -474,7 +474,7 @@ void main() {
     test('TimelineSequence direct MotionProps target support', () {
       final seq = TimelineSequence<Key>();
       seq.add(
-        const .local('box'),
+        const LocalKey('box'),
         target: const MotionProps(x: 100.0, y: 50.0),
         y: 60.0,
       );
@@ -542,14 +542,14 @@ class _PageSwapWrapper extends Component {
     if (showPageA) {
       return const _PageA(
         child: Motion(
-          key: .global('shared-element'),
+          key: GlobalKey('shared-element'),
           child: SizedBox(width: 50, height: 50),
         ),
       );
     } else {
       return const _PageB(
         child: Motion(
-          key: .global('shared-element'),
+          key: GlobalKey('shared-element'),
           transition: Transition(
             duration: Duration(milliseconds: 100),
             easing: .linear,
@@ -614,7 +614,7 @@ class _TimelineLoopWrapper extends Component {
       loop: loop,
       sequence: (seq) {
         seq.add(
-          const .local('box'),
+          const LocalKey('box'),
           x: 100.0,
           duration: const Duration(milliseconds: 100),
           easing: .linear,
@@ -623,7 +623,7 @@ class _TimelineLoopWrapper extends Component {
       },
       child: Render(
         child: const Motion(
-          key: .local('box'),
+          key: LocalKey('box'),
           child: SizedBox(width: 50, height: 50),
         ),
         delegate: CallbackLayoutDelegate((l) {

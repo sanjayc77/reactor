@@ -341,7 +341,8 @@ class Motion extends Component {
     final tickerRef = useRef<MotionTicker?>(null);
 
     // Handle GlobalKey registration and SET
-    final activeKey = key is Key ? key as Key : null;
+    final localKey = key;
+    final activeKey = localKey is Key ? localKey : null;
     final timelineRegistry = useContext(timelineRegistryContext);
 
     // Register key in TimelineRegistry if available

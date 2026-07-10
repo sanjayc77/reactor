@@ -20,6 +20,7 @@ class Box extends StatelessWidget {
 
   const Box({
     super.key,
+    super.classes,
     super.styles,
     this.color,
     this.size,
@@ -33,6 +34,8 @@ class Box extends StatelessWidget {
 
   @override
   get props => (
+    classes,
+    styles,
     color,
     size,
     padding,

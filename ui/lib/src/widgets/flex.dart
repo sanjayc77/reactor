@@ -67,6 +67,8 @@ class Flex extends StatelessWidget {
 
   const Flex({
     super.key,
+    super.classes,
+    super.styles,
     required this.direction,
     required this.children,
     this.mainAxisAlignment = MainAxisAlignment.start,
@@ -76,6 +78,8 @@ class Flex extends StatelessWidget {
 
   @override
   get props => (
+    classes,
+    styles,
     direction,
     Fragment(children),
     mainAxisAlignment,
@@ -117,8 +121,18 @@ class Flex extends StatelessWidget {
             maxHeight: mainMax,
           );
 
+    int i = 0;
+    final wrappedChildren = children.map((child) {
+      final index = i++;
+      return ContextProvider<SiblingMetadata?>(
+        context: siblingMetadataContext,
+        value: SiblingMetadata(index: index, siblings: children),
+        child: child,
+      );
+    }).toList();
+
     return Render(
-      child: Fragment(children),
+      child: Fragment(wrappedChildren),
       constraints: childConstraints,
       delegate: FlexLayoutDelegate(
         direction: direction,
@@ -273,6 +287,8 @@ class FlexLayoutDelegate extends LayoutDelegate {
 class Row extends Flex {
   const Row({
     super.key,
+    super.classes,
+    super.styles,
     super.mainAxisAlignment,
     super.crossAxisAlignment,
     super.gap,
@@ -283,6 +299,8 @@ class Row extends Flex {
 class Column extends Flex {
   const Column({
     super.key,
+    super.classes,
+    super.styles,
     super.mainAxisAlignment,
     super.crossAxisAlignment,
     super.gap,

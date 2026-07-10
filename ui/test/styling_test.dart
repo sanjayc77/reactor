@@ -2,101 +2,77 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 
-enum AppStyle { btn, btnPrimary, btnDanger, customCard }
+enum AppStyle { btn, btnPrimary, btnDanger, customCard, customText }
 
 class TestStyleSheet extends StyleSheet {
-  const TestStyleSheet();
-
-  @override
-  Style getStyle(Object selector) {
-    if (selector is! AppStyle) return const Style();
-    switch (selector) {
-      case AppStyle.btn:
-        return const Style(
-          tags: [
-            Tag(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              color: ui.Color(0xFFCCCCCC),
-              borderRadius: 8.0,
-            ),
-          ],
-        );
-      case AppStyle.btnPrimary:
-        return const Style(tags: [Tag(color: ui.Color(0xFF2196F3))]);
-      case AppStyle.btnDanger:
-        return const Style(tags: [Tag(color: ui.Color(0xFFFF0000))]);
-      case AppStyle.customCard:
-        return const Style(
-          tags: [
-            Tag.background(ui.Color(0xFFFFFFFF)),
-            Tag.padding(EdgeInsets.all(24.0)),
-          ],
-        );
-    }
-  }
+  TestStyleSheet()
+    : super({
+        .style(AppStyle.btn): .custom()
+            .padding(const EdgeInsets.symmetric(horizontal: 16, vertical: 12))
+            .background(const ui.Color(0xFFCCCCCC))
+            .borderRadius(8.0),
+        .style(AppStyle.btnPrimary): .custom().background(
+          const ui.Color(0xFF2196F3),
+        ),
+        .style(AppStyle.btnDanger): .custom().background(
+          const ui.Color(0xFFFF0000),
+        ),
+        .style(AppStyle.customCard): .custom()
+            .background(const ui.Color(0xFFFFFFFF))
+            .padding(const EdgeInsets.all(24.0)),
+        // Match by ID
+        .id('special-btn'): .custom().background(const ui.Color(0xFF00FF00)),
+        // Match by widget type
+        .widget<Box>(): .custom().borderRadius(4.0),
+        // Compound selector: btn Danger on a Box (using Selector explicitly
+        // to satisfy operator type inference)
+        Selector.style(AppStyle.btnDanger) & Selector.widget<Box>(): .custom()
+            .border(color: const ui.Color(0xFFFF0000), width: 2.0),
+        // Child selector: Column > Box
+        Selector.widget<Column>() > Selector.widget<Box>(): .custom().padding(
+          const EdgeInsets.all(10.0),
+        ),
+        // Descendant selector: Column >> Text
+        Selector.widget<Column>() >> Selector.widget<Text>(): .custom()
+            .textStyle(const TextStyle(color: ui.Color(0xFF0000FF))),
+        // Sibling selector: Box + Button
+        Selector.widget<Box>() + Selector.widget<Button>(): .custom().padding(
+          const EdgeInsets.only(left: 30.0),
+        ),
+        // nth-child (odd child positions)
+        .nth((pos) => pos % 2 == 1): .custom().background(
+          const ui.Color(0xFFFFFF00),
+        ),
+        // nth-of-type (2nd Box component)
+        .nthOfType<Box>((pos) => pos == 2): .custom().background(
+          const ui.Color(0xFF00FFFF),
+        ),
+      });
 }
 
 void main() {
   group('reactor_ui Styling & StyleSheet', () {
-    test('Style list extension maps classes into Style', () {
-      final style = <AppStyle>[AppStyle.btn, AppStyle.btnPrimary].styles;
-      expect(style.classes, [AppStyle.btn, AppStyle.btnPrimary]);
-      expect(style.id, isNull);
-      expect(style.tags, isEmpty);
+    test('Style modifier chaining', () {
+      final Style style = .custom()
+          .padding(const EdgeInsets.all(8))
+          .background(const ui.Color(0xFF111111));
+
+      expect(style.tags.length, 2);
+      expect(style.tags[0], const Tag(padding: EdgeInsets.all(8)));
+      expect(style.tags[1], const Tag(color: ui.Color(0xFF111111)));
     });
 
-    test('Style operator + merges selectors and tags', () {
-      final styleA = const Style(id: 'card-1', classes: [AppStyle.customCard]);
-      final styleB = const Style(
-        classes: [AppStyle.btnPrimary],
-      ).padding(const EdgeInsets.all(8));
-      final merged = styleA + styleB;
+    test('Style operator + merges tags', () {
+      final Style styleA = .custom().background(const ui.Color(0xFFFFFFFF));
+      final Style styleB = .custom().padding(const EdgeInsets.all(8));
+      final Style merged = styleA + styleB;
 
-      expect(merged.id, 'card-1');
-      expect(merged.classes, [AppStyle.customCard, AppStyle.btnPrimary]);
-      expect(merged.tags.length, 1);
-      expect(merged.tags.first, const Tag(padding: EdgeInsets.all(8)));
+      expect(merged.tags.length, 2);
+      expect(merged.tags[0], const Tag(color: ui.Color(0xFFFFFFFF)));
+      expect(merged.tags[1], const Tag(padding: EdgeInsets.all(8)));
     });
 
-    test('StyleSheet specificity resolution', () {
-      final stylesheet = const TestStyleSheet();
-
-      // Class only
-      final btnClassStyle = stylesheet.resolveTag<Tag>(
-        <AppStyle>[AppStyle.btn].styles,
-      );
-      expect(btnClassStyle, isNotNull);
-      expect(btnClassStyle!.color, const ui.Color(0xFFCCCCCC));
-      expect(
-        btnClassStyle.padding,
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      );
-      expect(btnClassStyle.borderRadius, 8.0);
-
-      // Class overlay (classes < element ID < inline)
-      final primaryBtnStyle = stylesheet.resolveTag<Tag>(
-        <AppStyle>[AppStyle.btn, AppStyle.btnPrimary].styles,
-      );
-      expect(primaryBtnStyle, isNotNull);
-      expect(primaryBtnStyle!.color, const ui.Color(0xFF2196F3));
-      expect(
-        primaryBtnStyle.padding,
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      );
-
-      // Inline overrides (merging using direct Tag in tags)
-      final customInlineStyle = stylesheet.resolveTag<Tag>(
-        const Style(
-          classes: [AppStyle.btn],
-          tags: [Tag(padding: EdgeInsets.all(20))],
-        ),
-      );
-      expect(customInlineStyle, isNotNull);
-      expect(customInlineStyle!.padding, const EdgeInsets.all(20));
-      expect(customInlineStyle.color, const ui.Color(0xFFCCCCCC));
-    });
-
-    testWidgets('Styled auto-wires layout and decoration tags recursively', (
+    testWidgets('StyleSheet selector matching and specificity resolution', (
       tester,
     ) async {
       final view = TestView(
@@ -108,14 +84,19 @@ void main() {
 
       final app = ContextProvider<StyleSheet?>(
         context: styleSheetContext,
-        value: const TestStyleSheet(),
-        // Wrap in Align to loosen tight constraints from root
+        value: TestStyleSheet(),
         child: const Align(
           alignment: Alignment.topLeft,
-          child: SizedBox(
-            styles: Style(classes: [AppStyle.customCard]),
-            width: 100,
-            height: 100,
+          child: Column(
+            children: [
+              Box(
+                key: LocalKey('special-btn'),
+                classes: [AppStyle.btn],
+                child: Text('Special Button'),
+              ),
+              Box(classes: [AppStyle.btnDanger], child: Text('Danger Box')),
+              Button(classes: [AppStyle.btn], label: 'Click me'),
+            ],
           ),
         ),
       );
@@ -123,21 +104,56 @@ void main() {
       view.mount(app, host: host);
       view.renderer.reconcile();
 
-      expect(view.layout, isNotNull);
-      expect(view.layout!.children, isNotNull);
-      expect(view.layout!.children!.isNotEmpty, true);
-
-      // root is _OverlayContainer (size 400x400)
+      // Find children in layout tree
       final rootLayout = view.layout!;
-      expect(rootLayout.size, const ui.Size(400, 400));
-
-      // first child of root is Align (size 400x400)
       final alignLayout = rootLayout.children![0];
-      expect(alignLayout.size, const ui.Size(400, 400));
+      final columnLayout = alignLayout.children![0];
 
-      // first child of Align is Box (size 148x148)
-      final boxLayout = alignLayout.children![0];
-      expect(boxLayout.size, const ui.Size(148, 148));
+      // Sibling 1: Box with key: special-btn, classes: btn
+      // Sibling index: 1 (1-based position = 1). Since pos=1 is odd, matches
+      // .nth(odd) -> background: yellow.
+      // Matches .id('special-btn') (specificity (1,0,0)) -> background: green
+      // (0xFF00FF00) (wins over classes).
+      // Matches .style(btn) (specificity (0,1,0)) -> padding: 16x12,
+      // background: 0xFFCCCCCC.
+      // Matches .widget<Box>() (specificity (0,0,1)) -> borderRadius: 4.0.
+      // Matches Column > Box -> padding: 10.0 (overrides 16x12 padding because
+      // Column > Box is specificity (0,0,2) vs (0,1,0)).
+      // Combined resolved background is green (0xFF00FF00) because ID wins.
+      final box1Layout = columnLayout.children![0];
+      final mockBox1Painter = box1Layout.painter as StylePainter?;
+      expect(mockBox1Painter, isNotNull);
+      expect(mockBox1Painter!.color, const ui.Color(0xFF00FF00));
+      expect(mockBox1Painter.borderRadius, 8.0);
+
+      // Sibling 2: Box with classes: btnDanger
+      // Sibling index: 2 (1-based position = 2). pos=2 is even, matches
+      // .nthOfType<Box>(pos == 2) -> background: cyan (0xFF00FFFF).
+      // Matches compound .style(btnDanger) & .widget<Box>() -> border: red
+      // (specificity (0,1,1)).
+      // Matches Column > Box -> padding: 10.0.
+      final box2Layout = columnLayout.children![1];
+      final mockBox2Painter = box2Layout.painter as StylePainter?;
+      expect(mockBox2Painter, isNotNull);
+      expect(mockBox2Painter!.color, const ui.Color(0xFF00FFFF));
+      expect(mockBox2Painter.border, isNotNull);
+      expect(mockBox2Painter.border!.top.color, const ui.Color(0xFFFF0000));
+
+      // Sibling 3: Button with classes: btn
+      // Sibling index: 3 (pos=3). Matches .nth(odd) -> background: yellow
+      // (0xFFFFFF00).
+      // Matches Box + Button adjacent sibling -> padding: left 30.0.
+      // Matches .style(btn) -> padding: 16x12, background: 0xFFCCCCCC.
+      // Fallback default style for button is Color(0xFF2196F3), overridden by
+      // style rules.
+      final buttonLayout = columnLayout.children![2];
+      // Button builds into Box inside its render, which is wrapped in Styled
+      final buttonBoxPainter = buttonLayout.painter as StylePainter?;
+      expect(buttonBoxPainter, isNotNull);
+      expect(
+        buttonBoxPainter!.color,
+        const ui.Color(0xFFFFFF00),
+      ); // odd nth-child wins
     });
   });
 }

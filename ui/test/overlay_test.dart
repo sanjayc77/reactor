@@ -136,7 +136,7 @@ void main() {
 
     final app = TestApp(
       overlayChild: const SizedBox(
-        key: .local('overlay'),
+        key: LocalKey('overlay'),
         width: 50,
         height: 50,
       ),
@@ -496,7 +496,7 @@ void main() {
 
     final app1 = TestApp(
       overlayChild: const SizedBox(
-        key: .local('overlay1'),
+        key: LocalKey('overlay1'),
         width: 50,
         height: 50,
       ),
@@ -505,7 +505,7 @@ void main() {
 
     final app2 = TestApp(
       overlayChild: const SizedBox(
-        key: .local('overlay2'),
+        key: LocalKey('overlay2'),
         width: 60,
         height: 60,
       ),

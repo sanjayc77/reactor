@@ -170,6 +170,12 @@ class BoxConstraints {
   int get hashCode => Object.hash(minWidth, maxWidth, minHeight, maxHeight);
 }
 
+/// The context used to pass [BoxConstraints] down the component tree.
+final constraintsContext = createContext<BoxConstraints>(
+  const BoxConstraints(),
+  'ConstraintsContext',
+);
+
 class EdgeInsets {
   static const EdgeInsets zero = EdgeInsets.all(0.0);
 
@@ -1381,3 +1387,44 @@ final defaultTextStyleContext = createContext<TextStyle>(
 
 /// The context used to provide an accumulated opacity value down the tree.
 final opacityContext = createContext<double>(1.0, 'OpacityContext');
+
+/// Metadata about a component's position among its siblings inside a container
+/// (like a Row, Column, or Stack).
+class SiblingMetadata {
+  /// The index of this child in the parent's sibling collection.
+  final int index;
+
+  /// The list of all direct sibling components in the parent collection.
+  final List<Component> siblings;
+
+  const SiblingMetadata({required this.index, required this.siblings});
+
+  /// The 1-based position of this child.
+  int get position => index + 1;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is SiblingMetadata &&
+        other.index == index &&
+        _listEquals(siblings, other.siblings);
+  }
+
+  @override
+  int get hashCode => Object.hash(index, Object.hashAll(siblings));
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// The context used to pass sibling metadata down the component tree.
+final siblingMetadataContext = createContext<SiblingMetadata?>(
+  null,
+  'SiblingMetadataContext',
+);

@@ -1,4 +1,7 @@
-import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_core/reactor_core.dart';
+import 'package:reactor_ui/reactor_ui.dart'
+    show Style, WidgetTag, SiblingMetadata, siblingMetadataContext;
+import 'selector.dart';
 
 /// The stylesheet context key used to pass the active [StyleSheet] down the
 /// component tree.
@@ -13,82 +16,167 @@ abstract class MergeableTag<T> {
 }
 
 /// An abstract stylesheet containing selectors mapped to [Style]s.
-///
-/// Implementations should override [getStyle] to resolve enums or string keys
-/// to concrete style configurations.
-abstract class StyleSheet {
-  const StyleSheet();
+class StyleSheet {
+  final Map<Selector, Style> rules;
 
-  /// Returns the [Style] mapped to the given [selector].
-  Style getStyle(Object selector);
+  // Pre-computed rule indices for fast lookup
+  final Map<String, List<MapEntry<Selector, Style>>> _rulesById = {};
+  final Map<Object, List<MapEntry<Selector, Style>>> _rulesByClass = {};
+  final Map<Type, List<MapEntry<Selector, Style>>> _rulesByType = {};
+  final List<MapEntry<Selector, Style>> _otherRules = [];
 
-  /// Resolves the most specific [WidgetTag] of type [T] for the given [style].
-  ///
-  /// Merges tags resolved from classes, element ID, and inline ad-hoc tags in
-  /// specificity order (classes < element ID < inline tags).
-  T? resolveTag<T extends WidgetTag>(Style style) {
-    final matches = <T>[];
+  // Cache whether this stylesheet contains any complex relationship selectors
+  final bool hasComplexRules;
 
-    // 1. General classes (lowest specificity)
-    for (final className in style.classes) {
-      matches.addAll(getStyle(className).tags.whereType<T>());
-    }
+  StyleSheet(this.rules)
+    : hasComplexRules = rules.keys.any((s) => s.isComplex) {
+    for (final entry in rules.entries) {
+      final selector = entry.key;
+      bool indexed = false;
 
-    // 2. Unique element ID (overrides classes)
-    if (style.id != null) {
-      matches.addAll(getStyle(style.id!).tags.whereType<T>());
-    }
+      final id = selector.primaryId;
+      if (id != null) {
+        _rulesById.putIfAbsent(id, () => []).add(entry);
+        indexed = true;
+      }
 
-    // 3. Inline ad-hoc tags (highest specificity)
-    matches.addAll(style.tags.whereType<T>());
+      final classes = selector.primaryClasses;
+      if (classes != null && classes.isNotEmpty) {
+        for (final c in classes) {
+          _rulesByClass.putIfAbsent(c, () => []).add(entry);
+        }
+        indexed = true;
+      }
 
-    if (matches.isEmpty) return null;
+      final types = selector.primaryTypes;
+      if (types != null && types.isNotEmpty) {
+        for (final t in types) {
+          _rulesByType.putIfAbsent(t, () => []).add(entry);
+        }
+        indexed = true;
+      }
 
-    T result = matches.first;
-    for (int i = 1; i < matches.length; i++) {
-      final next = matches[i];
-      if (result is MergeableTag<T>) {
-        result = (result as MergeableTag<T>).merge(next);
-      } else {
-        result = next; // Fallback: last one wins
+      if (!indexed) {
+        _otherRules.add(entry);
       }
     }
-    return result;
+  }
+
+  /// Checks if there are any complex relationship rules in the stylesheet
+  /// that are potentially applicable to a component with the given [type],
+  /// [classes], and [id].
+  bool hasComplexRulesFor({
+    required Type type,
+    List<Object>? classes,
+    String? id,
+  }) {
+    if (!hasComplexRules) return false;
+
+    // Check if any complex rules exist in _otherRules (unindexed wildcard/sibling rules)
+    if (_otherRules.any((entry) => entry.key.isComplex)) return true;
+
+    // Check _rulesByType
+    final typeRules = _rulesByType[type];
+    if (typeRules != null && typeRules.any((entry) => entry.key.isComplex)) {
+      return true;
+    }
+
+    // Check _rulesByClass
+    if (classes != null) {
+      for (final c in classes) {
+        final classRules = _rulesByClass[c];
+        if (classRules != null &&
+            classRules.any((entry) => entry.key.isComplex)) {
+          return true;
+        }
+      }
+    }
+
+    // Check _rulesById
+    if (id != null) {
+      final idRules = _rulesById[id];
+      if (idRules != null && idRules.any((entry) => entry.key.isComplex)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
 
 /// A wrapper component that queries the stylesheet and wraps its child with the
 /// resolved layout and styling tags.
 class Styled extends Component {
-  final Style style;
+  final List<Object>? classes;
+  final Style? styles;
   final Component child;
 
-  const Styled({super.key, required this.style, required this.child});
+  const Styled({super.key, this.classes, this.styles, required this.child});
 
   @override
-  get props => (style, child);
+  get props => (classes, styles, child);
 
   @override
   Component? render() {
     final stylesheet = useContext(styleSheetContext);
-    if (stylesheet == null) return child;
+    final fiber = useFiber();
+    final siblingMetadata = useContext(siblingMetadataContext);
 
-    // Collect all tags from stylesheet and inline
-    final tags = <WidgetTag>[];
-    for (final className in style.classes) {
-      tags.addAll(stylesheet.getStyle(className).tags);
+    // Resolves and merges matching style tags.
+    // If the stylesheet has no complex relationship selectors applicable to
+    // this component, we can safely memoize the resolved style tags based on
+    // the active stylesheet, classes list, inline styles, and local sibling
+    // metadata.
+    final widgetFiber = getOwnerWidget(fiber);
+    final widget = widgetFiber.component;
+    final id = widget.key?.toString();
+    final classesHash = useObjectHash(classes);
+
+    final hasComplex = useMemo(
+      () =>
+          stylesheet != null &&
+          stylesheet.hasComplexRulesFor(
+            type: widget.runtimeType,
+            classes: classes,
+            id: id,
+          ),
+      [stylesheet, classesHash],
+    );
+
+    final resolvedTags = useMemo(
+      () {
+        final resolvedStyle = _resolveStyle(stylesheet, fiber, siblingMetadata);
+        return _computeResolvedTags(resolvedStyle);
+      },
+      [
+        stylesheet,
+        classesHash,
+        styles,
+        siblingMetadata,
+        if (hasComplex) Object(),
+      ],
+    );
+
+    if (resolvedTags.isEmpty) return child;
+
+    // Apply resolved styling tags recursively from inside out
+    Component result = child;
+    for (final tag in resolvedTags.reversed) {
+      result = tag.apply(result);
     }
-    if (style.id != null) {
-      tags.addAll(stylesheet.getStyle(style.id!).tags);
-    }
-    tags.addAll(style.tags);
+    return result;
+  }
+
+  /// Computes the final merged/processed list of widget tags.
+  List<WidgetTag> _computeResolvedTags(Style resolvedStyle) {
+    if (resolvedStyle.tags.isEmpty) return const [];
 
     // Group and merge mergeable tags (like Tag) by type to avoid duplicate
-    // wrapping
+    // wrapping.
     final resolvedTags = <WidgetTag>[];
     final mergeableGroups = <Type, List<WidgetTag>>{};
 
-    for (final tag in tags) {
+    for (final tag in resolvedStyle.tags) {
       if (tag is MergeableTag) {
         mergeableGroups.putIfAbsent(tag.runtimeType, () => []).add(tag);
       } else {
@@ -96,7 +184,7 @@ class Styled extends Component {
       }
     }
 
-    // Merge each group in specificity order and add to resolved list
+    // Merge each group in specificity order (last one takes precedence)
     for (final entry in mergeableGroups.entries) {
       final group = entry.value;
       if (group.isEmpty) continue;
@@ -107,11 +195,100 @@ class Styled extends Component {
       resolvedTags.add(merged);
     }
 
-    // Apply resolved styling tags recursively from inside out
-    Component result = child;
-    for (final tag in resolvedTags.reversed) {
-      result = tag.apply(result);
-    }
-    return result;
+    return resolvedTags;
   }
+
+  /// Helper to resolve matched stylesheet rules and merge them with inline
+  /// styles.
+  Style _resolveStyle(
+    StyleSheet? stylesheet,
+    IFiber fiber,
+    SiblingMetadata? siblingMetadata,
+  ) {
+    final matchedStyles = <(Selector, Style, int)>[];
+
+    if (stylesheet != null) {
+      // Find candidate rules using indices to avoid walking all stylesheet
+      // rules.
+      final candidates = <MapEntry<Selector, Style>>{};
+
+      final widgetFiber = getOwnerWidget(fiber);
+      final widgetKey = widgetFiber.component.key;
+
+      if (widgetKey != null) {
+        final idRules = stylesheet._rulesById[widgetKey.toString()];
+        if (idRules != null) candidates.addAll(idRules);
+      }
+
+      // 2. Match by classes
+      if (classes != null) {
+        for (final c in classes!) {
+          final classRules = stylesheet._rulesByClass[c];
+          if (classRules != null) candidates.addAll(classRules);
+        }
+      }
+
+      // 3. Match by widget type
+      final typeRules =
+          stylesheet._rulesByType[widgetFiber.component.runtimeType];
+      if (typeRules != null) candidates.addAll(typeRules);
+
+      // 4. Always include complex or unindexed rules
+      candidates.addAll(stylesheet._otherRules);
+
+      // Evaluate matching only on candidate rules
+      int index = 0;
+      for (final entry in candidates) {
+        if (entry.key.matches(fiber)) {
+          matchedStyles.add((entry.key, entry.value, index));
+        }
+        index++;
+      }
+
+      // Sort matching rules by Specificity (ascending), then by declaration
+      // index.
+      matchedStyles.sort((a, b) {
+        final cmp = a.$1.specificity.compareTo(b.$1.specificity);
+        if (cmp != 0) return cmp;
+        return a.$3.compareTo(
+          b.$3,
+        ); // Source order fallback: later in stylesheet wins
+      });
+    }
+
+    // Fold stylesheet styles
+    Style resolvedStyle = const Style();
+    for (final match in matchedStyles) {
+      resolvedStyle = resolvedStyle + match.$2;
+    }
+
+    // Merge with widget inline overrides (highest specificity)
+    if (styles != null) {
+      resolvedStyle = resolvedStyle + styles!;
+    }
+
+    return resolvedStyle;
+  }
+}
+
+/// Local helper hook to compute and cache the hash of an [iterable] by
+/// reference.
+///
+/// If the reference to [iterable] remains identical to the previous render,
+/// it returns the cached hash. Otherwise, it recalculates the hash and updates
+/// the cache.
+int? useObjectHash(Iterable<Object>? iterable) {
+  final prevRef = useRef<Iterable<Object>?>(null);
+  final prevHashRef = useRef<int?>(null);
+
+  if (iterable == null) return null;
+
+  if (identical(prevRef.value, iterable)) {
+    return prevHashRef.value;
+  }
+
+  final hash = Object.hashAll(iterable);
+  prevRef.value = iterable;
+  prevHashRef.value = hash;
+  return hash;
 }

@@ -439,63 +439,53 @@ class _DropdownCard extends StatelessWidget {
 enum ResponsiveCardStyle { card }
 
 class ResponsiveCardSheet extends StyleSheet {
-  final Breakpoint breakpoint;
-
-  const ResponsiveCardSheet(this.breakpoint);
-
-  @override
-  Style getStyle(Object selector) {
-    if (selector != ResponsiveCardStyle.card) return const Style();
-    switch (breakpoint) {
-      case Breakpoint.xs:
-        return const Style(
-          tags: [
-            Tag(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              color: ui.Color(0xFFE57373), // Red
-              borderRadius: 8.0,
-              textStyle: TextStyle(
-                color: ui.Color(0xFFFFFFFF),
-                fontSize: 12,
-                fontWeight: ui.FontWeight.bold,
-              ),
-            ),
-          ],
-        );
-      case Breakpoint.sm:
-      case Breakpoint.md:
-        return const Style(
-          tags: [
-            Tag(
-              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              color: ui.Color(0xFF64B5F6), // Blue
-              borderRadius: 12.0,
-              textStyle: TextStyle(
-                color: ui.Color(0xFFFFFFFF),
-                fontSize: 14,
-                fontWeight: ui.FontWeight.bold,
-              ),
-            ),
-          ],
-        );
-      case Breakpoint.lg:
-      case Breakpoint.xl:
-        return const Style(
-          tags: [
-            Tag(
-              padding: EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-              color: ui.Color(0xFF81C784), // Green
-              borderRadius: 16.0,
-              textStyle: TextStyle(
-                color: ui.Color(0xFFFFFFFF),
-                fontSize: 16,
-                fontWeight: ui.FontWeight.bold,
-              ),
-            ),
-          ],
-        );
-    }
-  }
+  ResponsiveCardSheet(Breakpoint breakpoint)
+    : super({
+        .style(ResponsiveCardStyle.card): switch (breakpoint) {
+          Breakpoint.xs =>
+            .custom()
+                .padding(
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                )
+                .background(const ui.Color(0xFFE57373))
+                .borderRadius(8.0)
+                .textStyle(
+                  const TextStyle(
+                    color: ui.Color(0xFFFFFFFF),
+                    fontSize: 12,
+                    fontWeight: ui.FontWeight.bold,
+                  ),
+                ),
+          Breakpoint.sm || Breakpoint.md =>
+            .custom()
+                .padding(
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                )
+                .background(const ui.Color(0xFF64B5F6))
+                .borderRadius(12.0)
+                .textStyle(
+                  const TextStyle(
+                    color: ui.Color(0xFFFFFFFF),
+                    fontSize: 14,
+                    fontWeight: ui.FontWeight.bold,
+                  ),
+                ),
+          Breakpoint.lg || Breakpoint.xl =>
+            .custom()
+                .padding(
+                  const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+                )
+                .background(const ui.Color(0xFF81C784))
+                .borderRadius(16.0)
+                .textStyle(
+                  const TextStyle(
+                    color: ui.Color(0xFFFFFFFF),
+                    fontSize: 16,
+                    fontWeight: ui.FontWeight.bold,
+                  ),
+                ),
+        },
+      });
 }
 
 class _ResponsiveCard extends StatelessWidget {
@@ -518,7 +508,7 @@ class _ResponsiveCard extends StatelessWidget {
       context: styleSheetContext,
       value: sheet,
       child: Button(
-        styles: const Style(classes: [ResponsiveCardStyle.card]),
+        classes: const [ResponsiveCardStyle.card],
         label:
             'Breakpoint: $bpName (${mediaQuery.width.toStringAsFixed(0)}x${mediaQuery.height.toStringAsFixed(0)})',
         onPressed: () {},

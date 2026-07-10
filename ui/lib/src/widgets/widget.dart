@@ -3,13 +3,13 @@ import 'package:reactor_core/reactor_core.dart' hide Key;
 import 'key.dart';
 import 'style.dart';
 import 'stylesheet.dart';
-import '../builtins.dart';
 
 @immutable
 abstract class Widget extends Component {
+  final List<Object>? classes;
   final Style? styles;
 
-  const Widget({Key? key, this.styles}) : super(key: key);
+  const Widget({Key? key, this.classes, this.styles}) : super(key: key);
 
   @override
   @nonVirtual
@@ -17,8 +17,8 @@ abstract class Widget extends Component {
     Component? result = build();
     if (result == null) return null;
 
-    if (styles != null) {
-      result = Styled(style: styles!, child: result);
+    if (classes != null || styles != null) {
+      result = Styled(classes: classes, styles: styles, child: result);
     }
     return result;
   }
@@ -27,12 +27,6 @@ abstract class Widget extends Component {
   @protected
   Component? build();
 }
-
-/// The context used to pass [BoxConstraints] down the component tree.
-final constraintsContext = createContext<BoxConstraints>(
-  const BoxConstraints(),
-  'ConstraintsContext',
-);
 
 /// An immutable widget that does not maintain its own internal mutable state
 /// object.
@@ -61,7 +55,7 @@ final constraintsContext = createContext<BoxConstraints>(
 /// }
 /// ```
 abstract class StatelessWidget extends Widget {
-  const StatelessWidget({super.key, super.styles});
+  const StatelessWidget({super.key, super.classes, super.styles});
 
   @override
   Component? build();
@@ -111,7 +105,7 @@ abstract class StatelessWidget extends Widget {
 /// }
 /// ```
 abstract class StatefulWidget extends Widget {
-  const StatefulWidget({super.key, super.styles});
+  const StatefulWidget({super.key, super.classes, super.styles});
 
   // Factory method to create the mutable state
   State createState();

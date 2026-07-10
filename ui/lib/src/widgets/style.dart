@@ -107,21 +107,15 @@ class Tag extends WidgetTag implements MergeableTag<Tag> {
 
 /// A styling layout/paint decoration configuration.
 class Style {
-  final Object? id;
-  final List<Object> classes;
   final List<WidgetTag> tags;
 
-  const Style({this.id, this.classes = const [], this.tags = const []});
+  const Style({this.tags = const []});
 
-  /// Constructor for a pure ID selector.
-  const Style.id(this.id) : classes = const [], tags = const [];
-
-  /// Constructor for pure class selectors.
-  const Style.classes(this.classes) : id = null, tags = const [];
+  /// Factory constructor to start a fluent chain for visual declarations.
+  static Style custom() => const Style();
 
   /// Appends an ad-hoc layout/paint tag to this style.
-  Style _withTag(WidgetTag tag) =>
-      Style(id: id, classes: classes, tags: [...tags, tag]);
+  Style _withTag(WidgetTag tag) => Style(tags: [...tags, tag]);
 
   // Fluent modifiers to append tags inline:
   Style padding(EdgeInsets padding) => _withTag(Tag.padding(padding));
@@ -135,25 +129,23 @@ class Style {
   );
   Style textStyle(TextStyle textStyle) => _withTag(Tag.textStyle(textStyle));
 
-  /// Combines two Style objects, merging selectors and tags.
-  Style operator +(Style other) => Style(
-    id: other.id ?? id,
-    classes: [...classes, ...other.classes],
-    tags: [...tags, ...other.tags],
-  );
+  /// Combines two Style objects, merging tags.
+  Style operator +(Style other) {
+    if (identical(this, other)) return this;
+    if (tags.isEmpty) return other;
+    if (other.tags.isEmpty) return this;
+    return Style(tags: [...tags, ...other.tags]);
+  }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     if (other is! Style) return false;
-    return other.id == id &&
-        _listEquals(other.classes, classes) &&
-        _listEquals(other.tags, tags);
+    return _listEquals(other.tags, tags);
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, Object.hashAll(classes), Object.hashAll(tags));
+  int get hashCode => Object.hashAll(tags);
 
   static bool _listEquals(List<Object?> a, List<Object?> b) {
     if (a.length != b.length) return false;
@@ -162,13 +154,6 @@ class Style {
     }
     return true;
   }
-}
-
-/// Extension on lists of enums to compile class selectors into a
-/// [Style] object.
-extension StyleListExtension<T extends Enum> on List<T> {
-  /// Compiles a list of enums into a class-selector style.
-  Style get styles => Style.classes(this);
 }
 
 // --- Non-Box Concrete Widget Tags --------------------------------------------

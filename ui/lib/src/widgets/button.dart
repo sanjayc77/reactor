@@ -13,38 +13,37 @@ class Button extends Widget {
   final String label;
   final void Function()? onPressed;
 
-  const Button({Key? key, super.styles, required this.label, this.onPressed});
+  const Button({
+    super.key,
+    super.classes,
+    super.styles,
+    required this.label,
+    this.onPressed,
+  });
 
   @override
-  get props => (label, onPressed, styles);
+  get props => (label, onPressed, classes, styles);
 
   @override
   Component? build() {
     final hovered = useHovered();
     final pressed = usePressed();
 
-    final classes = <Object>[];
-    if (styles != null) {
-      classes.addAll(styles!.classes);
+    final activeClasses = <Object>[];
+    if (classes != null) {
+      activeClasses.addAll(classes!);
     }
 
     // Append dynamic state classes
     if (onPressed == null) {
-      classes.add(ButtonState.disabled);
+      activeClasses.add(ButtonState.disabled);
     } else {
       if (pressed) {
-        classes.add(ButtonState.pressed);
+        activeClasses.add(ButtonState.pressed);
       } else if (hovered) {
-        classes.add(ButtonState.hovered);
+        activeClasses.add(ButtonState.hovered);
       }
     }
-
-    final userStyle = styles ?? const Style();
-    final styledWithState = Style(
-      id: userStyle.id,
-      classes: classes,
-      tags: userStyle.tags,
-    );
 
     // Provide a default fallback style if no styles are provided by the user
     final defaultStyle = const Style(
@@ -62,14 +61,18 @@ class Button extends Widget {
       ],
     );
 
-    // Merge styles: defaultStyle + (styles with state classes added)
+    // Merge styles: defaultStyle + (widget's inline style)
     // This allows the user's classes, ID, or inline styles to override
     // the default.
-    final mergedStyles = defaultStyle + styledWithState;
+    final mergedStyle = defaultStyle + (styles ?? const Style());
 
     return GestureDetector(
       onTap: onPressed,
-      child: Box(styles: mergedStyles, child: Text(label)),
+      child: Box(
+        classes: activeClasses,
+        styles: mergedStyle,
+        child: Text(label),
+      ),
     );
   }
 }
