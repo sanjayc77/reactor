@@ -16,14 +16,15 @@ abstract class MergeableTag<T> {
 }
 
 /// An abstract stylesheet containing selectors mapped to [Style]s.
-class StyleSheet {
-  final Map<Selector, Style> rules;
+/// An abstract stylesheet containing selectors mapped to [Style]s.
+class StyleSheet<E> {
+  final Map<Selector<E>, Style> rules;
 
   // Pre-computed rule indices for fast lookup
-  final Map<String, List<MapEntry<Selector, Style>>> _rulesById = {};
-  final Map<Object, List<MapEntry<Selector, Style>>> _rulesByClass = {};
-  final Map<Type, List<MapEntry<Selector, Style>>> _rulesByType = {};
-  final List<MapEntry<Selector, Style>> _otherRules = [];
+  final Map<String, List<MapEntry<Selector<E>, Style>>> _rulesById = {};
+  final Map<Object, List<MapEntry<Selector<E>, Style>>> _rulesByClass = {};
+  final Map<Type, List<MapEntry<Selector<E>, Style>>> _rulesByType = {};
+  final List<MapEntry<Selector<E>, Style>> _otherRules = [];
 
   // Cache whether this stylesheet contains any complex relationship selectors
   final bool hasComplexRules;
@@ -201,16 +202,16 @@ class Styled extends Component {
   /// Helper to resolve matched stylesheet rules and merge them with inline
   /// styles.
   Style _resolveStyle(
-    StyleSheet? stylesheet,
+    StyleSheet<dynamic>? stylesheet,
     IFiber fiber,
     SiblingMetadata? siblingMetadata,
   ) {
-    final matchedStyles = <(Selector, Style, int)>[];
+    final matchedStyles = <(Selector<dynamic>, Style, int)>[];
 
     if (stylesheet != null) {
       // Find candidate rules using indices to avoid walking all stylesheet
       // rules.
-      final candidates = <MapEntry<Selector, Style>>{};
+      final candidates = <MapEntry<Selector<dynamic>, Style>>{};
 
       final widgetFiber = getOwnerWidget(fiber);
       final widgetKey = widgetFiber.component.key;

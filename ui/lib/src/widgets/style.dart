@@ -114,34 +114,25 @@ class Style {
   /// Factory constructor to start a fluent chain for visual declarations.
   static Style custom() => const Style();
 
+  // Static factory methods to start a fluent chain directly:
+  static Style padding(EdgeInsets padding) => const Style().padding(padding);
+  static Style background(Color color) => const Style().background(color);
+  static Style align(Alignment alignment) => const Style().align(alignment);
+  static Style borderRadius(double radius) =>
+      const Style().borderRadius(radius);
+  static Style border({Color? color, double? width}) =>
+      const Style().border(color: color, width: width);
+  static Style textStyle(TextStyle textStyle) =>
+      const Style().textStyle(textStyle);
+  static Style constraints(BoxConstraints constraints) =>
+      const Style().constraints(constraints);
+  static Style size({double? width, double? height}) =>
+      const Style().size(width: width, height: height);
+  static Style boxShadow(List<BoxShadow> boxShadow) =>
+      const Style().boxShadow(boxShadow);
+
   /// Appends an ad-hoc layout/paint tag to this style.
   Style _withTag(WidgetTag tag) => Style(tags: [...tags, tag]);
-
-  // Fluent modifiers to append tags inline:
-  Style padding(EdgeInsets padding) => _withTag(Tag.padding(padding));
-  Style background(Color color) => _withTag(Tag.background(color));
-  Style align(Alignment alignment) => _withTag(AlignTag(alignment));
-  Style borderRadius(double radius) => _withTag(Tag.borderRadius(radius));
-  Style border({Color? color, double? width}) => _withTag(
-    Tag.border(
-      Border.all(color: color ?? const Color(0xFF000000), width: width ?? 1.0),
-    ),
-  );
-  Style textStyle(TextStyle textStyle) => _withTag(Tag.textStyle(textStyle));
-  Style constraints(BoxConstraints constraints) =>
-      _withTag(Tag.constraints(constraints));
-  Style size({double? width, double? height}) => _withTag(
-    Tag.constraints(
-      BoxConstraints(
-        minWidth: width ?? 0.0,
-        maxWidth: width ?? double.infinity,
-        minHeight: height ?? 0.0,
-        maxHeight: height ?? double.infinity,
-      ),
-    ),
-  );
-  Style boxShadow(List<BoxShadow> boxShadow) =>
-      _withTag(Tag.boxShadow(boxShadow));
 
   /// Combines two Style objects, merging tags.
   Style operator +(Style other) {
@@ -168,6 +159,34 @@ class Style {
     }
     return true;
   }
+}
+
+/// Fluent modifiers to append tags inline:
+extension StyleModifiers on Style {
+  Style padding(EdgeInsets padding) => _withTag(Tag.padding(padding));
+  Style background(Color color) => _withTag(Tag.background(color));
+  Style align(Alignment alignment) => _withTag(AlignTag(alignment));
+  Style borderRadius(double radius) => _withTag(Tag.borderRadius(radius));
+  Style border({Color? color, double? width}) => _withTag(
+    Tag.border(
+      Border.all(color: color ?? const Color(0xFF000000), width: width ?? 1.0),
+    ),
+  );
+  Style textStyle(TextStyle textStyle) => _withTag(Tag.textStyle(textStyle));
+  Style constraints(BoxConstraints constraints) =>
+      _withTag(Tag.constraints(constraints));
+  Style size({double? width, double? height}) => _withTag(
+    Tag.constraints(
+      BoxConstraints(
+        minWidth: width ?? 0.0,
+        maxWidth: width ?? double.infinity,
+        minHeight: height ?? 0.0,
+        maxHeight: height ?? double.infinity,
+      ),
+    ),
+  );
+  Style boxShadow(List<BoxShadow> boxShadow) =>
+      _withTag(Tag.boxShadow(boxShadow));
 }
 
 // --- Non-Box Concrete Widget Tags --------------------------------------------

@@ -499,6 +499,18 @@ class Border {
   @override
   String toString() =>
       'Border(top: $top, right: $right, bottom: $bottom, left: $left)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Border &&
+          top == other.top &&
+          right == other.right &&
+          bottom == other.bottom &&
+          left == other.left;
+
+  @override
+  int get hashCode => Object.hash(top, right, bottom, left);
 }
 
 typedef DrawCallback =

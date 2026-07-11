@@ -4,47 +4,43 @@ import 'package:reactor_ui/reactor_ui.dart';
 
 enum AppStyle { btn, btnPrimary, btnDanger, customCard, customText }
 
-class TestStyleSheet extends StyleSheet {
+class TestStyleSheet extends StyleSheet<AppStyle> {
   TestStyleSheet()
     : super({
-        .style(AppStyle.btn): .custom()
-            .padding(const EdgeInsets.symmetric(horizontal: 16, vertical: 12))
-            .background(const ui.Color(0xFFCCCCCC))
-            .borderRadius(8.0),
-        .style(AppStyle.btnPrimary): .custom().background(
-          const ui.Color(0xFF2196F3),
-        ),
-        .style(AppStyle.btnDanger): .custom().background(
-          const ui.Color(0xFFFF0000),
-        ),
-        .style(AppStyle.customCard): .custom()
-            .background(const ui.Color(0xFFFFFFFF))
-            .padding(const EdgeInsets.all(24.0)),
+        .style(.btn): .padding(
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ).background(const ui.Color(0xFFCCCCCC)).borderRadius(8.0),
+        .style(.btnPrimary): .background(const ui.Color(0xFF2196F3)),
+        .style(.btnDanger): .background(const ui.Color(0xFFFF0000)),
+        .style(.customCard): .background(
+          const ui.Color(0xFFFFFFFF),
+        ).padding(const EdgeInsets.all(24.0)),
         // Match by ID
-        .id('special-btn'): .custom().background(const ui.Color(0xFF00FF00)),
+        .id('special-btn'): .background(const ui.Color(0xFF00FF00)),
         // Match by widget type
-        .widget<Box>(): .custom().borderRadius(4.0),
+        .widget<Box>(): .borderRadius(4.0),
         // Compound selector: btn Danger on a Box (using Selector explicitly
         // to satisfy operator type inference)
-        Selector.style(AppStyle.btnDanger) & Selector.widget<Box>(): .custom()
-            .border(color: const ui.Color(0xFFFF0000), width: 2.0),
+        Selector.style(AppStyle.btnDanger) & .widget<Box>(): .border(
+          color: const ui.Color(0xFFFF0000),
+          width: 2.0,
+        ),
         // Child selector: Column > Box
-        Selector.widget<Column>() > Selector.widget<Box>(): .custom().padding(
+        Selector.widget<Column>() > .widget<Box>(): .padding(
           const EdgeInsets.all(10.0),
         ),
         // Descendant selector: Column >> Text
-        Selector.widget<Column>() >> Selector.widget<Text>(): .custom()
-            .textStyle(const TextStyle(color: ui.Color(0xFF0000FF))),
+        Selector.widget<Column>() >> .widget<Text>(): .textStyle(
+          const TextStyle(color: ui.Color(0xFF0000FF)),
+        ),
         // Sibling selector: Box + Button
-        Selector.widget<Box>() + Selector.widget<Button>(): .custom().padding(
+        Selector.widget<Box>() + .widget<Button>(): .padding(
           const EdgeInsets.only(left: 30.0),
         ),
         // nth-child (odd child positions)
-        .nth((pos) => pos % 2 == 1): .custom().background(
-          const ui.Color(0xFFFFFF00),
-        ),
+        .nth((pos) => pos % 2 == 1): .background(const ui.Color(0xFFFFFF00)),
         // nth-of-type (2nd Box component)
-        .nthOfType<Box>((pos) => pos == 2): .custom().background(
+        .nthOfType<Box>((pos) => pos == 2): .background(
           const ui.Color(0xFF00FFFF),
         ),
       });
@@ -53,9 +49,9 @@ class TestStyleSheet extends StyleSheet {
 void main() {
   group('reactor_ui Styling & StyleSheet', () {
     test('Style modifier chaining', () {
-      final Style style = .custom()
-          .padding(const EdgeInsets.all(8))
-          .background(const ui.Color(0xFF111111));
+      final Style style = .padding(
+        const EdgeInsets.all(8),
+      ).background(const ui.Color(0xFF111111));
 
       expect(style.tags.length, 2);
       expect(style.tags[0], const Tag(padding: EdgeInsets.all(8)));
@@ -63,13 +59,56 @@ void main() {
     });
 
     test('Style operator + merges tags', () {
-      final Style styleA = .custom().background(const ui.Color(0xFFFFFFFF));
-      final Style styleB = .custom().padding(const EdgeInsets.all(8));
+      final Style styleA = .background(const ui.Color(0xFFFFFFFF));
+      final Style styleB = .padding(const EdgeInsets.all(8));
       final Style merged = styleA + styleB;
 
       expect(merged.tags.length, 2);
       expect(merged.tags[0], const Tag(color: ui.Color(0xFFFFFFFF)));
       expect(merged.tags[1], const Tag(padding: EdgeInsets.all(8)));
+    });
+
+    test('Style static factory methods shorthand', () {
+      expect(
+        Style.padding(const EdgeInsets.all(4)).tags.first,
+        const Tag(padding: EdgeInsets.all(4)),
+      );
+      expect(
+        Style.background(const ui.Color(0xFF000000)).tags.first,
+        const Tag(color: ui.Color(0xFF000000)),
+      );
+      expect(
+        Style.align(Alignment.center).tags.first,
+        const AlignTag(Alignment.center),
+      );
+      expect(Style.borderRadius(4.0).tags.first, const Tag(borderRadius: 4.0));
+      expect(
+        Style.border(color: const ui.Color(0xFF111111), width: 2.0).tags.first,
+        Tag.border(Border.all(color: const ui.Color(0xFF111111), width: 2.0)),
+      );
+      expect(
+        Style.textStyle(const TextStyle(fontSize: 10)).tags.first,
+        const Tag(textStyle: TextStyle(fontSize: 10)),
+      );
+      expect(
+        Style.constraints(const BoxConstraints(maxWidth: 10)).tags.first,
+        const Tag(constraints: BoxConstraints(maxWidth: 10)),
+      );
+      expect(
+        Style.size(width: 50, height: 60).tags.first,
+        const Tag(
+          constraints: BoxConstraints(
+            minWidth: 50,
+            maxWidth: 50,
+            minHeight: 60,
+            maxHeight: 60,
+          ),
+        ),
+      );
+      expect(
+        Style.boxShadow(const [BoxShadow(blurRadius: 2)]).tags.first,
+        const Tag(boxShadow: [BoxShadow(blurRadius: 2)]),
+      );
     });
 
     testWidgets('StyleSheet selector matching and specificity resolution', (

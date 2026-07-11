@@ -92,7 +92,7 @@ class Specificity implements Comparable<Specificity> {
 }
 
 /// Base class representing a stylesheet query selector.
-abstract class Selector {
+abstract class Selector<E> {
   const Selector();
 
   /// Checks if this selector matches the given [fiber].
@@ -114,31 +114,39 @@ abstract class Selector {
   bool get isComplex => false;
 
   // Static constructors
-  static Selector id(String id) => IdSelector(id);
-  static Selector style<T>(T style) => StyleSelector<T>(style);
-  static Selector widget<T extends Component>() => WidgetSelector<T>();
-  static Selector nth(bool Function(int position) predicate) =>
+  static Selector<E> selector<E>(Selector<E> s) => s;
+  static Selector<Never> id(String id) => IdSelector(id);
+  static Selector<T> style<T>(T style) => StyleSelector<T, T>(style);
+  static Selector<Never> styleClass(Object styleClass) =>
+      StyleSelector<Object, Never>(styleClass);
+  static Selector<Never> widget<T extends Component>() => WidgetSelector<T>();
+  static Selector<Never> nth(bool Function(int position) predicate) =>
       NthSelector(predicate);
-  static Selector nthOfType<T extends Component>(
+  static Selector<Never> nthOfType<T extends Component>(
     bool Function(int position) predicate,
   ) => NthSelector(predicate, widgetType: T);
-  static Selector any(List<Selector> selectors) => OrSelector(selectors);
-  static Selector all(List<Selector> selectors) => AndSelector(selectors);
+  static Selector<E> any<E>(List<Selector<dynamic>> selectors) =>
+      OrSelector<E>(selectors);
+  static Selector<E> all<E>(List<Selector<dynamic>> selectors) =>
+      AndSelector<E>(selectors);
 
   // Logical combinators via operator overloading
-  Selector operator |(Selector other) => OrSelector([this, other]);
-  Selector operator &(Selector other) => AndSelector([this, other]);
+  Selector<E> operator |(Selector<dynamic> other) =>
+      OrSelector<E>([this, other]);
+  Selector<E> operator &(Selector<dynamic> other) =>
+      AndSelector<E>([this, other]);
 
   // Relationship combinators
-  Selector operator >(Selector child) => ChildSelector(this, child);
-  Selector operator >>(Selector descendant) =>
-      DescendantSelector(this, descendant);
-  Selector operator +(Selector nextSibling) =>
-      AdjacentSiblingSelector(this, nextSibling);
+  Selector<E> operator >(Selector<dynamic> child) =>
+      ChildSelector<E>(this, child);
+  Selector<E> operator >>(Selector<dynamic> descendant) =>
+      DescendantSelector<E>(this, descendant);
+  Selector<E> operator +(Selector<dynamic> nextSibling) =>
+      AdjacentSiblingSelector<E>(this, nextSibling);
 }
 
 /// Matches elements by their unique local or global key ID.
-class IdSelector extends Selector {
+class IdSelector extends Selector<Never> {
   final String id;
   const IdSelector(this.id);
 
@@ -163,7 +171,7 @@ class IdSelector extends Selector {
 }
 
 /// Matches widgets that define specific styling class/state elements.
-class StyleSelector<T> extends Selector {
+class StyleSelector<T, E> extends Selector<E> {
   final T styleClass;
   const StyleSelector(this.styleClass);
 
@@ -185,14 +193,14 @@ class StyleSelector<T> extends Selector {
 
   @override
   bool operator ==(Object other) =>
-      other is StyleSelector<T> && other.styleClass == styleClass;
+      other is StyleSelector<T, E> && other.styleClass == styleClass;
 
   @override
   int get hashCode => styleClass.hashCode;
 }
 
 /// Matches components based on their concrete runtime type.
-class WidgetSelector<T extends Component> extends Selector {
+class WidgetSelector<T extends Component> extends Selector<Never> {
   const WidgetSelector();
 
   @override
@@ -215,7 +223,7 @@ class WidgetSelector<T extends Component> extends Selector {
 }
 
 /// Matches components based on their sibling index positions.
-class NthSelector extends Selector {
+class NthSelector extends Selector<Never> {
   final bool Function(int position) predicate;
   final Type? widgetType;
 
@@ -262,8 +270,8 @@ class NthSelector extends Selector {
 }
 
 /// Matches if any sub-selector matches (Logical OR).
-class OrSelector extends Selector {
-  final List<Selector> selectors;
+class OrSelector<E> extends Selector<E> {
+  final List<Selector<dynamic>> selectors;
   const OrSelector(this.selectors);
 
   @override
@@ -288,7 +296,7 @@ class OrSelector extends Selector {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! OrSelector) return false;
+    if (other is! OrSelector<E>) return false;
     if (identical(selectors, other.selectors)) return true;
     if (selectors.length != other.selectors.length) return false;
     for (int i = 0; i < selectors.length; i++) {
@@ -302,8 +310,8 @@ class OrSelector extends Selector {
 }
 
 /// Matches only if all sub-selectors match (Logical AND).
-class AndSelector extends Selector {
-  final List<Selector> selectors;
+class AndSelector<E> extends Selector<E> {
+  final List<Selector<dynamic>> selectors;
   const AndSelector(this.selectors);
 
   @override
@@ -353,7 +361,7 @@ class AndSelector extends Selector {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! AndSelector) return false;
+    if (other is! AndSelector<E>) return false;
     if (identical(selectors, other.selectors)) return true;
     if (selectors.length != other.selectors.length) return false;
     for (int i = 0; i < selectors.length; i++) {
@@ -366,134 +374,86 @@ class AndSelector extends Selector {
   int get hashCode => Object.hashAll(selectors);
 }
 
-/// Matches if the element matches the child selector and its direct parent
-/// matches the parent selector.
-class ChildSelector extends Selector {
-  final Selector parentSelector;
-  final Selector childSelector;
+/// Abstract base class for selectors representing relationships between a
+/// context selector and a subject selector.
+abstract class RelationshipSelector<E> extends Selector<E> {
+  final Selector<E> contextSelector;
+  final Selector<dynamic> subjectSelector;
 
-  const ChildSelector(this.parentSelector, this.childSelector);
-
-  @override
-  bool matches(IFiber fiber) {
-    final widgetFiber = getOwnerWidget(fiber);
-    if (!childSelector.matches(widgetFiber)) return false;
-    final parent = _getLogicalParent(widgetFiber);
-    if (parent == null) return false;
-    return parentSelector.matches(parent);
-  }
+  const RelationshipSelector(this.contextSelector, this.subjectSelector);
 
   @override
   Specificity get specificity =>
-      parentSelector.specificity + childSelector.specificity;
+      contextSelector.specificity + subjectSelector.specificity;
 
   @override
-  String? get primaryId => childSelector.primaryId;
+  String? get primaryId => subjectSelector.primaryId;
 
   @override
-  Iterable<Object>? get primaryClasses => childSelector.primaryClasses;
+  Iterable<Object>? get primaryClasses => subjectSelector.primaryClasses;
 
   @override
-  Iterable<Type>? get primaryTypes => childSelector.primaryTypes;
+  Iterable<Type>? get primaryTypes => subjectSelector.primaryTypes;
 
   @override
   bool get isComplex => true;
 
   @override
   bool operator ==(Object other) =>
-      other is ChildSelector &&
-      other.parentSelector == parentSelector &&
-      other.childSelector == childSelector;
+      identical(this, other) ||
+      other.runtimeType == runtimeType &&
+          other is RelationshipSelector<E> &&
+          other.contextSelector == contextSelector &&
+          other.subjectSelector == subjectSelector;
 
   @override
-  int get hashCode => Object.hash(parentSelector, childSelector);
+  int get hashCode => Object.hash(contextSelector, subjectSelector);
+}
+
+/// Matches if the element matches the child selector and its direct parent
+/// matches the parent selector.
+class ChildSelector<E> extends RelationshipSelector<E> {
+  const ChildSelector(super.contextSelector, super.subjectSelector);
+
+  @override
+  bool matches(IFiber fiber) {
+    final widgetFiber = getOwnerWidget(fiber);
+    if (!subjectSelector.matches(widgetFiber)) return false;
+    final parent = _getLogicalParent(widgetFiber);
+    if (parent == null) return false;
+    return contextSelector.matches(parent);
+  }
 }
 
 /// Matches if the element matches the descendant selector and some ancestor
 /// matches the ancestor selector.
-class DescendantSelector extends Selector {
-  final Selector ancestorSelector;
-  final Selector descendantSelector;
-
-  const DescendantSelector(this.ancestorSelector, this.descendantSelector);
+class DescendantSelector<E> extends RelationshipSelector<E> {
+  const DescendantSelector(super.contextSelector, super.subjectSelector);
 
   @override
   bool matches(IFiber fiber) {
     final widgetFiber = getOwnerWidget(fiber);
-    if (!descendantSelector.matches(widgetFiber)) return false;
+    if (!subjectSelector.matches(widgetFiber)) return false;
     var ancestor = _getLogicalParent(widgetFiber);
     while (ancestor != null) {
-      if (ancestorSelector.matches(ancestor)) return true;
+      if (contextSelector.matches(ancestor)) return true;
       ancestor = _getLogicalParent(ancestor);
     }
     return false;
   }
-
-  @override
-  Specificity get specificity =>
-      ancestorSelector.specificity + descendantSelector.specificity;
-
-  @override
-  String? get primaryId => descendantSelector.primaryId;
-
-  @override
-  Iterable<Object>? get primaryClasses => descendantSelector.primaryClasses;
-
-  @override
-  Iterable<Type>? get primaryTypes => descendantSelector.primaryTypes;
-
-  @override
-  bool get isComplex => true;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DescendantSelector &&
-      other.ancestorSelector == ancestorSelector &&
-      other.descendantSelector == descendantSelector;
-
-  @override
-  int get hashCode => Object.hash(ancestorSelector, descendantSelector);
 }
 
 /// Matches if the element matches the next selector and the immediate
 /// preceding sibling matches the previous selector.
-class AdjacentSiblingSelector extends Selector {
-  final Selector previousSelector;
-  final Selector nextSelector;
-
-  const AdjacentSiblingSelector(this.previousSelector, this.nextSelector);
+class AdjacentSiblingSelector<E> extends RelationshipSelector<E> {
+  const AdjacentSiblingSelector(super.contextSelector, super.subjectSelector);
 
   @override
   bool matches(IFiber fiber) {
     final widgetFiber = getOwnerWidget(fiber);
-    if (!nextSelector.matches(widgetFiber)) return false;
+    if (!subjectSelector.matches(widgetFiber)) return false;
     final prevSiblingFiber = _getPreviousSiblingFiber(widgetFiber);
     if (prevSiblingFiber == null) return false;
-    return previousSelector.matches(prevSiblingFiber);
+    return contextSelector.matches(prevSiblingFiber);
   }
-
-  @override
-  Specificity get specificity =>
-      previousSelector.specificity + nextSelector.specificity;
-
-  @override
-  String? get primaryId => nextSelector.primaryId;
-
-  @override
-  Iterable<Object>? get primaryClasses => nextSelector.primaryClasses;
-
-  @override
-  Iterable<Type>? get primaryTypes => nextSelector.primaryTypes;
-
-  @override
-  bool get isComplex => true;
-
-  @override
-  bool operator ==(Object other) =>
-      other is AdjacentSiblingSelector &&
-      other.previousSelector == previousSelector &&
-      other.nextSelector == nextSelector;
-
-  @override
-  int get hashCode => Object.hash(previousSelector, nextSelector);
 }

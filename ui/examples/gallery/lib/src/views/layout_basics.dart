@@ -22,14 +22,13 @@ enum BoxState { hovered, pressed }
 
 enum CycleState { state0, state1, state2 }
 
-class LayoutBasicsSheet extends StyleSheet {
+class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
   LayoutBasicsSheet()
     : super({
-        .style(LayoutBasicsStyle.root): .custom()
-            .background(ThemeColor.background)
-            .padding(const EdgeInsets.all(20.0)),
-        .style(LayoutBasicsStyle.header): .custom()
-            .background(ThemeColor.primary)
+        .style(.root): .background(
+          ThemeColor.background,
+        ).padding(const EdgeInsets.all(20.0)),
+        .style(.header): .background(ThemeColor.primary)
             .borderRadius(8.0)
             .size(height: 60.0)
             .textStyle(
@@ -40,8 +39,7 @@ class LayoutBasicsSheet extends StyleSheet {
                 fontWeight: ui.FontWeight.bold,
               ),
             ),
-        .style(LayoutBasicsStyle.staticBox): .custom()
-            .background(const ui.Color(0xFF5555FF))
+        .style(.staticBox): .background(const ui.Color(0xFF5555FF))
             .size(width: 120.0, height: 120.0)
             .borderRadius(4.0)
             .boxShadow(const [
@@ -51,8 +49,7 @@ class LayoutBasicsSheet extends StyleSheet {
                 blurRadius: 8,
               ),
             ]),
-        .style(LayoutBasicsStyle.hoverBox): .custom()
-            .background(const ui.Color(0xFFFF5555))
+        .style(.hoverBox): .background(const ui.Color(0xFFFF5555))
             .size(width: 100.0, height: 100.0)
             .borderRadius(4.0)
             .boxShadow(const [
@@ -62,12 +59,9 @@ class LayoutBasicsSheet extends StyleSheet {
                 blurRadius: 8,
               ),
             ]),
-        Selector.style(LayoutBasicsStyle.hoverBox) &
-            Selector.style(BoxState.hovered): .custom().background(
-          const ui.Color(0xFFFF8888),
-        ),
-        .style(LayoutBasicsStyle.pressBox): .custom()
-            .background(const ui.Color(0xFFFFFFFF))
+        Selector.style(LayoutBasicsStyle.hoverBox) & .style(BoxState.hovered):
+            .background(const ui.Color(0xFFFF8888)),
+        .style(.pressBox): .background(const ui.Color(0xFFFFFFFF))
             .size(width: 40.0, height: 40.0)
             .borderRadius(4.0)
             .boxShadow(const [
@@ -77,12 +71,9 @@ class LayoutBasicsSheet extends StyleSheet {
                 blurRadius: 8,
               ),
             ]),
-        Selector.style(LayoutBasicsStyle.pressBox) &
-            Selector.style(BoxState.pressed): .custom().background(
-          const ui.Color(0xFFFFCC00),
-        ),
-        .style(LayoutBasicsStyle.cycleBox): .custom()
-            .size(width: 80.0, height: 80.0)
+        Selector.style(LayoutBasicsStyle.pressBox) & .style(BoxState.pressed):
+            .background(const ui.Color(0xFFFFCC00)),
+        .style(.cycleBox): .size(width: 80.0, height: 80.0)
             .borderRadius(4.0)
             .boxShadow(const [
               BoxShadow(
@@ -91,35 +82,26 @@ class LayoutBasicsSheet extends StyleSheet {
                 blurRadius: 8,
               ),
             ]),
-        Selector.style(LayoutBasicsStyle.cycleBox) &
-            Selector.style(CycleState.state0): .custom().background(
-          const ui.Color(0xFF55FF55),
-        ),
-        Selector.style(LayoutBasicsStyle.cycleBox) &
-            Selector.style(CycleState.state1): .custom().background(
-          const ui.Color(0xFF00FFFF),
-        ),
-        Selector.style(LayoutBasicsStyle.cycleBox) &
-            Selector.style(CycleState.state2): .custom().background(
-          const ui.Color(0xFFFF00FF),
-        ),
-        .style(LayoutBasicsStyle.alignmentGrid): .custom()
-            .background(ThemeColor.surface)
-            .border(color: ThemeColor.onSurface, width: 2.0)
-            .size(height: 200.0),
-        .style(LayoutBasicsStyle.alignmentLabel): .custom().textStyle(
+        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state0):
+            .background(const ui.Color(0xFF55FF55)),
+        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state1):
+            .background(const ui.Color(0xFF00FFFF)),
+        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state2):
+            .background(const ui.Color(0xFFFF00FF)),
+        .style(.alignmentGrid): .background(
+          ThemeColor.surface,
+        ).border(color: ThemeColor.onSurface, width: 2.0).size(height: 200.0),
+        .style(.alignmentLabel): .textStyle(
           const TextStyle(color: ThemeColor.onSurface),
         ),
-        .style(Alignment.topLeft): .custom()
-            .align(Alignment.topLeft)
-            .padding(const EdgeInsets.all(10.0)),
-        .style(Alignment.center): .custom()
-            .align(Alignment.center),
-        .style(Alignment.bottomRight): .custom()
-            .align(Alignment.bottomRight)
-            .padding(const EdgeInsets.all(10.0)),
-        .style(LayoutBasicsStyle.tooltipCard): .custom()
-            .background(const ui.Color(0xFFFFFDE7))
+        .styleClass(Alignment.topLeft): .align(
+          Alignment.topLeft,
+        ).padding(const EdgeInsets.all(10.0)),
+        .styleClass(Alignment.center): .align(Alignment.center),
+        .styleClass(Alignment.bottomRight): .align(
+          Alignment.bottomRight,
+        ).padding(const EdgeInsets.all(10.0)),
+        .style(.tooltipCard): .background(const ui.Color(0xFFFFFDE7))
             .borderRadius(6.0)
             .padding(const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0))
             .textStyle(
@@ -132,8 +114,7 @@ class LayoutBasicsSheet extends StyleSheet {
                 blurRadius: 4,
               ),
             ]),
-        .style(LayoutBasicsStyle.overlayCard): .custom()
-            .background(const ui.Color(0xEE111111))
+        .style(.overlayCard): .background(const ui.Color(0xEE111111))
             .borderRadius(12.0)
             .size(width: 180.0, height: 100.0)
             .textStyle(
@@ -150,8 +131,7 @@ class LayoutBasicsSheet extends StyleSheet {
                 blurRadius: 16,
               ),
             ]),
-        .style(LayoutBasicsStyle.dropdownCard): .custom()
-            .background(const ui.Color(0xFFFFFFFF))
+        .style(.dropdownCard): .background(const ui.Color(0xFFFFFFFF))
             .borderRadius(8.0)
             .size(width: 130.0, height: 60.0)
             .textStyle(
