@@ -128,6 +128,20 @@ class Style {
     ),
   );
   Style textStyle(TextStyle textStyle) => _withTag(Tag.textStyle(textStyle));
+  Style constraints(BoxConstraints constraints) =>
+      _withTag(Tag.constraints(constraints));
+  Style size({double? width, double? height}) => _withTag(
+    Tag.constraints(
+      BoxConstraints(
+        minWidth: width ?? 0.0,
+        maxWidth: width ?? double.infinity,
+        minHeight: height ?? 0.0,
+        maxHeight: height ?? double.infinity,
+      ),
+    ),
+  );
+  Style boxShadow(List<BoxShadow> boxShadow) =>
+      _withTag(Tag.boxShadow(boxShadow));
 
   /// Combines two Style objects, merging tags.
   Style operator +(Style other) {

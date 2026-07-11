@@ -61,7 +61,9 @@ class Box extends StatelessWidget {
   @override
   Component? build() {
     final parentConstraints = useContext(constraintsContext);
-    var resolvedConstraints = constraints ?? parentConstraints;
+    var resolvedConstraints = constraints != null
+        ? parentConstraints.enforce(constraints!)
+        : parentConstraints;
 
     if (size != null) {
       final finalSize = resolvedConstraints.constrain(size!);
@@ -85,7 +87,12 @@ class Box extends StatelessWidget {
         boxShadow != null;
 
     // Zero-overhead passthrough optimization:
-    if (!hasVisuals && constraints == null && size == null && padding == null) {
+    if (!hasVisuals &&
+        constraints == null &&
+        size == null &&
+        padding == null &&
+        classes == null &&
+        styles == null) {
       return child;
     }
 

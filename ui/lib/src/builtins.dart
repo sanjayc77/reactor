@@ -127,6 +127,17 @@ class BoxConstraints {
     );
   }
 
+  /// Returns a new box constraints that respects both the constraints of this
+  /// object and the given [other] constraints.
+  BoxConstraints enforce(BoxConstraints other) {
+    return BoxConstraints(
+      minWidth: minWidth.clamp(other.minWidth, other.maxWidth),
+      maxWidth: maxWidth.clamp(other.minWidth, other.maxWidth),
+      minHeight: minHeight.clamp(other.minHeight, other.maxHeight),
+      maxHeight: maxHeight.clamp(other.minHeight, other.maxHeight),
+    );
+  }
+
   BoxConstraints copyWith({
     double? minWidth,
     double? maxWidth,
