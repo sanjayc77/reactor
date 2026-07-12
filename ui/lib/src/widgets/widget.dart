@@ -14,11 +14,12 @@ abstract class Widget extends Component {
   @override
   @nonVirtual
   Iterable<Component>? render() {
+    final resolved = useResolvedStyle(classes: classes, inlineStyle: styles);
     Component? result = build();
     if (result == null) return null;
 
-    if (classes != null || styles != null) {
-      result = Styled(classes: classes, styles: styles, child: result);
+    if (resolved != null) {
+      result = resolved.apply(result);
     }
     return result;
   }

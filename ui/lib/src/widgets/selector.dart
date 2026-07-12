@@ -3,6 +3,39 @@ import 'package:reactor_ui/reactor_ui.dart'
     show SiblingMetadata, siblingMetadataContext;
 import 'widget.dart';
 
+/// Pre-resolved context for style matching, computed once per resolution pass.
+///
+/// Eliminates redundant [getOwnerWidget] parent walks by caching the widget
+/// fiber, component, key string, and classes list.
+class MatchContext {
+  /// The resolved widget fiber that owns the styled component.
+  final IFiber widgetFiber;
+
+  /// The component on the widget fiber.
+  final Component widget;
+
+  /// The widget's key as a string, or null.
+  final String? id;
+
+  /// The styling classes from the widget, or null.
+  final List<Object>? classes;
+
+  MatchContext(this.widgetFiber, this.widget, this.id, this.classes);
+
+  /// Constructs a [MatchContext] by walking up from the given [fiber] to find
+  /// the owning widget.
+  factory MatchContext.resolve(IFiber fiber, List<Object>? styledClasses) {
+    final widgetFiber = getOwnerWidget(fiber);
+    final widget = widgetFiber.component;
+    return MatchContext(
+      widgetFiber,
+      widget,
+      widget.key?.toString(),
+      styledClasses,
+    );
+  }
+}
+
 /// Helper to walk UP and find the Widget that owns the Styled component.
 IFiber getOwnerWidget(IFiber fiber) {
   var cur = fiber;
@@ -98,6 +131,12 @@ abstract class Selector<E> {
   /// Checks if this selector matches the given [fiber].
   bool matches(IFiber fiber);
 
+  /// Checks if this selector matches using a pre-resolved [MatchContext].
+  ///
+  /// This avoids redundant [getOwnerWidget] parent walks. The default
+  /// implementation delegates to [matches] for backward compatibility.
+  bool matchesCtx(IFiber fiber, MatchContext ctx) => matches(fiber);
+
   /// The specificity weight of this selector.
   Specificity get specificity;
 
@@ -158,6 +197,9 @@ class IdSelector extends Selector<Never> {
   }
 
   @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) => ctx.id == id;
+
+  @override
   Specificity get specificity => const Specificity(1, 0, 0);
 
   @override
@@ -186,6 +228,11 @@ class StyleSelector<T, E> extends Selector<E> {
   }
 
   @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) {
+    return ctx.classes?.contains(styleClass) ?? false;
+  }
+
+  @override
   Specificity get specificity => const Specificity(0, 1, 0);
 
   @override
@@ -210,6 +257,9 @@ class WidgetSelector<T extends Component> extends Selector<Never> {
   }
 
   @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) => ctx.widget is T;
+
+  @override
   Specificity get specificity => const Specificity(0, 0, 1);
 
   @override
@@ -232,6 +282,15 @@ class NthSelector extends Selector<Never> {
   @override
   bool matches(IFiber fiber) {
     final widgetFiber = getOwnerWidget(fiber);
+    return _matchesWidget(widgetFiber);
+  }
+
+  @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) {
+    return _matchesWidget(ctx.widgetFiber);
+  }
+
+  bool _matchesWidget(IFiber widgetFiber) {
     final metadata =
         (widgetFiber as Fiber).context.values[siblingMetadataContext]?.value
             as SiblingMetadata?;
@@ -278,6 +337,10 @@ class OrSelector<E> extends Selector<E> {
   bool matches(IFiber fiber) => selectors.any((s) => s.matches(fiber));
 
   @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) =>
+      selectors.any((s) => s.matchesCtx(fiber, ctx));
+
+  @override
   Specificity get specificity {
     if (selectors.isEmpty) return const Specificity.zero();
     var max = selectors.first.specificity;
@@ -316,6 +379,10 @@ class AndSelector<E> extends Selector<E> {
 
   @override
   bool matches(IFiber fiber) => selectors.every((s) => s.matches(fiber));
+
+  @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) =>
+      selectors.every((s) => s.matchesCtx(fiber, ctx));
 
   @override
   Specificity get specificity {
@@ -423,6 +490,14 @@ class ChildSelector<E> extends RelationshipSelector<E> {
     if (parent == null) return false;
     return contextSelector.matches(parent);
   }
+
+  @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) {
+    if (!subjectSelector.matchesCtx(ctx.widgetFiber, ctx)) return false;
+    final parent = _getLogicalParent(ctx.widgetFiber);
+    if (parent == null) return false;
+    return contextSelector.matches(parent);
+  }
 }
 
 /// Matches if the element matches the descendant selector and some ancestor
@@ -441,6 +516,17 @@ class DescendantSelector<E> extends RelationshipSelector<E> {
     }
     return false;
   }
+
+  @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) {
+    if (!subjectSelector.matchesCtx(ctx.widgetFiber, ctx)) return false;
+    var ancestor = _getLogicalParent(ctx.widgetFiber);
+    while (ancestor != null) {
+      if (contextSelector.matches(ancestor)) return true;
+      ancestor = _getLogicalParent(ancestor);
+    }
+    return false;
+  }
 }
 
 /// Matches if the element matches the next selector and the immediate
@@ -453,6 +539,14 @@ class AdjacentSiblingSelector<E> extends RelationshipSelector<E> {
     final widgetFiber = getOwnerWidget(fiber);
     if (!subjectSelector.matches(widgetFiber)) return false;
     final prevSiblingFiber = _getPreviousSiblingFiber(widgetFiber);
+    if (prevSiblingFiber == null) return false;
+    return contextSelector.matches(prevSiblingFiber);
+  }
+
+  @override
+  bool matchesCtx(IFiber fiber, MatchContext ctx) {
+    if (!subjectSelector.matchesCtx(ctx.widgetFiber, ctx)) return false;
+    final prevSiblingFiber = _getPreviousSiblingFiber(ctx.widgetFiber);
     if (prevSiblingFiber == null) return false;
     return contextSelector.matches(prevSiblingFiber);
   }

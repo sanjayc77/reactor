@@ -12,26 +12,25 @@ class StylePainter extends Painter {
   final double? borderRadius;
   final List<BoxShadow>? boxShadow;
 
-  const StylePainter({
-    this.color,
-    this.border,
-    this.borderRadius,
-    this.boxShadow,
-  });
+  /// Lazily cached painter, constructed on first [draw] call.
+  DecoratedPainter? _cachedPainter;
+
+  StylePainter({this.color, this.border, this.borderRadius, this.boxShadow});
 
   @override
   get props => (color, border, borderRadius, boxShadow);
 
   @override
   void draw(PaintContext ctx, Offset offset, Layout layout) {
-    final decoration = BoxDecoration(
-      color: color,
-      border: border,
-      borderRadius: borderRadius != null
-          ? BorderRadius.all(borderRadius!)
-          : null,
-      boxShadow: boxShadow,
-    );
-    DecoratedPainter(decoration).draw(ctx, offset, layout);
+    (_cachedPainter ??= DecoratedPainter(
+      BoxDecoration(
+        color: color,
+        border: border,
+        borderRadius: borderRadius != null
+            ? BorderRadius.all(borderRadius!)
+            : null,
+        boxShadow: boxShadow,
+      ),
+    )).draw(ctx, offset, layout);
   }
 }
