@@ -7,108 +7,167 @@ enum AppStyle { btn, btnPrimary, btnDanger, customCard, customText }
 class TestStyleSheet extends StyleSheet<AppStyle> {
   TestStyleSheet()
     : super({
-        .style(.btn): .padding(
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        ).background(const ui.Color(0xFFCCCCCC)).borderRadius(8.0),
-        .style(.btnPrimary): .background(const ui.Color(0xFF2196F3)),
-        .style(.btnDanger): .background(const ui.Color(0xFFFF0000)),
-        .style(.customCard): .background(
-          const ui.Color(0xFFFFFFFF),
-        ).padding(const EdgeInsets.all(24.0)),
+        .style(.btn): const Style(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          background: ui.Color(0xFFCCCCCC),
+          borderRadius: 8.0,
+        ),
+        .style(.btnPrimary): const Style(background: ui.Color(0xFF2196F3)),
+        .style(.btnDanger): const Style(background: ui.Color(0xFFFF0000)),
+        .style(.customCard): const Style(
+          background: ui.Color(0xFFFFFFFF),
+          padding: EdgeInsets.all(24.0),
+        ),
         // Match by ID
-        .id('special-btn'): .background(const ui.Color(0xFF00FF00)),
+        .id('special-btn'): const Style(background: ui.Color(0xFF00FF00)),
         // Match by widget type
-        .widget<Box>(): .borderRadius(4.0),
+        .widget<Box>(): const Style(borderRadius: 4.0),
         // Compound selector: btn Danger on a Box (using Selector explicitly
         // to satisfy operator type inference)
-        Selector.style(AppStyle.btnDanger) & .widget<Box>(): .border(
-          color: const ui.Color(0xFFFF0000),
-          width: 2.0,
+        Selector.style(AppStyle.btnDanger) & .widget<Box>(): const Style(
+          border: Border(
+            top: BorderSide(color: ui.Color(0xFFFF0000), width: 2.0),
+            right: BorderSide(color: ui.Color(0xFFFF0000), width: 2.0),
+            bottom: BorderSide(color: ui.Color(0xFFFF0000), width: 2.0),
+            left: BorderSide(color: ui.Color(0xFFFF0000), width: 2.0),
+          ),
         ),
         // Child selector: Column > Box
-        Selector.widget<Column>() > .widget<Box>(): .padding(
-          const EdgeInsets.all(10.0),
+        Selector.widget<Column>() > .widget<Box>(): const Style(
+          padding: EdgeInsets.all(10.0),
         ),
         // Descendant selector: Column >> Text
-        Selector.widget<Column>() >> .widget<Text>(): .textStyle(
-          const TextStyle(color: ui.Color(0xFF0000FF)),
+        Selector.widget<Column>() >> .widget<Text>(): const Style(
+          textStyle: TextStyle(color: ui.Color(0xFF0000FF)),
         ),
         // Sibling selector: Box + Button
-        Selector.widget<Box>() + .widget<Button>(): .padding(
-          const EdgeInsets.only(left: 30.0),
+        Selector.widget<Box>() + .widget<Button>(): const Style(
+          padding: EdgeInsets.only(left: 30.0),
         ),
         // nth-child (odd child positions)
-        .nth((pos) => pos % 2 == 1): .background(const ui.Color(0xFFFFFF00)),
+        .nth((pos) => pos % 2 == 1): const Style(
+          background: ui.Color(0xFFFFFF00),
+        ),
         // nth-of-type (2nd Box component)
-        .nthOfType<Box>((pos) => pos == 2): .background(
-          const ui.Color(0xFF00FFFF),
+        .nthOfType<Box>((pos) => pos == 2): const Style(
+          background: ui.Color(0xFF00FFFF),
         ),
       });
 }
 
 void main() {
   group('reactor_ui Styling & StyleSheet', () {
-    test('Style modifier chaining', () {
-      final Style style = .padding(
-        const EdgeInsets.all(8),
-      ).background(const ui.Color(0xFF111111));
+    test('Style constructor properties', () {
+      const style = Style(
+        padding: EdgeInsets.all(8),
+        background: ui.Color(0xFF111111),
+        borderRadius: 4.0,
+        align: Alignment.center,
+      );
 
-      expect(style.tags.length, 2);
-      expect(style.tags[0], const Tag(padding: EdgeInsets.all(8)));
-      expect(style.tags[1], const Tag(color: ui.Color(0xFF111111)));
+      expect(style.padding, const EdgeInsets.all(8));
+      expect(style.background, const ui.Color(0xFF111111));
+      expect(style.borderRadius, 4.0);
+      expect(style.align, Alignment.center);
     });
 
-    test('Style operator + merges tags', () {
-      final Style styleA = .background(const ui.Color(0xFFFFFFFF));
-      final Style styleB = .padding(const EdgeInsets.all(8));
-      final Style merged = styleA + styleB;
+    test('Style equality & hashCode', () {
+      const styleA = Style(
+        padding: EdgeInsets.all(8),
+        background: ui.Color(0xFF111111),
+      );
+      const styleB = Style(
+        padding: EdgeInsets.all(8),
+        background: ui.Color(0xFF111111),
+      );
+      const styleC = Style(
+        padding: EdgeInsets.all(12),
+        background: ui.Color(0xFF111111),
+      );
 
-      expect(merged.tags.length, 2);
-      expect(merged.tags[0], const Tag(color: ui.Color(0xFFFFFFFF)));
-      expect(merged.tags[1], const Tag(padding: EdgeInsets.all(8)));
+      expect(styleA, styleB);
+      expect(styleA.hashCode, styleB.hashCode);
+      expect(styleA, isNot(styleC));
     });
 
-    test('Style static factory methods shorthand', () {
-      expect(
-        Style.padding(const EdgeInsets.all(4)).tags.first,
-        const Tag(padding: EdgeInsets.all(4)),
+    test('Style.merge combines fields with last-write-wins', () {
+      const styleA = Style(
+        padding: EdgeInsets.all(8),
+        background: ui.Color(0xFF111111),
+        borderRadius: 4.0,
       );
-      expect(
-        Style.background(const ui.Color(0xFF000000)).tags.first,
-        const Tag(color: ui.Color(0xFF000000)),
+      const styleB = Style(
+        background: ui.Color(0xFFFFFFFF),
+        align: Alignment.center,
       );
+      final merged = styleA.merge(styleB);
+
+      // styleB overrides background, adds align
+      expect(merged.padding, const EdgeInsets.all(8));
+      expect(merged.background, const ui.Color(0xFFFFFFFF));
+      expect(merged.borderRadius, 4.0);
+      expect(merged.align, Alignment.center);
+    });
+
+    test('Style operator + is equivalent to merge', () {
+      const styleA = Style(background: ui.Color(0xFFFFFFFF));
+      const styleB = Style(padding: EdgeInsets.all(8));
+      final merged = styleA + styleB;
+
+      expect(merged.background, const ui.Color(0xFFFFFFFF));
+      expect(merged.padding, const EdgeInsets.all(8));
+    });
+
+    test('Style.merge identity and empty optimizations', () {
+      const style = Style(background: ui.Color(0xFF111111));
+
+      // merge with self returns self
+      expect(identical(style.merge(style), style), isTrue);
+
+      // merge with empty returns self
+      expect(identical(style.merge(const Style()), style), isTrue);
+
+      // empty merge with style returns style
+      expect(identical(const Style().merge(style), style), isTrue);
+    });
+
+    test('Style.isEmpty', () {
+      expect(const Style().isEmpty, isTrue);
+      expect(const Style(background: ui.Color(0xFF000000)).isEmpty, isFalse);
+    });
+
+    test('Style.resolvedConstraints with width and height', () {
+      const style = Style(width: 50, height: 60);
       expect(
-        Style.align(Alignment.center).tags.first,
-        const AlignTag(Alignment.center),
-      );
-      expect(Style.borderRadius(4.0).tags.first, const Tag(borderRadius: 4.0));
-      expect(
-        Style.border(color: const ui.Color(0xFF111111), width: 2.0).tags.first,
-        Tag.border(Border.all(color: const ui.Color(0xFF111111), width: 2.0)),
-      );
-      expect(
-        Style.textStyle(const TextStyle(fontSize: 10)).tags.first,
-        const Tag(textStyle: TextStyle(fontSize: 10)),
-      );
-      expect(
-        Style.constraints(const BoxConstraints(maxWidth: 10)).tags.first,
-        const Tag(constraints: BoxConstraints(maxWidth: 10)),
-      );
-      expect(
-        Style.size(width: 50, height: 60).tags.first,
-        const Tag(
-          constraints: BoxConstraints(
-            minWidth: 50,
-            maxWidth: 50,
-            minHeight: 60,
-            maxHeight: 60,
-          ),
+        style.resolvedConstraints,
+        const BoxConstraints(
+          minWidth: 50,
+          maxWidth: 50,
+          minHeight: 60,
+          maxHeight: 60,
         ),
       );
-      expect(
-        Style.boxShadow(const [BoxShadow(blurRadius: 2)]).tags.first,
-        const Tag(boxShadow: [BoxShadow(blurRadius: 2)]),
+    });
+
+    test('Style.resolvedConstraints merges with explicit constraints', () {
+      const style = Style(
+        constraints: BoxConstraints(maxWidth: 200),
+        width: 50,
       );
+      expect(
+        style.resolvedConstraints,
+        const BoxConstraints(
+          minWidth: 50,
+          maxWidth: 50,
+          minHeight: 0,
+          maxHeight: double.infinity,
+        ),
+      );
+    });
+
+    test('Style.resolvedConstraints returns constraints when no w/h', () {
+      const style = Style(constraints: BoxConstraints(maxWidth: 200));
+      expect(style.resolvedConstraints, const BoxConstraints(maxWidth: 200));
     });
 
     testWidgets('StyleSheet selector matching and specificity resolution', (

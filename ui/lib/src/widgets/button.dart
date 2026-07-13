@@ -47,18 +47,14 @@ class Button extends Widget {
 
     // Provide a default fallback style if no styles are provided by the user
     final defaultStyle = const Style(
-      tags: [
-        Tag(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          color: Color(0xFF2196F3),
-          borderRadius: 4.0,
-          textStyle: TextStyle(
-            color: Color(0xFFFFFFFF),
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      background: Color(0xFF2196F3),
+      borderRadius: 4.0,
+      textStyle: TextStyle(
+        color: Color(0xFFFFFFFF),
+        fontSize: 14,
+        fontWeight: FontWeight.bold,
+      ),
     );
 
     // Merge styles: defaultStyle + (widget's inline style)

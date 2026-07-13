@@ -25,129 +25,153 @@ enum CycleState { state0, state1, state2 }
 class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
   LayoutBasicsSheet()
     : super({
-        .style(.root): .background(
-          ThemeColor.background,
-        ).padding(const EdgeInsets.all(20.0)),
-        .style(.header): .background(ThemeColor.primary)
-            .borderRadius(8.0)
-            .size(height: 60.0)
-            .textStyle(
-              const TextStyle(
-                color: ThemeColor.onPrimary,
-                letterSpacing: 4.0,
-                fontSize: 24.0,
-                fontWeight: ui.FontWeight.bold,
-              ),
-            ),
-        .style(.staticBox): .background(const ui.Color(0xFF5555FF))
-            .size(width: 120.0, height: 120.0)
-            .borderRadius(4.0)
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x44000000),
-                offset: ui.Offset(0, 4),
-                blurRadius: 8,
-              ),
-            ]),
-        .style(.hoverBox): .background(const ui.Color(0xFFFF5555))
-            .size(width: 100.0, height: 100.0)
-            .borderRadius(4.0)
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x44000000),
-                offset: ui.Offset(0, 4),
-                blurRadius: 8,
-              ),
-            ]),
-        Selector.style(LayoutBasicsStyle.hoverBox) & .style(BoxState.hovered):
-            .background(const ui.Color(0xFFFF8888)),
-        .style(.pressBox): .background(const ui.Color(0xFFFFFFFF))
-            .size(width: 40.0, height: 40.0)
-            .borderRadius(4.0)
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x44000000),
-                offset: ui.Offset(0, 4),
-                blurRadius: 8,
-              ),
-            ]),
-        Selector.style(LayoutBasicsStyle.pressBox) & .style(BoxState.pressed):
-            .background(const ui.Color(0xFFFFCC00)),
-        .style(.cycleBox): .size(width: 80.0, height: 80.0)
-            .borderRadius(4.0)
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x44000000),
-                offset: ui.Offset(0, 4),
-                blurRadius: 8,
-              ),
-            ]),
-        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state0):
-            .background(const ui.Color(0xFF55FF55)),
-        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state1):
-            .background(const ui.Color(0xFF00FFFF)),
-        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state2):
-            .background(const ui.Color(0xFFFF00FF)),
-        .style(.alignmentGrid): .background(
-          ThemeColor.surface,
-        ).border(color: ThemeColor.onSurface, width: 2.0).size(height: 200.0),
-        .style(.alignmentLabel): .textStyle(
-          const TextStyle(color: ThemeColor.onSurface),
+        .style(.root): const Style(
+          background: ThemeColor.background,
+          padding: EdgeInsets.all(20.0),
         ),
-        .styleClass(Alignment.topLeft): .align(
-          Alignment.topLeft,
-        ).padding(const EdgeInsets.all(10.0)),
-        .styleClass(Alignment.center): .align(Alignment.center),
-        .styleClass(Alignment.bottomRight): .align(
-          Alignment.bottomRight,
-        ).padding(const EdgeInsets.all(10.0)),
-        .style(.tooltipCard): .background(const ui.Color(0xFFFFFDE7))
-            .borderRadius(6.0)
-            .padding(const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0))
-            .textStyle(
-              const TextStyle(color: ui.Color(0xFF000000), fontSize: 12.0),
-            )
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x33000000),
-                offset: ui.Offset(0, 2),
-                blurRadius: 4,
-              ),
-            ]),
-        .style(.overlayCard): .background(const ui.Color(0xEE111111))
-            .borderRadius(12.0)
-            .size(width: 180.0, height: 100.0)
-            .textStyle(
-              const TextStyle(
-                color: ui.Color(0xFFFFFFFF),
-                fontSize: 14.0,
-                height: 1.5,
-              ),
-            )
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x88000000),
-                offset: ui.Offset(0, 8),
-                blurRadius: 16,
-              ),
-            ]),
-        .style(.dropdownCard): .background(const ui.Color(0xFFFFFFFF))
-            .borderRadius(8.0)
-            .size(width: 130.0, height: 60.0)
-            .textStyle(
-              const TextStyle(
-                color: ui.Color(0xFF000000),
-                fontSize: 12.0,
-                height: 1.4,
-              ),
-            )
-            .boxShadow(const [
-              BoxShadow(
-                color: ui.Color(0x44000000),
-                offset: ui.Offset(0, 4),
-                blurRadius: 8,
-              ),
-            ]),
+        .style(.header): const Style(
+          background: ThemeColor.primary,
+          borderRadius: 8.0,
+          height: 60.0,
+          textStyle: TextStyle(
+            color: ThemeColor.onPrimary,
+            letterSpacing: 4.0,
+            fontSize: 24.0,
+            fontWeight: ui.FontWeight.bold,
+          ),
+        ),
+        .style(.staticBox): const Style(
+          background: ui.Color(0xFF5555FF),
+          width: 120.0,
+          height: 120.0,
+          borderRadius: 4.0,
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x44000000),
+              offset: ui.Offset(0, 4),
+              blurRadius: 8,
+            ),
+          ],
+        ),
+        .style(.hoverBox): const Style(
+          background: ui.Color(0xFFFF5555),
+          width: 100.0,
+          height: 100.0,
+          borderRadius: 4.0,
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x44000000),
+              offset: ui.Offset(0, 4),
+              blurRadius: 8,
+            ),
+          ],
+        ),
+        Selector.style(LayoutBasicsStyle.hoverBox) & .style(BoxState.hovered):
+            const Style(background: ui.Color(0xFFFF8888)),
+        .style(.pressBox): const Style(
+          background: ui.Color(0xFFFFFFFF),
+          width: 40.0,
+          height: 40.0,
+          borderRadius: 4.0,
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x44000000),
+              offset: ui.Offset(0, 4),
+              blurRadius: 8,
+            ),
+          ],
+        ),
+        Selector.style(LayoutBasicsStyle.pressBox) & .style(BoxState.pressed):
+            const Style(background: ui.Color(0xFFFFCC00)),
+        .style(.cycleBox): const Style(
+          width: 80.0,
+          height: 80.0,
+          borderRadius: 4.0,
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x44000000),
+              offset: ui.Offset(0, 4),
+              blurRadius: 8,
+            ),
+          ],
+        ),
+        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state0):
+            const Style(background: ui.Color(0xFF55FF55)),
+        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state1):
+            const Style(background: ui.Color(0xFF00FFFF)),
+        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state2):
+            const Style(background: ui.Color(0xFFFF00FF)),
+        .style(.alignmentGrid): const Style(
+          background: ThemeColor.surface,
+          border: Border(
+            top: BorderSide(color: ThemeColor.onSurface, width: 2.0),
+            right: BorderSide(color: ThemeColor.onSurface, width: 2.0),
+            bottom: BorderSide(color: ThemeColor.onSurface, width: 2.0),
+            left: BorderSide(color: ThemeColor.onSurface, width: 2.0),
+          ),
+          height: 200.0,
+        ),
+        .style(.alignmentLabel): const Style(
+          textStyle: TextStyle(color: ThemeColor.onSurface),
+        ),
+        .styleClass(Alignment.topLeft): const Style(
+          align: Alignment.topLeft,
+          padding: EdgeInsets.all(10.0),
+        ),
+        .styleClass(Alignment.center): const Style(align: Alignment.center),
+        .styleClass(Alignment.bottomRight): const Style(
+          align: Alignment.bottomRight,
+          padding: EdgeInsets.all(10.0),
+        ),
+        .style(.tooltipCard): const Style(
+          background: ui.Color(0xFFFFFDE7),
+          borderRadius: 6.0,
+          padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+          textStyle: TextStyle(color: ui.Color(0xFF000000), fontSize: 12.0),
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x33000000),
+              offset: ui.Offset(0, 2),
+              blurRadius: 4,
+            ),
+          ],
+        ),
+        .style(.overlayCard): const Style(
+          background: ui.Color(0xEE111111),
+          borderRadius: 12.0,
+          width: 180.0,
+          height: 100.0,
+          textStyle: TextStyle(
+            color: ui.Color(0xFFFFFFFF),
+            fontSize: 14.0,
+            height: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x88000000),
+              offset: ui.Offset(0, 8),
+              blurRadius: 16,
+            ),
+          ],
+        ),
+        .style(.dropdownCard): const Style(
+          background: ui.Color(0xFFFFFFFF),
+          borderRadius: 8.0,
+          width: 130.0,
+          height: 60.0,
+          textStyle: TextStyle(
+            color: ui.Color(0xFF000000),
+            fontSize: 12.0,
+            height: 1.4,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: ui.Color(0x44000000),
+              offset: ui.Offset(0, 4),
+              blurRadius: 8,
+            ),
+          ],
+        ),
       });
 }
 
@@ -489,48 +513,36 @@ class ResponsiveCardSheet extends StyleSheet {
   ResponsiveCardSheet(Breakpoint breakpoint)
     : super({
         .style(ResponsiveCardStyle.card): switch (breakpoint) {
-          Breakpoint.xs =>
-            .custom()
-                .padding(
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                )
-                .background(const ui.Color(0xFFE57373))
-                .borderRadius(8.0)
-                .textStyle(
-                  const TextStyle(
-                    color: ui.Color(0xFFFFFFFF),
-                    fontSize: 12,
-                    fontWeight: ui.FontWeight.bold,
-                  ),
-                ),
-          Breakpoint.sm || Breakpoint.md =>
-            .custom()
-                .padding(
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                )
-                .background(const ui.Color(0xFF64B5F6))
-                .borderRadius(12.0)
-                .textStyle(
-                  const TextStyle(
-                    color: ui.Color(0xFFFFFFFF),
-                    fontSize: 14,
-                    fontWeight: ui.FontWeight.bold,
-                  ),
-                ),
-          Breakpoint.lg || Breakpoint.xl =>
-            .custom()
-                .padding(
-                  const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
-                )
-                .background(const ui.Color(0xFF81C784))
-                .borderRadius(16.0)
-                .textStyle(
-                  const TextStyle(
-                    color: ui.Color(0xFFFFFFFF),
-                    fontSize: 16,
-                    fontWeight: ui.FontWeight.bold,
-                  ),
-                ),
+          Breakpoint.xs => const Style(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            background: ui.Color(0xFFE57373),
+            borderRadius: 8.0,
+            textStyle: TextStyle(
+              color: ui.Color(0xFFFFFFFF),
+              fontSize: 12,
+              fontWeight: ui.FontWeight.bold,
+            ),
+          ),
+          Breakpoint.sm || Breakpoint.md => const Style(
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            background: ui.Color(0xFF64B5F6),
+            borderRadius: 12.0,
+            textStyle: TextStyle(
+              color: ui.Color(0xFFFFFFFF),
+              fontSize: 14,
+              fontWeight: ui.FontWeight.bold,
+            ),
+          ),
+          Breakpoint.lg || Breakpoint.xl => const Style(
+            padding: EdgeInsets.symmetric(horizontal: 32, vertical: 20),
+            background: ui.Color(0xFF81C784),
+            borderRadius: 16.0,
+            textStyle: TextStyle(
+              color: ui.Color(0xFFFFFFFF),
+              fontSize: 16,
+              fontWeight: ui.FontWeight.bold,
+            ),
+          ),
         },
       });
 }

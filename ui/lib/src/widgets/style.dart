@@ -1,96 +1,128 @@
 import 'dart:ui';
 import 'package:reactor_ui/reactor_ui.dart';
 
-/// Base class representing a decorator or layout wrapper.
-abstract class WidgetTag {
-  const WidgetTag();
-
-  /// Wraps the [child] component in the styling/layout component(s).
-  Component apply(Component child);
-}
-
-/// A concrete styling tag holding container properties (fill color, border,
-/// border radius, box shadows, padding, constraints, and default text style).
-class Tag extends WidgetTag implements MergeableTag<Tag> {
+/// A styling layout/paint decoration configuration.
+///
+/// [Style] is the primary unit of visual declaration in reactor_ui's
+/// stylesheet system. It holds all container layout and paint properties
+/// as plain const-friendly fields.
+///
+/// Styles are designed for two primary use cases:
+///   1. **Stylesheet declarations** — `const Style(...)` in stylesheet maps
+///   2. **Merging** — `Style.merge()` composes multiple styles with
+///      last-write-wins semantics for each field
+///
+/// Example:
+/// ```dart
+/// const style = Style(
+///   background: Color(0xFF2196F3),
+///   padding: EdgeInsets.all(16),
+///   borderRadius: 8.0,
+/// );
+/// ```
+class Style {
   final BoxConstraints? constraints;
   final EdgeInsets? padding;
-  final Color? color;
+  final Color? background;
   final Border? border;
   final double? borderRadius;
   final List<BoxShadow>? boxShadow;
   final TextStyle? textStyle;
+  final Alignment? align;
+  final double? width;
+  final double? height;
 
-  const Tag({
+  const Style({
     this.constraints,
     this.padding,
-    this.color,
+    this.background,
     this.border,
     this.borderRadius,
     this.boxShadow,
     this.textStyle,
+    this.align,
+    this.width,
+    this.height,
   });
 
-  const Tag.constraints(BoxConstraints constraints)
-    : this(constraints: constraints);
-  const Tag.padding(EdgeInsets padding) : this(padding: padding);
-  const Tag.background(Color color) : this(color: color);
-  const Tag.border(Border border) : this(border: border);
-  const Tag.borderRadius(double radius) : this(borderRadius: radius);
-  const Tag.boxShadow(List<BoxShadow> boxShadow) : this(boxShadow: boxShadow);
-  const Tag.textStyle(TextStyle textStyle) : this(textStyle: textStyle);
+  /// Whether this style has no properties set.
+  bool get isEmpty =>
+      constraints == null &&
+      padding == null &&
+      background == null &&
+      border == null &&
+      borderRadius == null &&
+      boxShadow == null &&
+      textStyle == null &&
+      align == null &&
+      width == null &&
+      height == null;
 
-  @override
-  Tag merge(Tag other) {
-    return Tag(
+  /// Resolves [width] and [height] convenience fields into
+  /// [BoxConstraints], merging with any explicit [constraints].
+  ///
+  /// Returns null if neither [width], [height], nor [constraints]
+  /// are set.
+  BoxConstraints? get resolvedConstraints {
+    if (width == null && height == null) return constraints;
+    return BoxConstraints(
+      minWidth: width ?? constraints?.minWidth ?? 0.0,
+      maxWidth: width ?? constraints?.maxWidth ?? double.infinity,
+      minHeight: height ?? constraints?.minHeight ?? 0.0,
+      maxHeight: height ?? constraints?.maxHeight ?? double.infinity,
+    );
+  }
+
+  /// Merges this style with [other], with [other] taking precedence
+  /// for any non-null field (last-write-wins).
+  Style merge(Style other) {
+    if (identical(this, other)) return this;
+    if (other.isEmpty) return this;
+    if (isEmpty) return other;
+    return Style(
       constraints: other.constraints ?? constraints,
       padding: other.padding ?? padding,
-      color: other.color ?? color,
+      background: other.background ?? background,
       border: other.border ?? border,
       borderRadius: other.borderRadius ?? borderRadius,
       boxShadow: other.boxShadow ?? boxShadow,
       textStyle: other.textStyle ?? textStyle,
+      align: other.align ?? align,
+      width: other.width ?? width,
+      height: other.height ?? height,
     );
   }
 
-  @override
-  Component apply(Component child) {
-    Component result = child;
-    if (textStyle != null) {
-      result = DefaultTextStyle(style: textStyle!, child: result);
-    }
-    // Wrap in Box to apply all container visual and layout styles
-    return Box(
-      constraints: constraints,
-      padding: padding,
-      color: color,
-      border: border,
-      borderRadius: borderRadius,
-      boxShadow: boxShadow,
-      child: result,
-    );
-  }
+  /// Combines two Style objects. Equivalent to `merge(other)`.
+  Style operator +(Style other) => merge(other);
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! Tag) return false;
-    return other.constraints == constraints &&
-        other.padding == padding &&
-        other.color == color &&
-        other.border == border &&
+    if (other is! Style) return false;
+    return other.padding == padding &&
+        other.background == background &&
+        other.align == align &&
         other.borderRadius == borderRadius &&
+        other.border == border &&
         other.textStyle == textStyle &&
+        other.constraints == constraints &&
+        other.width == width &&
+        other.height == height &&
         _listEquals(other.boxShadow, boxShadow);
   }
 
   @override
   int get hashCode => Object.hash(
-    constraints,
     padding,
-    color,
-    border,
+    background,
+    align,
     borderRadius,
+    border,
     textStyle,
+    constraints,
+    width,
+    height,
     boxShadow == null ? null : Object.hashAll(boxShadow!),
   );
 
@@ -103,106 +135,4 @@ class Tag extends WidgetTag implements MergeableTag<Tag> {
     }
     return true;
   }
-}
-
-/// A styling layout/paint decoration configuration.
-class Style {
-  final List<WidgetTag> tags;
-
-  const Style({this.tags = const []});
-
-  /// Factory constructor to start a fluent chain for visual declarations.
-  static Style custom() => const Style();
-
-  // Static factory methods to start a fluent chain directly:
-  static Style padding(EdgeInsets padding) => const Style().padding(padding);
-  static Style background(Color color) => const Style().background(color);
-  static Style align(Alignment alignment) => const Style().align(alignment);
-  static Style borderRadius(double radius) =>
-      const Style().borderRadius(radius);
-  static Style border({Color? color, double? width}) =>
-      const Style().border(color: color, width: width);
-  static Style textStyle(TextStyle textStyle) =>
-      const Style().textStyle(textStyle);
-  static Style constraints(BoxConstraints constraints) =>
-      const Style().constraints(constraints);
-  static Style size({double? width, double? height}) =>
-      const Style().size(width: width, height: height);
-  static Style boxShadow(List<BoxShadow> boxShadow) =>
-      const Style().boxShadow(boxShadow);
-
-  /// Appends an ad-hoc layout/paint tag to this style.
-  Style _withTag(WidgetTag tag) => Style(tags: [...tags, tag]);
-
-  /// Combines two Style objects, merging tags.
-  Style operator +(Style other) {
-    if (identical(this, other)) return this;
-    if (tags.isEmpty) return other;
-    if (other.tags.isEmpty) return this;
-    return Style(tags: [...tags, ...other.tags]);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! Style) return false;
-    return _listEquals(other.tags, tags);
-  }
-
-  @override
-  int get hashCode => Object.hashAll(tags);
-
-  static bool _listEquals(List<Object?> a, List<Object?> b) {
-    if (a.length != b.length) return false;
-    for (int i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
-}
-
-/// Fluent modifiers to append tags inline:
-extension StyleModifiers on Style {
-  Style padding(EdgeInsets padding) => _withTag(Tag.padding(padding));
-  Style background(Color color) => _withTag(Tag.background(color));
-  Style align(Alignment alignment) => _withTag(AlignTag(alignment));
-  Style borderRadius(double radius) => _withTag(Tag.borderRadius(radius));
-  Style border({Color? color, double? width}) => _withTag(
-    Tag.border(
-      Border.all(color: color ?? const Color(0xFF000000), width: width ?? 1.0),
-    ),
-  );
-  Style textStyle(TextStyle textStyle) => _withTag(Tag.textStyle(textStyle));
-  Style constraints(BoxConstraints constraints) =>
-      _withTag(Tag.constraints(constraints));
-  Style size({double? width, double? height}) => _withTag(
-    Tag.constraints(
-      BoxConstraints(
-        minWidth: width ?? 0.0,
-        maxWidth: width ?? double.infinity,
-        minHeight: height ?? 0.0,
-        maxHeight: height ?? double.infinity,
-      ),
-    ),
-  );
-  Style boxShadow(List<BoxShadow> boxShadow) =>
-      _withTag(Tag.boxShadow(boxShadow));
-}
-
-// --- Non-Box Concrete Widget Tags --------------------------------------------
-
-class AlignTag extends WidgetTag {
-  final Alignment alignment;
-  const AlignTag(this.alignment);
-
-  @override
-  Component apply(Component child) => Align(alignment: alignment, child: child);
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AlignTag && other.alignment == alignment;
-
-  @override
-  int get hashCode => alignment.hashCode;
 }
