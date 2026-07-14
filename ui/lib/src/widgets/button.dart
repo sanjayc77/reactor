@@ -1,9 +1,19 @@
 import 'dart:ui';
 import 'package:reactor_ui/reactor_ui.dart';
 
-/// Enum representing the interactive states of a [Button] to allow state-based
-/// styling in [StyleSheet]s.
-enum ButtonState { hovered, pressed, disabled }
+/// Pre-declared [StyleClass] tokens for the interactive states of a [Button].
+///
+/// Add these to a [StyleSheet] to apply state-dependent styles:
+/// ```dart
+/// {
+///   myBtn: const Style(background: Color(0xFF2196F3)),
+///   myBtn & buttonHovered: const Style(background: Color(0xFF1976D2)),
+///   myBtn & buttonPressed: const Style(background: Color(0xFF0D47A1)),
+/// }
+/// ```
+const buttonHovered = StyleClass('button', pseudo: 'hovered');
+const buttonPressed = StyleClass('button', pseudo: 'pressed');
+const buttonDisabled = StyleClass('button', pseudo: 'disabled');
 
 /// A standard interactive button component whose visuals are driven by the
 /// active [StyleSheet].
@@ -36,12 +46,12 @@ class Button extends Widget {
 
     // Append dynamic state classes
     if (onPressed == null) {
-      activeClasses.add(ButtonState.disabled);
+      activeClasses.add(buttonDisabled);
     } else {
       if (pressed) {
-        activeClasses.add(ButtonState.pressed);
+        activeClasses.add(buttonPressed);
       } else if (hovered) {
-        activeClasses.add(ButtonState.hovered);
+        activeClasses.add(buttonHovered);
       }
     }
 

@@ -155,9 +155,6 @@ abstract class Selector<E> {
   // Static constructors
   static Selector<E> selector<E>(Selector<E> s) => s;
   static Selector<Never> id(String id) => IdSelector(id);
-  static Selector<T> style<T>(T style) => StyleSelector<T, T>(style);
-  static Selector<Never> styleClass(Object styleClass) =>
-      StyleSelector<Object, Never>(styleClass);
   static Selector<Never> widget<T extends Component>() => WidgetSelector<T>();
   static Selector<Never> nth(bool Function(int position) predicate) =>
       NthSelector(predicate);
@@ -212,38 +209,79 @@ class IdSelector extends Selector<Never> {
   int get hashCode => id.hashCode;
 }
 
-/// Matches widgets that define specific styling class/state elements.
-class StyleSelector<T, E> extends Selector<E> {
-  final T styleClass;
-  const StyleSelector(this.styleClass);
+/// A const-constructable token that identifies a styling class or
+/// pseudo-state.
+///
+/// [StyleClass] is the primary unit for naming reusable style classes in a
+/// [StyleSheet]. As a [Selector], it matches any widget whose
+/// [Widget.classes] list contains this exact token (by value equality).
+///
+/// Both [token] and [pseudo] accept any `const` object — a [String], an
+/// enum value, a library constant such as [Alignment.topLeft], or any other
+/// constant — making it easy to reuse existing domain types without parallel
+/// string declarations.
+///
+/// **Performance note:** Always declare [StyleClass] tokens as top-level
+/// `const` values. This makes them VM singletons and enables O(1) identity
+/// comparison (`identical`) during style matching.
+///
+/// Example:
+/// ```dart
+/// const btn        = StyleClass('btn');
+/// const btnHovered = StyleClass('btn', pseudo: 'hovered');
+///
+/// // Wrapping an existing domain enum as a token:
+/// const networkLoading = StyleClass(NetworkState.loading);
+///
+/// // Domain enum as the pseudo-state discriminant:
+/// const boxHovered = StyleClass('box', pseudo: BoxState.hovered);
+///
+/// // Wrapping an existing library constant:
+/// const classAlignCenter = StyleClass(Alignment.center);
+/// ```
+class StyleClass extends Selector<Never> {
+  /// The primary token identifying this class. May be any `const` object:
+  /// a [String], an enum value, or any other constant.
+  final Object token;
+
+  /// An optional secondary discriminant representing a conditional state.
+  /// May be any `const` object: a [String], an enum value, etc.
+  final Object? pseudo;
+
+  const StyleClass(this.token, {this.pseudo});
 
   @override
   bool matches(IFiber fiber) {
     final widgetFiber = getOwnerWidget(fiber);
     final component = widgetFiber.component;
     if (component is Widget) {
-      return component.classes?.contains(styleClass) ?? false;
+      return component.classes?.contains(this) ?? false;
     }
     return false;
   }
 
   @override
-  bool matchesCtx(IFiber fiber, MatchContext ctx) {
-    return ctx.classes?.contains(styleClass) ?? false;
-  }
+  bool matchesCtx(IFiber fiber, MatchContext ctx) =>
+      ctx.classes?.contains(this) ?? false;
 
   @override
   Specificity get specificity => const Specificity(0, 1, 0);
 
+  /// Returns `[this]` so the stylesheet index is keyed on the [StyleClass]
+  /// object itself, enabling O(1) lookup via [StyleClass.hashCode].
   @override
-  Iterable<Object>? get primaryClasses => [styleClass as Object];
+  Iterable<Object>? get primaryClasses => [this];
 
   @override
   bool operator ==(Object other) =>
-      other is StyleSelector<T, E> && other.styleClass == styleClass;
+      identical(this, other) ||
+      (other is StyleClass && other.token == token && other.pseudo == pseudo);
 
   @override
-  int get hashCode => styleClass.hashCode;
+  int get hashCode => Object.hash(token, pseudo);
+
+  @override
+  String toString() => pseudo != null ? '$token:$pseudo' : '$token';
 }
 
 /// Matches components based on their concrete runtime type.

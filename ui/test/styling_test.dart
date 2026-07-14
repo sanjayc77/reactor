@@ -2,29 +2,34 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 
-enum AppStyle { btn, btnPrimary, btnDanger, customCard, customText }
+const btn = StyleClass('btn');
+const btnPrimary = StyleClass('btnPrimary');
+const btnDanger = StyleClass('btnDanger');
+const customCard = StyleClass('customCard');
+const customText = StyleClass('customText');
 
-class TestStyleSheet extends StyleSheet<AppStyle> {
+class TestStyleSheet extends StyleSheet {
   TestStyleSheet()
     : super({
-        .style(.btn): const Style(
+        btn: const Style(
           padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           background: ui.Color(0xFFCCCCCC),
           borderRadius: 8.0,
         ),
-        .style(.btnPrimary): const Style(background: ui.Color(0xFF2196F3)),
-        .style(.btnDanger): const Style(background: ui.Color(0xFFFF0000)),
-        .style(.customCard): const Style(
+        btnPrimary: const Style(background: ui.Color(0xFF2196F3)),
+        btnDanger: const Style(background: ui.Color(0xFFFF0000)),
+        customCard: const Style(
           background: ui.Color(0xFFFFFFFF),
           padding: EdgeInsets.all(24.0),
         ),
         // Match by ID
-        .id('special-btn'): const Style(background: ui.Color(0xFF00FF00)),
+        Selector.id('special-btn'): const Style(
+          background: ui.Color(0xFF00FF00),
+        ),
         // Match by widget type
-        .widget<Box>(): const Style(borderRadius: 4.0),
-        // Compound selector: btn Danger on a Box (using Selector explicitly
-        // to satisfy operator type inference)
-        Selector.style(AppStyle.btnDanger) & .widget<Box>(): const Style(
+        Selector.widget<Box>(): const Style(borderRadius: 4.0),
+        // Compound selector: btnDanger on a Box
+        btnDanger & Selector.widget<Box>(): const Style(
           border: Border(
             top: BorderSide(color: ui.Color(0xFFFF0000), width: 2.0),
             right: BorderSide(color: ui.Color(0xFFFF0000), width: 2.0),
@@ -33,23 +38,23 @@ class TestStyleSheet extends StyleSheet<AppStyle> {
           ),
         ),
         // Child selector: Column > Box
-        Selector.widget<Column>() > .widget<Box>(): const Style(
+        Selector.widget<Column>() > Selector.widget<Box>(): const Style(
           padding: EdgeInsets.all(10.0),
         ),
         // Descendant selector: Column >> Text
-        Selector.widget<Column>() >> .widget<Text>(): const Style(
+        Selector.widget<Column>() >> Selector.widget<Text>(): const Style(
           textStyle: TextStyle(color: ui.Color(0xFF0000FF)),
         ),
         // Sibling selector: Box + Button
-        Selector.widget<Box>() + .widget<Button>(): const Style(
+        Selector.widget<Box>() + Selector.widget<Button>(): const Style(
           padding: EdgeInsets.only(left: 30.0),
         ),
         // nth-child (odd child positions)
-        .nth((pos) => pos % 2 == 1): const Style(
+        Selector.nth((pos) => pos % 2 == 1): const Style(
           background: ui.Color(0xFFFFFF00),
         ),
         // nth-of-type (2nd Box component)
-        .nthOfType<Box>((pos) => pos == 2): const Style(
+        Selector.nthOfType<Box>((pos) => pos == 2): const Style(
           background: ui.Color(0xFF00FFFF),
         ),
       });
@@ -189,11 +194,11 @@ void main() {
             children: [
               Box(
                 key: LocalKey('special-btn'),
-                classes: [AppStyle.btn],
+                classes: [btn],
                 child: Text('Special Button'),
               ),
-              Box(classes: [AppStyle.btnDanger], child: Text('Danger Box')),
-              Button(classes: [AppStyle.btn], label: 'Click me'),
+              Box(classes: [btnDanger], child: Text('Danger Box')),
+              Button(classes: [btn], label: 'Click me'),
             ],
           ),
         ),

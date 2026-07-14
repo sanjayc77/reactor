@@ -6,23 +6,23 @@ final styleSheetContext = createContext<StyleSheet?>(null, 'StyleSheetContext');
 
 /// A compiled rule in the stylesheet containing a selector and the
 /// original style.
-class ResolvedRule<E> {
-  final Selector<E> selector;
+class ResolvedRule {
+  final Selector<dynamic> selector;
   final Style style;
 
   ResolvedRule(this.selector, this.style);
 }
 
 /// A stylesheet containing selectors mapped to [Style]s.
-class StyleSheet<E> {
-  final Map<Selector<E>, Style> rules;
+class StyleSheet {
+  final Map<Selector<dynamic>, Style> rules;
   final bool hasComplexRules;
 
   // Pre-computed rule indices for fast lookup, pre-sorted by specificity.
-  final Map<String, List<ResolvedRule<E>>> _rulesById = {};
-  final Map<Object, List<ResolvedRule<E>>> _rulesByClass = {};
-  final Map<Type, List<ResolvedRule<E>>> _rulesByType = {};
-  final List<ResolvedRule<E>> _otherRules = [];
+  final Map<String, List<ResolvedRule>> _rulesById = {};
+  final Map<Object, List<ResolvedRule>> _rulesByClass = {};
+  final Map<Type, List<ResolvedRule>> _rulesByType = {};
+  final List<ResolvedRule> _otherRules = [];
 
   // Global resolution cache for simple rules.
   // Keys are (widgetType, classesHash).
@@ -64,7 +64,7 @@ class StyleSheet<E> {
 
     // Pre-sort all indexed lists by specificity at construction time so
     // resolution can iterate in order without runtime sorting.
-    int cmpBySpec(ResolvedRule<E> a, ResolvedRule<E> b) =>
+    int cmpBySpec(ResolvedRule a, ResolvedRule b) =>
         a.selector.specificity.compareTo(b.selector.specificity);
 
     for (final list in _rulesById.values) {
@@ -100,7 +100,7 @@ class StyleSheet<E> {
 
   Style _resolveStyleNoCache(IFiber fiber, MatchContext ctx) {
     // Collect candidate rules using indices.
-    final candidates = <ResolvedRule<dynamic>>{};
+    final candidates = <ResolvedRule>{};
 
     if (ctx.id != null) {
       final idRules = _rulesById[ctx.id];
@@ -120,7 +120,7 @@ class StyleSheet<E> {
     candidates.addAll(_otherRules);
 
     // Filter to matching rules and sort by specificity.
-    final matchedRules = <(ResolvedRule<dynamic>, int)>[];
+    final matchedRules = <(ResolvedRule, int)>[];
     int index = 0;
     for (final rule in candidates) {
       if (rule.selector.matchesCtx(fiber, ctx)) {
@@ -150,7 +150,7 @@ class StyleSheet<E> {
 /// Resolves matched stylesheet rules and inline styles, then merges them
 /// into a single [Style]. Returns the final merged style.
 Style _resolveAndMergeStyles(
-  StyleSheet<dynamic>? stylesheet,
+  StyleSheet? stylesheet,
   IFiber fiber,
   MatchContext ctx,
   Style? inlineStyle,

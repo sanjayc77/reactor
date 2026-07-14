@@ -3,33 +3,41 @@ import 'dart:ui' as ui;
 import 'package:reactor_ui/reactor_ui.dart';
 import 'package:itshover/itshover.dart';
 
-enum LayoutBasicsStyle {
-  root,
-  header,
-  headerText,
-  staticBox,
-  hoverBox,
-  pressBox,
-  cycleBox,
-  alignmentGrid,
-  alignmentLabel,
-  tooltipCard,
-  overlayCard,
-  dropdownCard,
-}
+// ── Layout class tokens ────────────────────────────────────────────────────
+const lbRoot = StyleClass('lb-root');
+const lbHeader = StyleClass('lb-header');
+const lbStaticBox = StyleClass('lb-staticBox');
+const lbHoverBox = StyleClass('lb-hoverBox');
+const lbPressBox = StyleClass('lb-pressBox');
+const lbCycleBox = StyleClass('lb-cycleBox');
+const lbAlignGrid = StyleClass('lb-alignmentGrid');
+const lbAlignLabel = StyleClass('lb-alignmentLabel');
+const lbTooltipCard = StyleClass('lb-tooltipCard');
+const lbOverlayCard = StyleClass('lb-overlayCard');
+const lbDropdownCard = StyleClass('lb-dropdownCard');
 
-enum BoxState { hovered, pressed }
+// ── Interaction state tokens ───────────────────────────────────────────────
+const boxHovered = StyleClass('box', pseudo: 'hovered');
+const boxPressed = StyleClass('box', pseudo: 'pressed');
 
-enum CycleState { state0, state1, state2 }
+// ── Cycle state tokens ─────────────────────────────────────────────────────
+const cycleState0 = StyleClass('cycle', pseudo: 'state0');
+const cycleState1 = StyleClass('cycle', pseudo: 'state1');
+const cycleState2 = StyleClass('cycle', pseudo: 'state2');
 
-class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
+// ── Alignment tokens (wrap existing Alignment constants as StyleClass) ─────
+const classAlignTopLeft = StyleClass(Alignment.topLeft);
+const classAlignCenter = StyleClass(Alignment.center);
+const classAlignBottomRight = StyleClass(Alignment.bottomRight);
+
+class LayoutBasicsSheet extends StyleSheet {
   LayoutBasicsSheet()
     : super({
-        .style(.root): const Style(
+        lbRoot: const Style(
           background: ThemeColor.background,
           padding: EdgeInsets.all(20.0),
         ),
-        .style(.header): const Style(
+        lbHeader: const Style(
           background: ThemeColor.primary,
           borderRadius: 8.0,
           height: 60.0,
@@ -40,7 +48,7 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             fontWeight: ui.FontWeight.bold,
           ),
         ),
-        .style(.staticBox): const Style(
+        lbStaticBox: const Style(
           background: ui.Color(0xFF5555FF),
           width: 120.0,
           height: 120.0,
@@ -53,7 +61,7 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             ),
           ],
         ),
-        .style(.hoverBox): const Style(
+        lbHoverBox: const Style(
           background: ui.Color(0xFFFF5555),
           width: 100.0,
           height: 100.0,
@@ -66,9 +74,8 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             ),
           ],
         ),
-        Selector.style(LayoutBasicsStyle.hoverBox) & .style(BoxState.hovered):
-            const Style(background: ui.Color(0xFFFF8888)),
-        .style(.pressBox): const Style(
+        lbHoverBox & boxHovered: const Style(background: ui.Color(0xFFFF8888)),
+        lbPressBox: const Style(
           background: ui.Color(0xFFFFFFFF),
           width: 40.0,
           height: 40.0,
@@ -81,9 +88,8 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             ),
           ],
         ),
-        Selector.style(LayoutBasicsStyle.pressBox) & .style(BoxState.pressed):
-            const Style(background: ui.Color(0xFFFFCC00)),
-        .style(.cycleBox): const Style(
+        lbPressBox & boxPressed: const Style(background: ui.Color(0xFFFFCC00)),
+        lbCycleBox: const Style(
           width: 80.0,
           height: 80.0,
           borderRadius: 4.0,
@@ -95,13 +101,10 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             ),
           ],
         ),
-        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state0):
-            const Style(background: ui.Color(0xFF55FF55)),
-        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state1):
-            const Style(background: ui.Color(0xFF00FFFF)),
-        Selector.style(LayoutBasicsStyle.cycleBox) & .style(CycleState.state2):
-            const Style(background: ui.Color(0xFFFF00FF)),
-        .style(.alignmentGrid): const Style(
+        lbCycleBox & cycleState0: const Style(background: ui.Color(0xFF55FF55)),
+        lbCycleBox & cycleState1: const Style(background: ui.Color(0xFF00FFFF)),
+        lbCycleBox & cycleState2: const Style(background: ui.Color(0xFFFF00FF)),
+        lbAlignGrid: const Style(
           background: ThemeColor.surface,
           border: Border(
             top: BorderSide(color: ThemeColor.onSurface, width: 2.0),
@@ -111,19 +114,19 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
           ),
           height: 200.0,
         ),
-        .style(.alignmentLabel): const Style(
+        lbAlignLabel: const Style(
           textStyle: TextStyle(color: ThemeColor.onSurface),
         ),
-        .styleClass(Alignment.topLeft): const Style(
+        classAlignTopLeft: const Style(
           align: Alignment.topLeft,
           padding: EdgeInsets.all(10.0),
         ),
-        .styleClass(Alignment.center): const Style(align: Alignment.center),
-        .styleClass(Alignment.bottomRight): const Style(
+        classAlignCenter: const Style(align: Alignment.center),
+        classAlignBottomRight: const Style(
           align: Alignment.bottomRight,
           padding: EdgeInsets.all(10.0),
         ),
-        .style(.tooltipCard): const Style(
+        lbTooltipCard: const Style(
           background: ui.Color(0xFFFFFDE7),
           borderRadius: 6.0,
           padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
@@ -136,7 +139,7 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             ),
           ],
         ),
-        .style(.overlayCard): const Style(
+        lbOverlayCard: const Style(
           background: ui.Color(0xEE111111),
           borderRadius: 12.0,
           width: 180.0,
@@ -154,7 +157,7 @@ class LayoutBasicsSheet extends StyleSheet<LayoutBasicsStyle> {
             ),
           ],
         ),
-        .style(.dropdownCard): const Style(
+        lbDropdownCard: const Style(
           background: ui.Color(0xFFFFFFFF),
           borderRadius: 8.0,
           width: 130.0,
@@ -187,13 +190,13 @@ class LayoutBasicsView extends StatelessWidget {
       context: styleSheetContext,
       value: sheet,
       child: Box(
-        classes: const [LayoutBasicsStyle.root],
+        classes: const [lbRoot],
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // Header
             Box(
-              classes: const [LayoutBasicsStyle.header],
+              classes: const [lbHeader],
               child: const Center(child: Text('LAYOUT BASICS')),
             ),
 
@@ -273,7 +276,7 @@ class LayoutBasicsView extends StatelessWidget {
                 const _HoverBox(),
                 Stack(
                   children: [
-                    const Box(classes: [LayoutBasicsStyle.staticBox]),
+                    const Box(classes: [lbStaticBox]),
                     const Positioned(top: 20, left: 20, child: _PressBox()),
                   ],
                 ),
@@ -283,28 +286,19 @@ class LayoutBasicsView extends StatelessWidget {
 
             // Alignment Grid
             Box(
-              classes: const [LayoutBasicsStyle.alignmentGrid],
+              classes: const [lbAlignGrid],
               child: const Stack(
                 children: [
                   Box(
-                    classes: [
-                      LayoutBasicsStyle.alignmentLabel,
-                      Alignment.topLeft,
-                    ],
+                    classes: [lbAlignLabel, classAlignTopLeft],
                     child: Text('TL'),
                   ),
                   Box(
-                    classes: [
-                      LayoutBasicsStyle.alignmentLabel,
-                      Alignment.center,
-                    ],
+                    classes: [lbAlignLabel, classAlignCenter],
                     child: Text('CENTER'),
                   ),
                   Box(
-                    classes: [
-                      LayoutBasicsStyle.alignmentLabel,
-                      Alignment.bottomRight,
-                    ],
+                    classes: [lbAlignLabel, classAlignBottomRight],
                     child: Text('BR'),
                   ),
                 ],
@@ -349,12 +343,7 @@ class _HoverBox extends Component {
           transition: isHovered
               ? Transition(duration: 2.seconds, easing: .linear)
               : Transition(duration: 500.ms, easing: .cubicOut),
-          child: Box(
-            classes: [
-              LayoutBasicsStyle.hoverBox,
-              if (isHovered) BoxState.hovered,
-            ],
-          ),
+          child: Box(classes: [lbHoverBox, if (isHovered) boxHovered]),
         ),
       ),
       if (isHovered && hoverOffset != null)
@@ -383,10 +372,7 @@ class _TooltipCard extends StatelessWidget {
         child: Align(
           widthFactor: 1.0,
           heightFactor: 1.0,
-          child: Box(
-            classes: [LayoutBasicsStyle.tooltipCard],
-            child: Text('tooltip'),
-          ),
+          child: Box(classes: [lbTooltipCard], child: Text('tooltip')),
         ),
       ),
     );
@@ -406,9 +392,7 @@ class _PressBox extends Component {
         onTap: () {
           setShowOverlay(!showOverlay);
         },
-        child: Box(
-          classes: [LayoutBasicsStyle.pressBox, if (pressed) BoxState.pressed],
-        ),
+        child: Box(classes: [lbPressBox, if (pressed) boxPressed]),
       ),
       if (showOverlay)
         Overlay(
@@ -432,7 +416,7 @@ class _OverlayCard extends StatelessWidget {
       value: sheet,
       child: const Center(
         child: Box(
-          classes: [LayoutBasicsStyle.overlayCard],
+          classes: [lbOverlayCard],
           child: Center(child: Text('OVERLAY ACTIVE\n(Tap to dismiss)')),
         ),
       ),
@@ -456,10 +440,10 @@ class _CycleBox extends Component {
         },
         child: Box(
           classes: [
-            LayoutBasicsStyle.cycleBox,
-            if (index == 0) CycleState.state0,
-            if (index == 1) CycleState.state1,
-            if (index == 2) CycleState.state2,
+            lbCycleBox,
+            if (index == 0) cycleState0,
+            if (index == 1) cycleState1,
+            if (index == 2) cycleState2,
           ],
         ),
       ),
@@ -499,7 +483,7 @@ class _DropdownCard extends StatelessWidget {
         widthFactor: 1.0,
         heightFactor: 1.0,
         child: Box(
-          classes: [LayoutBasicsStyle.dropdownCard],
+          classes: [lbDropdownCard],
           child: Center(child: Text('Dropdown Content\n(Tap to dismiss)')),
         ),
       ),
@@ -507,12 +491,13 @@ class _DropdownCard extends StatelessWidget {
   }
 }
 
-enum ResponsiveCardStyle { card }
+// ── Responsive card token ─────────────────────────────────────────────────
+const rcCard = StyleClass('rc-card');
 
 class ResponsiveCardSheet extends StyleSheet {
   ResponsiveCardSheet(Breakpoint breakpoint)
     : super({
-        .style(ResponsiveCardStyle.card): switch (breakpoint) {
+        rcCard: switch (breakpoint) {
           Breakpoint.xs => const Style(
             padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             background: ui.Color(0xFFE57373),
@@ -567,7 +552,7 @@ class _ResponsiveCard extends StatelessWidget {
       context: styleSheetContext,
       value: sheet,
       child: Button(
-        classes: const [ResponsiveCardStyle.card],
+        classes: const [rcCard],
         label:
             'Breakpoint: $bpName (${mediaQuery.width.toStringAsFixed(0)}x${mediaQuery.height.toStringAsFixed(0)})',
         onPressed: () {},
