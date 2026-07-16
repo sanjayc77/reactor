@@ -65,6 +65,9 @@ class MockHost extends Host {
   ui.PointerDataPacketCallback? onPointerDataPacket;
 
   @override
+  ui.KeyDataCallback? onKeyData;
+
+  @override
   Future<ByteData> loadStaticAsset(String key) async {
     final asset = assets[key];
     if (asset == null) {

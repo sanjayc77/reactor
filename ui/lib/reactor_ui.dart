@@ -59,3 +59,4 @@ export 'src/widgets/timeline.dart';
 export 'src/widgets/transform.dart';
 export 'src/widgets/widget.dart';
 export 'src/services/view.dart';
+export 'src/system/focus_system.dart';

@@ -76,6 +76,7 @@ abstract class Host {
     onDrawFrame = _handleDrawFrame;
     onMetricsChanged = _handleMetricsChanged;
     onPointerDataPacket = _handlePointerDataPacket;
+    onKeyData = _handleKeyData;
 
     if (binding.kDebugMode) {
       binding.addReassembleListener(_handleReassemble);
@@ -87,6 +88,7 @@ abstract class Host {
     onDrawFrame = null;
     onMetricsChanged = null;
     onPointerDataPacket = null;
+    onKeyData = null;
   }
 
   void _handleBeginFrame(Duration duration) {
@@ -142,6 +144,15 @@ abstract class Host {
     }
   }
 
+  bool _handleKeyData(ui.KeyData data) {
+    for (final renderer in _renderers.values) {
+      if (renderer.view.dispatchKeyData(data)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void _handleReassemble() {
     for (final renderer in _renderers.values) {
       renderer.reassemble();
@@ -175,6 +186,10 @@ abstract class Host {
   /// Callback invoked when pointer event packets are received.
   ui.PointerDataPacketCallback? get onPointerDataPacket;
   set onPointerDataPacket(ui.PointerDataPacketCallback? callback);
+
+  /// Callback invoked when key events are received.
+  ui.KeyDataCallback? get onKeyData;
+  set onKeyData(ui.KeyDataCallback? callback);
 
   /// Loads a static asset by key.
   Future<ByteData> loadStaticAsset(String key);
@@ -255,6 +270,13 @@ class PlatformHost extends Host {
   @override
   set onPointerDataPacket(ui.PointerDataPacketCallback? callback) {
     ui.PlatformDispatcher.instance.onPointerDataPacket = callback;
+  }
+
+  @override
+  ui.KeyDataCallback? get onKeyData => ui.PlatformDispatcher.instance.onKeyData;
+  @override
+  set onKeyData(ui.KeyDataCallback? callback) {
+    ui.PlatformDispatcher.instance.onKeyData = callback;
   }
 
   @override

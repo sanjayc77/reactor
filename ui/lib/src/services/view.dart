@@ -20,6 +20,10 @@ class View {
   /// The callback that dispatches pointer data to the [EventSystem].
   void Function(ui.PointerData)? pointerDispatcher;
 
+  /// Callback that routes platform key events to the focus system.
+  /// Returns true if the event was handled.
+  bool Function(ui.KeyData)? keyEventDispatcher;
+
   Renderer? _renderer;
   Renderer get renderer {
     final r = _renderer;
@@ -110,11 +114,13 @@ class View {
         value: this,
         child: AnimationSystem(
           host: host,
-          child: EventSystem(
-            view: this,
-            child: LayoutSystem(
+          child: FocusSystem(
+            child: EventSystem(
               view: this,
-              child: MediaQuery(child: OverlaySystem(child: app)),
+              child: LayoutSystem(
+                view: this,
+                child: MediaQuery(child: OverlaySystem(child: app)),
+              ),
             ),
           ),
         ),
@@ -124,6 +130,11 @@ class View {
 
   void dispatchPointerData(ui.PointerData data) {
     pointerDispatcher?.call(data);
+  }
+
+  /// Dispatches a platform key event to the registered handler.
+  bool dispatchKeyData(ui.KeyData data) {
+    return keyEventDispatcher?.call(data) ?? false;
   }
 
   Layout? _layout;

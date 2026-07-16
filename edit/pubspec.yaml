@@ -1,0 +1,20 @@
+name: reactor_edit
+description: Reactive text editing components and IME connections for Reactor UIs.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  reactor_core:
+    path: ../core
+  reactor_ui:
+    path: ../ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^6.0.0

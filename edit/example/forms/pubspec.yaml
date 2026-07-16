@@ -1,0 +1,23 @@
+name: forms
+description: An interactive form-building example showcase for reactor_edit.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  reactor_ui:
+    path: ../../../ui
+  reactor_edit:
+    path: ../../
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
