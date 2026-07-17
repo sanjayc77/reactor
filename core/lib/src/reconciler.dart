@@ -63,7 +63,7 @@ class Reconciler {
   /// Hooks use this to find the correct instance.
   static Reconciler? current;
 
-  final BucketQueue _dirtyQueue = BucketQueue();
+  final FiberQueue _dirtyQueue = FiberQueue();
 
   /// The currently executing fiber in this reconciler.
   Fiber? _currentFiber;

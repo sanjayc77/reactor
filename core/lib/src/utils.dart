@@ -1,8 +1,6 @@
-import 'dart:collection';
 import 'dart:convert';
 import 'component.dart';
 import 'fiber.dart';
-import 'builtins.dart';
 
 /// A utility function to traverse the fiber tree.
 ///
@@ -147,101 +145,61 @@ void printFiberTree(Fiber root) {
   print(formatFiberTree(root));
 }
 
-/// A priority queue that buckets [Fiber] objects by their depth.
+/// A priority queue that maintains [Fiber] objects in topologically correct
+/// order using [Fiber.compareTo].
 ///
-/// Within each depth bucket, fibers are processed in FIFO (first-in,
-/// first-out) order.
-/// This guarantees that ancestor fibers are processed before their descendants,
-/// and sibling children are processed before sibling continuations, ensuring a
-/// topologically correct and stable reconciliation order.
-class BucketQueue {
-  final List<Queue<Fiber>?> _buckets = [];
-  final List<Fiber> _resumes = [];
-  int _minDepth = 0;
-  int _length = 0;
+/// This ensures ancestor fibers are processed before descendants, siblings
+/// before continuations, and Resume fibers after all descendants of their
+/// Gather boundary — all derived from a single source of truth.
+class FiberQueue {
+  final List<Fiber> _queue = [];
 
   /// Returns true if the queue contains no elements.
-  bool get isEmpty => _length == 0;
+  bool get isEmpty => _queue.isEmpty;
 
   /// Returns true if the queue contains at least one element.
-  bool get isNotEmpty => _length > 0;
+  bool get isNotEmpty => _queue.isNotEmpty;
 
   /// The total number of elements currently in the queue.
-  int get length => _length;
+  int get length => _queue.length;
 
-  /// Adds a [fiber] to the queue.
+  /// Adds a [fiber] to the queue in topologically sorted position.
   void add(Fiber fiber) {
-    _length++;
-
-    if (fiber.component is Resume) {
-      _resumes.add(fiber);
-      return;
+    int lo = 0, hi = _queue.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      final cmp = _queue[mid].compareTo(fiber);
+      if (cmp < 0) {
+        lo = mid + 1;
+      } else if (cmp > 0) {
+        hi = mid;
+      } else {
+        if (identical(_queue[mid], fiber)) {
+          return;
+        }
+        if (_queue[mid].id < fiber.id) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
     }
-
-    final depth = fiber.depth;
-    while (_buckets.length <= depth) {
-      _buckets.add(null);
-    }
-    _buckets[depth] ??= Queue<Fiber>();
-    _buckets[depth]!.add(fiber);
-
-    if (depth < _minDepth) {
-      _minDepth = depth;
-    }
+    _queue.insert(lo, fiber);
   }
 
   /// Removes and returns the topologically next fiber in the queue.
   ///
   /// Throws a [StateError] if the queue is empty.
   Fiber removeFirst() {
-    if (isEmpty) throw StateError("No elements in queue");
-
-    // 1. Process normal downward fibers first (shallower first)
-    if (_length > _resumes.length) {
-      while (_minDepth < _buckets.length) {
-        final bucket = _buckets[_minDepth];
-        if (bucket != null && bucket.isNotEmpty) {
-          final fiber = bucket.removeFirst();
-          _length--;
-          return fiber;
-        }
-        _minDepth++;
-      }
-    }
-
-    // 2. Process Resume upward continuations (deepest first)
-    if (_resumes.isNotEmpty) {
-      int deepestIndex = 0;
-      for (int i = 1; i < _resumes.length; i++) {
-        if (_resumes[i].depth > _resumes[deepestIndex].depth) {
-          deepestIndex = i;
-        }
-      }
-      final fiber = _resumes.removeAt(deepestIndex);
-      _length--;
-      return fiber;
-    }
-
-    throw StateError("Queue is empty but length was $_length");
+    if (_queue.isEmpty) throw StateError("No elements in queue");
+    return _queue.removeAt(0);
   }
 
   /// Clears all elements from the queue.
   void clear() {
-    _buckets.clear();
-    _resumes.clear();
-    _minDepth = 0;
-    _length = 0;
+    _queue.clear();
   }
 
-  /// Returns all fibers in the queue.
-  List<Fiber> get toList {
-    final list = <Fiber>[];
-    for (final bucket in _buckets) {
-      if (bucket != null) {
-        list.addAll(bucket);
-      }
-    }
-    list.addAll(_resumes);
-    return list;
-  }
+  /// Returns a copy of all fibers in the queue.
+  List<Fiber> get toList => List<Fiber>.from(_queue);
 }

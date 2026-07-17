@@ -3,23 +3,25 @@ import 'package:reactor_core/src/fiber.dart';
 import 'package:reactor_core/src/utils.dart';
 import 'package:reactor_core/src/reconciler.dart';
 import 'package:reactor_core/src/builtins.dart';
+import 'package:reactor_core/src/component.dart';
 import 'utils.dart';
 
 void main() {
-  group('BucketQueue (Topological Sort)', () {
+  group('FiberQueue (Topological Sort)', () {
     final component = TestComponent((_) => null);
 
     final dummyReconciler = Reconciler(component, (_) {});
 
     Fiber createFiber({
       required int id,
+      Component? component,
       Fiber? parent,
       int index = 0,
       bool isNext = false,
     }) {
       final f = Fiber(
         id: id,
-        component: component,
+        component: component ?? TestComponent((_) => null),
         reconciler: parent?.reconciler ?? dummyReconciler,
         parent: parent,
       );
@@ -40,7 +42,7 @@ void main() {
       final f2 = createFiber(id: 2, parent: f1);
       final f3 = createFiber(id: 3, parent: f2);
 
-      final queue = BucketQueue();
+      final queue = FiberQueue();
       queue.add(f3);
       queue.add(f2);
       queue.add(f1);
@@ -52,7 +54,7 @@ void main() {
       expect(queue.isEmpty, isTrue);
     });
 
-    test('Orders sibling fibers at the same depth in FIFO order', () {
+    test('Orders sibling fibers in topological/sibling order', () {
       // Sibling fibers under f1 (all at depth 1)
       final f1 = createFiber(id: 1);
       final s1 = createFiber(id: 2, parent: f1, index: 0);
@@ -60,26 +62,27 @@ void main() {
       final s3 = createFiber(id: 4, parent: f1, index: 2);
 
       // Insertion order: s2, then s1, then s3
-      final queue = BucketQueue();
+      final queue = FiberQueue();
       queue.add(s2);
       queue.add(s1);
       queue.add(s3);
 
-      expect(queue.removeFirst(), equals(s2));
+      // Since s1 has index 0, s2 has index 1, s3 has index 2,
+      // they must be returned in sibling index order (s1, s2, s3).
       expect(queue.removeFirst(), equals(s1));
+      expect(queue.removeFirst(), equals(s2));
       expect(queue.removeFirst(), equals(s3));
       expect(queue.isEmpty, isTrue);
     });
 
-    test('Orders continuation next fiber in FIFO order among siblings', () {
+    test('Orders continuation next fiber after children', () {
       final root = createFiber(id: 1);
       final child = createFiber(id: 2, parent: root, index: 0);
       final nextContinuation = createFiber(id: 3, parent: root, isNext: true);
 
-      // Normally, child is scheduled, executes, and then next is scheduled.
-      final queue = BucketQueue();
-      queue.add(child);
+      final queue = FiberQueue();
       queue.add(nextContinuation);
+      queue.add(child);
 
       expect(queue.removeFirst(), equals(child));
       expect(queue.removeFirst(), equals(nextContinuation));
@@ -89,7 +92,7 @@ void main() {
       final f1 = createFiber(id: 1);
       final f2 = createFiber(id: 2, parent: f1);
 
-      final queue = BucketQueue();
+      final queue = FiberQueue();
       expect(queue.isEmpty, isTrue);
       expect(queue.isNotEmpty, isFalse);
 
@@ -105,34 +108,34 @@ void main() {
     });
 
     test('Throws StateError when removing from an empty queue', () {
-      final queue = BucketQueue();
+      final queue = FiberQueue();
       expect(() => queue.removeFirst(), throwsStateError);
     });
 
     test(
-      'Orders Resume fibers in descending order of depth (deeper first) after'
+      'Orders Resume fibers in descending order of depth (deeper first) after '
       'all normal fibers',
       () {
         final f1 = createFiber(id: 1); // normal, depth 0
         final f2 = createFiber(id: 2, parent: f1); // normal, depth 1
 
         // Create Resume fiber representing a continuation at depth 1 (under f1)
-        final resume1 = Fiber(
+        final resume1 = createFiber(
           id: 3,
           component: const Resume(),
-          reconciler: dummyReconciler,
           parent: f1,
+          isNext: true,
         ); // Resume, depth 1
 
         // Create Resume fiber representing a continuation at depth 2 (under f2)
-        final resume2 = Fiber(
+        final resume2 = createFiber(
           id: 4,
           component: const Resume(),
-          reconciler: dummyReconciler,
           parent: f2,
+          isNext: true,
         ); // Resume, depth 2
 
-        final queue = BucketQueue();
+        final queue = FiberQueue();
         queue.add(resume1);
         queue.add(f2);
         queue.add(resume2);
