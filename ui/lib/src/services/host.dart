@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../renderer.dart';
 import '../binding/binding.dart' as binding;
 import 'view.dart';
 import 'asset_loader.dart';
+import 'package:flutter/services.dart';
 import 'image_cache.dart';
 
 /// An abstraction over the platform dispatcher, allowing Reactor to run
@@ -76,7 +76,6 @@ abstract class Host {
     onDrawFrame = _handleDrawFrame;
     onMetricsChanged = _handleMetricsChanged;
     onPointerDataPacket = _handlePointerDataPacket;
-    onKeyData = _handleKeyData;
 
     if (binding.kDebugMode) {
       binding.addReassembleListener(_handleReassemble);
@@ -88,7 +87,6 @@ abstract class Host {
     onDrawFrame = null;
     onMetricsChanged = null;
     onPointerDataPacket = null;
-    onKeyData = null;
   }
 
   void _handleBeginFrame(Duration duration) {
@@ -119,9 +117,10 @@ abstract class Host {
         renderer.reconcile();
       }
     }
-    final postCallbacks = List<void Function()>.from(_postFrameCallbacks);
+    // Trigger post-frame callbacks
+    final callbacks = List<void Function()>.from(_postFrameCallbacks);
     _postFrameCallbacks.clear();
-    for (final callback in postCallbacks) {
+    for (final callback in callbacks) {
       callback();
     }
   }
@@ -151,6 +150,30 @@ abstract class Host {
       }
     }
     return false;
+  }
+
+  bool _handleHardwareKeyEvent(KeyEvent event) {
+    final ui.KeyEventType type;
+    if (event is KeyDownEvent) {
+      type = ui.KeyEventType.down;
+    } else if (event is KeyRepeatEvent) {
+      type = ui.KeyEventType.repeat;
+    } else if (event is KeyUpEvent) {
+      type = ui.KeyEventType.up;
+    } else {
+      return false;
+    }
+
+    final keyData = ui.KeyData(
+      type: type,
+      logical: event.logicalKey.keyId,
+      physical: event.physicalKey.usbHidUsage,
+      timeStamp: event.timeStamp,
+      character: event is KeyUpEvent ? '' : (event.character ?? ''),
+      synthesized: event.synthesized,
+    );
+
+    return _handleKeyData(keyData);
   }
 
   void _handleReassemble() {
@@ -301,5 +324,17 @@ class PlatformHost extends Host {
       },
     );
     return completer.future;
+  }
+
+  @override
+  void _setupListeners() {
+    super._setupListeners();
+    HardwareKeyboard.instance.addHandler(_handleHardwareKeyEvent);
+  }
+
+  @override
+  void _teardownListeners() {
+    super._teardownListeners();
+    HardwareKeyboard.instance.removeHandler(_handleHardwareKeyEvent);
   }
 }

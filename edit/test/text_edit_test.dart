@@ -269,6 +269,104 @@ void main() {
 
       view.unmount();
     });
+
+    testWidgets('Tab key cycles focus between TextEdits', (tester) async {
+      final nodeA = FocusNode();
+      final nodeB = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: Column(
+          children: [
+            TextEdit(
+              initialText: 'Field A',
+              focusNode: nodeA,
+              key: const LocalKey('A'),
+            ),
+            TextEdit(
+              initialText: 'Field B',
+              focusNode: nodeB,
+              key: const LocalKey('B'),
+            ),
+          ],
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+
+      expect(focusManager, isNotNull);
+      expect(focusManager!.focusedNode, isNull);
+
+      // 1. Focus Field A
+      focusManager!.requestFocus(nodeA);
+      view.renderer.reconcile();
+      expect(focusManager!.focusedNode, same(nodeA));
+
+      // 2. Dispatch Tab key down -> should cycle to Field B
+      var handled = view.dispatchKeyData(const ui.KeyData(
+        type: ui.KeyEventType.down,
+        logical: 0x100000009, // Tab
+        physical: 0,
+        timeStamp: Duration.zero,
+        character: '',
+        synthesized: false,
+      ));
+      expect(handled, isTrue);
+      view.renderer.reconcile();
+      expect(focusManager!.focusedNode, same(nodeB));
+
+      // 3. Dispatch Tab key down again -> should cycle back to Field A
+      handled = view.dispatchKeyData(const ui.KeyData(
+        type: ui.KeyEventType.down,
+        logical: 0x100000009, // Tab
+        physical: 0,
+        timeStamp: Duration.zero,
+        character: '',
+        synthesized: false,
+      ));
+      expect(handled, isTrue);
+      view.renderer.reconcile();
+      expect(focusManager!.focusedNode, same(nodeA));
+
+      // 4. Test Shift-Tab (Backward cycling)
+      // Press Shift Left key down
+      view.dispatchKeyData(const ui.KeyData(
+        type: ui.KeyEventType.down,
+        logical: 0x200000102, // Shift Left
+        physical: 0,
+        timeStamp: Duration.zero,
+        character: '',
+        synthesized: false,
+      ));
+
+      // Press Tab key down
+      handled = view.dispatchKeyData(const ui.KeyData(
+        type: ui.KeyEventType.down,
+        logical: 0x100000009, // Tab
+        physical: 0,
+        timeStamp: Duration.zero,
+        character: '',
+        synthesized: false,
+      ));
+      expect(handled, isTrue);
+
+      // Release Shift Left key
+      view.dispatchKeyData(const ui.KeyData(
+        type: ui.KeyEventType.up,
+        logical: 0x200000102, // Shift Left
+        physical: 0,
+        timeStamp: Duration.zero,
+        character: '',
+        synthesized: false,
+      ));
+
+      view.renderer.reconcile();
+      expect(focusManager!.focusedNode, same(nodeB));
+
+      view.unmount();
+    });
   });
 }
 

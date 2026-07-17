@@ -13,16 +13,32 @@ class FocusNode {
   /// Returns true if the event was handled (stops propagation).
   bool Function(ui.KeyData)? onKeyEvent;
 
-  FocusNode() : id = _nextId++;
+  /// Whether this node should be skipped during tab traversal.
+  bool skipTraversal;
+
+  FocusNode({this.skipTraversal = false}) : id = _nextId++;
   static int _nextId = 0;
 }
 
 /// Coordinates focus changes across the view.
 class FocusManager {
   FocusNode? _focused;
+  List<FocusNode> _rawFocusNodes = const [];
+  final Map<FocusNode, IFiber> _nodeFibers = {};
+  final Set<int> _pressedKeys = {};
 
   /// Returns the currently focused [FocusNode], or null if none.
   FocusNode? get focusedNode => _focused;
+
+  /// Sets the raw topologically sorted list of active [FocusNode]s.
+  set rawFocusNodes(List<FocusNode> value) {
+    _rawFocusNodes = value;
+  }
+
+  /// Returns the list of active [FocusNode]s that are not skipped during
+  /// traversal.
+  List<FocusNode> get focusNodes =>
+      _rawFocusNodes.where((node) => !node.skipTraversal).toList();
 
   /// Requests focus for the given [node].
   void requestFocus(FocusNode node) {
@@ -38,6 +54,109 @@ class FocusManager {
     onChanged?.call(null);
   }
 
+  /// Registers a [FocusNode]'s associated fiber.
+  void registerFiber(FocusNode node, IFiber fiber) {
+    _nodeFibers[node] = fiber;
+  }
+
+  /// Unregisters a [FocusNode] and its associated fiber.
+  void unregisterFiber(FocusNode node) {
+    _nodeFibers.remove(node);
+    if (_focused == node) {
+      _focused = null;
+      onChanged?.call(null);
+    }
+  }
+
+  /// Updates the internal tracking of pressed hardware keyboard keys.
+  void updateKeyState(ui.KeyData data) {
+    if (data.type == ui.KeyEventType.down ||
+        data.type == ui.KeyEventType.repeat) {
+      _pressedKeys.add(data.logical);
+    } else if (data.type == ui.KeyEventType.up) {
+      _pressedKeys.remove(data.logical);
+    }
+  }
+
+  /// Returns whether a specific logical key is currently pressed.
+  bool isKeyPressed(int logicalKeyId) => _pressedKeys.contains(logicalKeyId);
+
+  /// Returns whether the Shift key is currently pressed.
+  bool get isShiftPressed =>
+      isKeyPressed(0x200000102) || isKeyPressed(0x200000103);
+
+  /// Processes global/fallback key events such as Tab cycling and Escape dismissal.
+  bool handleKeyEvent(ui.KeyData data) {
+    if (data.type != ui.KeyEventType.down &&
+        data.type != ui.KeyEventType.repeat) {
+      return false;
+    }
+
+    // 1. Escape key dismissal: unfocus active node
+    if (data.logical == 0x10000001b) {
+      if (_focused != null) {
+        unfocus();
+        return true;
+      }
+      return false;
+    }
+
+    // 2. Tab cycling
+    if (data.logical == 0x100000009) {
+      final nodes = focusNodes;
+      if (nodes.isEmpty) return false;
+
+      final current = _focused;
+      if (current == null) {
+        requestFocus(nodes.first);
+        return true;
+      }
+
+      final index = nodes.indexOf(current);
+      if (index == -1) {
+        // Current focused node is not in the active tree/list
+        requestFocus(nodes.first);
+        return true;
+      }
+
+      if (isShiftPressed) {
+        // Shift+Tab: cycle backward
+        final nextIndex = (index - 1 + nodes.length) % nodes.length;
+        requestFocus(nodes[nextIndex]);
+      } else {
+        // Tab: cycle forward
+        final nextIndex = (index + 1) % nodes.length;
+        requestFocus(nodes[nextIndex]);
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  /// Formats and returns the active focus chain as a clean ASCII
+  /// representation.
+  String formatFocusChain() {
+    final buffer = StringBuffer();
+    buffer.writeln('=== Focus Chain ===');
+    for (int i = 0; i < _rawFocusNodes.length; i++) {
+      final node = _rawFocusNodes[i];
+      final isFocused = _focused == node;
+      final fiber = _nodeFibers[node];
+      final componentType =
+          fiber?.component.runtimeType.toString() ?? 'Unknown';
+
+      final focusedIndicator = isFocused ? '➔ ' : '  ';
+      final skipIndicator = node.skipTraversal ? ' (skipTraversal)' : '';
+      buffer.writeln(
+        '$focusedIndicator[$i] FocusNode(id: ${node.id}) on '
+        '$componentType$skipIndicator',
+      );
+    }
+    buffer.writeln('===================');
+    return buffer.toString();
+  }
+
   void Function(FocusNode?)? onChanged;
 }
 
@@ -48,6 +167,12 @@ final focusContext = createContext<FocusNode?>(null, 'FocusContext');
 final focusManagerContext = createContext<FocusManager?>(
   null,
   'FocusManagerContext',
+);
+
+/// Context containing the registered focus nodes registry.
+final focusCaptureContext = createContext<FocusNode>(
+  null,
+  'FocusCaptureContext',
 );
 
 /// A root-level system component that manages focus state and coordinates
@@ -77,7 +202,11 @@ class FocusSystem extends Component {
     final view = useContext(viewContext)!;
     useResource((dispose) {
       view.keyEventDispatcher = (ui.KeyData data) {
-        return manager.value.focusedNode?.onKeyEvent?.call(data) ?? false;
+        manager.value.updateKeyState(data);
+        final handled =
+            manager.value.focusedNode?.onKeyEvent?.call(data) ?? false;
+        if (handled) return true;
+        return manager.value.handleKeyEvent(data);
       };
       dispose(() {
         view.keyEventDispatcher = null;
@@ -85,17 +214,24 @@ class FocusSystem extends Component {
       return null;
     }, [view]);
 
-    return ContextProvider<FocusManager?>(
-      context: focusManagerContext,
-      value: manager.value,
-      child: ContextProvider<FocusNode?>(
-        context: focusContext,
-        value: focusedNode,
-        child: GestureDetector(
-          onTap: () {
-            manager.value.unfocus();
-          },
-          child: child,
+    return Capture<FocusNode>(
+      context: focusCaptureContext,
+      then: (nodes) {
+        manager.value.rawFocusNodes = nodes;
+        return null;
+      },
+      children: ContextProvider<FocusManager?>(
+        context: focusManagerContext,
+        value: manager.value,
+        child: ContextProvider<FocusNode?>(
+          context: focusContext,
+          value: focusedNode,
+          child: GestureDetector(
+            onTap: () {
+              manager.value.unfocus();
+            },
+            child: child,
+          ),
         ),
       ),
     );
@@ -106,6 +242,19 @@ class FocusSystem extends Component {
 ///
 /// Returns true if this node is focused, false otherwise.
 bool useFocus(FocusNode node) {
+  final manager = useContext(focusManagerContext);
+  final fiber = useFiber() as Fiber;
+
+  useEffect(() {
+    if (manager != null) {
+      manager.registerFiber(node, fiber);
+      return () => manager.unregisterFiber(node);
+    }
+    return null;
+  }, [manager, node, fiber]);
+
+  useCapture(focusCaptureContext, node);
+
   final focusedNode = useContext(focusContext);
   return focusedNode != null && focusedNode.id == node.id;
 }

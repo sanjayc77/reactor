@@ -62,6 +62,13 @@ class TextEdit extends Component {
     final stateRef = useRef(state);
     stateRef.value = state;
 
+    final latestStateRef = useRef(state);
+    if (latestStateRef.value.text != state.text ||
+        latestStateRef.value.selectionBase != state.selectionBase ||
+        latestStateRef.value.selectionExtent != state.selectionExtent) {
+      latestStateRef.value = state;
+    }
+
     final updateStateRef = useRef(updateState);
     updateStateRef.value = updateState;
 
@@ -89,7 +96,9 @@ class TextEdit extends Component {
     final keyboardClient = useMemo(() {
       return ReactorTextInputClient(
         onMutations: (mutations) {
-          updateStateRef.value(applyMutations(stateRef.value, mutations));
+          final nextState = applyMutations(latestStateRef.value, mutations);
+          latestStateRef.value = nextState;
+          updateStateRef.value(nextState);
         },
       );
     }, []);
@@ -98,10 +107,16 @@ class TextEdit extends Component {
       if (isFocused) {
         keyboardClient.attach(state);
       } else {
-        keyboardClient.detach();
+        if (focusManager?.focusedNode == null) {
+          keyboardClient.detach();
+        }
       }
-      return () => keyboardClient.detach();
-    }, [isFocused]);
+      return () {
+        if (focusManager?.focusedNode == null) {
+          keyboardClient.detach();
+        }
+      };
+    }, [isFocused, focusManager]);
 
     useEffect(() {
       if (isFocused && keyboardClient.isAttached) {
@@ -415,12 +430,14 @@ class TextEditPainter extends Painter {
 
     canvas.save();
     final caretOverlap = caretWidth / 2.0;
-    canvas.clipRect(ui.Rect.fromLTRB(
-      offset.dx - caretOverlap,
-      offset.dy,
-      offset.dx + layout.size.width + caretOverlap,
-      offset.dy + layout.size.height,
-    ));
+    canvas.clipRect(
+      ui.Rect.fromLTRB(
+        offset.dx - caretOverlap,
+        offset.dy,
+        offset.dx + layout.size.width + caretOverlap,
+        offset.dy + layout.size.height,
+      ),
+    );
 
     final paintOffset = offset + ui.Offset(-state.scrollOffset, 0);
 

@@ -109,41 +109,45 @@ void main() {
       expect(() => queue.removeFirst(), throwsStateError);
     });
 
-    test('Orders Resume fibers in descending order of depth (deeper first) after all normal fibers', () {
-      final f1 = createFiber(id: 1); // normal, depth 0
-      final f2 = createFiber(id: 2, parent: f1); // normal, depth 1
+    test(
+      'Orders Resume fibers in descending order of depth (deeper first) after'
+      'all normal fibers',
+      () {
+        final f1 = createFiber(id: 1); // normal, depth 0
+        final f2 = createFiber(id: 2, parent: f1); // normal, depth 1
 
-      // Create Resume fiber representing a continuation at depth 1 (under f1)
-      final resume1 = Fiber(
-        id: 3,
-        component: const Resume(),
-        reconciler: dummyReconciler,
-        parent: f1,
-      ); // Resume, depth 1
+        // Create Resume fiber representing a continuation at depth 1 (under f1)
+        final resume1 = Fiber(
+          id: 3,
+          component: const Resume(),
+          reconciler: dummyReconciler,
+          parent: f1,
+        ); // Resume, depth 1
 
-      // Create Resume fiber representing a continuation at depth 2 (under f2)
-      final resume2 = Fiber(
-        id: 4,
-        component: const Resume(),
-        reconciler: dummyReconciler,
-        parent: f2,
-      ); // Resume, depth 2
+        // Create Resume fiber representing a continuation at depth 2 (under f2)
+        final resume2 = Fiber(
+          id: 4,
+          component: const Resume(),
+          reconciler: dummyReconciler,
+          parent: f2,
+        ); // Resume, depth 2
 
-      final queue = BucketQueue();
-      queue.add(resume1);
-      queue.add(f2);
-      queue.add(resume2);
-      queue.add(f1);
+        final queue = BucketQueue();
+        queue.add(resume1);
+        queue.add(f2);
+        queue.add(resume2);
+        queue.add(f1);
 
-      // Expected order:
-      // 1. normal f1 (depth 0)
-      // 2. normal f2 (depth 1)
-      // 3. Resume resume2 (depth 2)
-      // 4. Resume resume1 (depth 1)
-      expect(queue.removeFirst(), equals(f1));
-      expect(queue.removeFirst(), equals(f2));
-      expect(queue.removeFirst(), equals(resume2));
-      expect(queue.removeFirst(), equals(resume1));
-    });
+        // Expected order:
+        // 1. normal f1 (depth 0)
+        // 2. normal f2 (depth 1)
+        // 3. Resume resume2 (depth 2)
+        // 4. Resume resume1 (depth 1)
+        expect(queue.removeFirst(), equals(f1));
+        expect(queue.removeFirst(), equals(f2));
+        expect(queue.removeFirst(), equals(resume2));
+        expect(queue.removeFirst(), equals(resume1));
+      },
+    );
   });
 }
