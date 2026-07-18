@@ -1,17 +1,19 @@
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'text_state.dart';
-import 'text_input_client.dart';
-import 'caret_blink.dart';
+import '../edit/text_input_client.dart';
+import '../edit/caret_blink.dart';
 
 /// An interactive single-line text input component.
 class TextEdit extends Component {
-  /// If provided, the widget is in **controlled** mode: it always renders this state.
-  /// The parent must update [value] in response to [onChanged] for edits to appear.
+  /// If provided, the widget is in **controlled** mode: it always renders this
+  /// state. The parent must update [value] in response to [onChanged] for edits
+  /// to appear.
   final EditorStateSnapshot? value;
 
-  /// The initial text for **uncontrolled** mode. Ignored if [value] is provided.
+  /// The initial text for **uncontrolled** mode. Ignored if [value] is
+  /// provided.
+
   final String initialText;
 
   /// Called whenever the text or selection changes.

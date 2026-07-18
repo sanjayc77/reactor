@@ -8,11 +8,10 @@ environment:
 
 dependencies:
   reactor_ui:
-    path: ../../../ui
-  reactor_edit:
     path: ../../
   flutter:
     sdk: flutter
+
 
 dev_dependencies:
   flutter_test:

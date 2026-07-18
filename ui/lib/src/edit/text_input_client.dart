@@ -4,7 +4,8 @@ import 'text_state.dart';
 /// Bridges the Reactor editor state with the platform's text input (IME).
 ///
 /// Implements [DeltaTextInputClient] to receive editing deltas from the OS and
-/// push state updates back to keep predictive text and magnifying glasses aligned.
+/// push state updates back to keep predictive text and magnifying glasses
+/// aligned.
 class ReactorTextInputClient implements DeltaTextInputClient {
   TextInputConnection? _connection;
   int _currentTextLength = 0;
@@ -12,7 +13,9 @@ class ReactorTextInputClient implements DeltaTextInputClient {
   /// Callback invoked when the platform IME sends editing deltas.
   final void Function(List<TextMutation> mutations) onMutations;
 
-  /// Callback invoked when the platform IME triggers an input action (e.g. Done).
+  /// Callback invoked when the platform IME triggers an input action (e.g.
+  /// Done).
+
   final void Function(TextInputAction action)? onAction;
 
   ReactorTextInputClient({required this.onMutations, this.onAction});

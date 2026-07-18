@@ -15,7 +15,8 @@ class EditorStateSnapshot {
   /// The end index of the composing/IME region (-1 if none).
   final int composingEnd;
 
-  /// The horizontal scroll offset to keep the cursor visible in single-line inputs.
+  /// The horizontal scroll offset to keep the cursor visible in single-line
+  /// inputs.
   final double scrollOffset;
 
   const EditorStateSnapshot({
@@ -81,7 +82,10 @@ class EditorStateSnapshot {
 
   @override
   String toString() {
-    return 'EditorStateSnapshot(text: "$text", selection: [$selectionBase, $selectionExtent], composing: [$composingStart, $composingEnd], scroll: $scrollOffset)';
+    return 'EditorStateSnapshot(text: "$text", '
+        'selection: [$selectionBase, $selectionExtent], '
+        'composing: [$composingStart, $composingEnd], '
+        'scroll: $scrollOffset)';
   }
 }
 
@@ -164,7 +168,9 @@ class UpdateSelection extends TextMutation {
   });
 }
 
-/// Applies a single [TextMutation] to the given [state] and returns a new snapshot.
+/// Applies a single [TextMutation] to the given [state] and returns a new
+/// snapshot.
+
 EditorStateSnapshot applyMutation(
   EditorStateSnapshot state,
   TextMutation mutation,
@@ -213,7 +219,9 @@ EditorStateSnapshot applyMutation(
   }
 }
 
-/// Applies a sequence of [TextMutation]s to the given [state] and returns the final snapshot.
+/// Applies a sequence of [TextMutation]s to the given [state] and returns the
+/// final snapshot.
+
 EditorStateSnapshot applyMutations(
   EditorStateSnapshot state,
   List<TextMutation> mutations,

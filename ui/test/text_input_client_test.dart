@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:reactor_edit/reactor_edit.dart';
+import 'package:reactor_ui/reactor_ui.dart';
+import 'package:reactor_ui/src/edit/text_input_client.dart';
 
 void main() {
   group('ReactorTextInputClient tests', () {
@@ -13,12 +14,12 @@ void main() {
         },
       );
 
-      final delta = TextEditingDeltaInsertion(
+      final delta = const TextEditingDeltaInsertion(
         oldText: 'hello',
         textInserted: ' world',
         insertionOffset: 5,
-        selection: const TextSelection.collapsed(offset: 11),
-        composing: const TextRange(start: -1, end: -1),
+        selection: TextSelection.collapsed(offset: 11),
+        composing: TextRange(start: -1, end: -1),
       );
 
       client.updateEditingValueWithDeltas([delta]);
@@ -45,11 +46,11 @@ void main() {
         },
       );
 
-      final delta = TextEditingDeltaDeletion(
+      final delta = const TextEditingDeltaDeletion(
         oldText: 'hello world',
-        deletedRange: const TextRange(start: 5, end: 11),
-        selection: const TextSelection.collapsed(offset: 5),
-        composing: const TextRange(start: -1, end: -1),
+        deletedRange: TextRange(start: 5, end: 11),
+        selection: TextSelection.collapsed(offset: 5),
+        composing: TextRange(start: -1, end: -1),
       );
 
       client.updateEditingValueWithDeltas([delta]);
@@ -74,12 +75,12 @@ void main() {
         },
       );
 
-      final delta = TextEditingDeltaReplacement(
+      final delta = const TextEditingDeltaReplacement(
         oldText: 'hello world',
         replacementText: 'there',
-        replacedRange: const TextRange(start: 6, end: 11),
-        selection: const TextSelection.collapsed(offset: 11),
-        composing: const TextRange(start: -1, end: -1),
+        replacedRange: TextRange(start: 6, end: 11),
+        selection: TextSelection.collapsed(offset: 11),
+        composing: TextRange(start: -1, end: -1),
       );
 
       client.updateEditingValueWithDeltas([delta]);
@@ -105,10 +106,10 @@ void main() {
         },
       );
 
-      final delta = TextEditingDeltaNonTextUpdate(
+      final delta = const TextEditingDeltaNonTextUpdate(
         oldText: 'hello world',
-        selection: const TextSelection(baseOffset: 0, extentOffset: 11),
-        composing: const TextRange(start: -1, end: -1),
+        selection: TextSelection(baseOffset: 0, extentOffset: 11),
+        composing: TextRange(start: -1, end: -1),
       );
 
       client.updateEditingValueWithDeltas([delta]);
@@ -122,45 +123,44 @@ void main() {
       expect(update.selectionExtent, equals(11));
     });
 
-    test(
-      'Translates updateEditingValue to ReplaceRange mutation using currentTextLength',
-      () {
-        List<TextMutation>? receivedMutations;
+    test('Translates updateEditingValue to ReplaceRange mutation '
+        'using currentTextLength', () {
+      List<TextMutation>? receivedMutations;
 
-        final client = ReactorTextInputClient(
-          onMutations: (mutations) {
-            receivedMutations = mutations;
-          },
-        );
+      final client = ReactorTextInputClient(
+        onMutations: (mutations) {
+          receivedMutations = mutations;
+        },
+      );
 
-        // 1. Initial length synchronization
-        client.synchronize(
-          const EditorStateSnapshot(
-            text: 'hello',
-            selectionBase: 5,
-            selectionExtent: 5,
-          ),
-        );
+      // 1. Initial length synchronization
+      client.synchronize(
+        const EditorStateSnapshot(
+          text: 'hello',
+          selectionBase: 5,
+          selectionExtent: 5,
+        ),
+      );
 
-        // 2. Call updateEditingValue simulating a full-value IME replacement (e.g. typing ' world' on web)
-        client.updateEditingValue(
-          const TextEditingValue(
-            text: 'hello world',
-            selection: TextSelection.collapsed(offset: 11),
-          ),
-        );
+      // 2. Call updateEditingValue simulating a full-value IME replacement
+      // (e.g. typing ' world' on web)
+      client.updateEditingValue(
+        const TextEditingValue(
+          text: 'hello world',
+          selection: TextSelection.collapsed(offset: 11),
+        ),
+      );
 
-        expect(receivedMutations, isNotNull);
-        expect(receivedMutations!.length, equals(1));
-        expect(receivedMutations!.first, isA<ReplaceRange>());
+      expect(receivedMutations, isNotNull);
+      expect(receivedMutations!.length, equals(1));
+      expect(receivedMutations!.first, isA<ReplaceRange>());
 
-        final replacement = receivedMutations!.first as ReplaceRange;
-        expect(replacement.replacementText, equals('hello world'));
-        expect(replacement.start, equals(0));
-        expect(replacement.end, equals(5)); // old text length
-        expect(replacement.selectionBase, equals(11));
-        expect(replacement.selectionExtent, equals(11));
-      },
-    );
+      final replacement = receivedMutations!.first as ReplaceRange;
+      expect(replacement.replacementText, equals('hello world'));
+      expect(replacement.start, equals(0));
+      expect(replacement.end, equals(5)); // old text length
+      expect(replacement.selectionBase, equals(11));
+      expect(replacement.selectionExtent, equals(11));
+    });
   });
 }

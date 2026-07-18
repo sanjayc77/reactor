@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:reactor_edit/reactor_edit.dart';
+import 'package:reactor_ui/reactor_ui.dart';
 
 void main() {
   group('TextState tests', () {

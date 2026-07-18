@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_edit/reactor_edit.dart';
 
 void main() {
   group('TextEdit Widget tests', () {
@@ -195,80 +194,98 @@ void main() {
       view.unmount();
     });
 
-    testWidgets('Tapping between two TextEdits synchronizes carets in the same frame', (tester) async {
-      final nodeA = FocusNode();
-      final nodeB = FocusNode();
-      FocusManager? focusManager;
+    testWidgets(
+      'Tapping between two TextEdits synchronizes carets in the same frame',
+      (tester) async {
+        final nodeA = FocusNode();
+        final nodeB = FocusNode();
+        FocusManager? focusManager;
 
-      final app = MockComponent(
-        onCapture: (fm) => focusManager = fm,
-        child: Column(
-          children: [
-            TextEdit(initialText: 'Field A', focusNode: nodeA, key: const LocalKey('A')),
-            TextEdit(initialText: 'Field B', focusNode: nodeB, key: const LocalKey('B')),
-          ],
-        ),
-      );
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: Column(
+            children: [
+              TextEdit(
+                initialText: 'Field A',
+                focusNode: nodeA,
+                key: const LocalKey('A'),
+              ),
+              TextEdit(
+                initialText: 'Field B',
+                focusNode: nodeB,
+                key: const LocalKey('B'),
+              ),
+            ],
+          ),
+        );
 
-      view.mount(app, host: mockHost);
-      view.renderer.reconcile();
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
 
-      // Helper to find both painters
-      List<TextEditPainter> findPainters() {
-        final found = <TextEditPainter>[];
-        void walk(Layout layout) {
-          if (layout.painter is TextEditPainter) {
-            found.add(layout.painter as TextEditPainter);
-          }
-          if (layout.children != null) {
-            for (final child in layout.children!) {
-              walk(child);
+        // Helper to find both painters
+        List<TextEditPainter> findPainters() {
+          final found = <TextEditPainter>[];
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              found.add(layout.painter as TextEditPainter);
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
             }
           }
+
+          walk(view.layout!);
+          return found;
         }
-        walk(view.layout!);
-        return found;
-      }
 
-      // Focus field A
-      focusManager!.requestFocus(nodeA);
-      view.renderer.reconcile();
+        // Focus field A
+        focusManager!.requestFocus(nodeA);
+        view.renderer.reconcile();
 
-      var painters = findPainters();
-      expect(painters, hasLength(2));
-      // First painter (A) should have showCaret = true, second (B) should have showCaret = false
-      expect(painters[0].showCaret, isTrue);
-      expect(painters[1].showCaret, isFalse);
+        var painters = findPainters();
+        expect(painters, hasLength(2));
+        // First painter (A) should have showCaret = true,
+        // second (B) should have showCaret = false
+        expect(painters[0].showCaret, isTrue);
+        expect(painters[1].showCaret, isFalse);
 
-      // Now tap on field B. Since Field B starts at y = 35.0 (Field A height is 16 + padding vertical 20 = 36),
-      // we tap at x = 10.0, y = 45.0.
-      mockHost.onPointerDataPacket!(
-        const ui.PointerDataPacket(
-          data: [
-            ui.PointerData(
-              viewId: 0,
-              change: ui.PointerChange.down,
-              physicalX: 10.0,
-              physicalY: 45.0,
-              device: 1,
-              timeStamp: Duration.zero,
-              kind: ui.PointerDeviceKind.mouse,
-            ),
-          ],
-        ),
-      );
+        // Now tap on field B. Since Field B starts at y = 35.0
+        // (Field A height is 16 + padding vertical 20 = 36),
+        // we tap at x = 10.0,
 
-      // Reconcile
-      view.renderer.reconcile();
+        // y = 45.0.
+        mockHost.onPointerDataPacket!(
+          const ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.down,
+                physicalX: 10.0,
+                physicalY: 45.0,
+                device: 1,
+                timeStamp: Duration.zero,
+                kind: ui.PointerDeviceKind.mouse,
+              ),
+            ],
+          ),
+        );
 
-      painters = findPainters();
-      expect(painters, hasLength(2));
-      // First painter (A) should now have showCaret = false, second (B) should have showCaret = true
-      expect(painters[0].showCaret, isFalse);
-      expect(painters[1].showCaret, isTrue);
+        // Reconcile
+        view.renderer.reconcile();
 
-      view.unmount();
-    });
+        painters = findPainters();
+        expect(painters, hasLength(2));
+        // First painter (A) should now have showCaret = false,
+        // second (B) should have showCaret = true
+
+        expect(painters[0].showCaret, isFalse);
+        expect(painters[1].showCaret, isTrue);
+
+        view.unmount();
+      },
+    );
 
     testWidgets('Tab key cycles focus between TextEdits', (tester) async {
       final nodeA = FocusNode();
@@ -305,62 +322,72 @@ void main() {
       expect(focusManager!.focusedNode, same(nodeA));
 
       // 2. Dispatch Tab key down -> should cycle to Field B
-      var handled = view.dispatchKeyData(const ui.KeyData(
-        type: ui.KeyEventType.down,
-        logical: 0x100000009, // Tab
-        physical: 0,
-        timeStamp: Duration.zero,
-        character: '',
-        synthesized: false,
-      ));
+      var handled = view.dispatchKeyData(
+        const ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: 0x100000009, // Tab
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
       expect(handled, isTrue);
       view.renderer.reconcile();
       expect(focusManager!.focusedNode, same(nodeB));
 
       // 3. Dispatch Tab key down again -> should cycle back to Field A
-      handled = view.dispatchKeyData(const ui.KeyData(
-        type: ui.KeyEventType.down,
-        logical: 0x100000009, // Tab
-        physical: 0,
-        timeStamp: Duration.zero,
-        character: '',
-        synthesized: false,
-      ));
+      handled = view.dispatchKeyData(
+        const ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: 0x100000009, // Tab
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
       expect(handled, isTrue);
       view.renderer.reconcile();
       expect(focusManager!.focusedNode, same(nodeA));
 
       // 4. Test Shift-Tab (Backward cycling)
       // Press Shift Left key down
-      view.dispatchKeyData(const ui.KeyData(
-        type: ui.KeyEventType.down,
-        logical: 0x200000102, // Shift Left
-        physical: 0,
-        timeStamp: Duration.zero,
-        character: '',
-        synthesized: false,
-      ));
+      view.dispatchKeyData(
+        const ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: 0x200000102, // Shift Left
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
 
       // Press Tab key down
-      handled = view.dispatchKeyData(const ui.KeyData(
-        type: ui.KeyEventType.down,
-        logical: 0x100000009, // Tab
-        physical: 0,
-        timeStamp: Duration.zero,
-        character: '',
-        synthesized: false,
-      ));
+      handled = view.dispatchKeyData(
+        const ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: 0x100000009, // Tab
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
       expect(handled, isTrue);
 
       // Release Shift Left key
-      view.dispatchKeyData(const ui.KeyData(
-        type: ui.KeyEventType.up,
-        logical: 0x200000102, // Shift Left
-        physical: 0,
-        timeStamp: Duration.zero,
-        character: '',
-        synthesized: false,
-      ));
+      view.dispatchKeyData(
+        const ui.KeyData(
+          type: ui.KeyEventType.up,
+          logical: 0x200000102, // Shift Left
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
 
       view.renderer.reconcile();
       expect(focusManager!.focusedNode, same(nodeB));

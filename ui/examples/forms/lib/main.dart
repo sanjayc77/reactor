@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 import 'package:reactor_ui/reactor_ui.dart';
-import 'package:reactor_edit/reactor_edit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,9 +77,9 @@ class FormsApp extends Component {
               const SizedBox(height: 8),
               Box(
                 styles: inputStyle,
-                child: TextEdit(
+                child: const TextEdit(
                   initialText: 'Hello from Reactor!',
-                  style: const TextStyle(fontSize: 16.0),
+                  style: TextStyle(fontSize: 16.0),
                 ),
               ),
 
@@ -100,9 +99,9 @@ class FormsApp extends Component {
               const SizedBox(height: 8),
               Box(
                 styles: inputStyle,
-                child: TextEdit(
+                child: const TextEdit(
                   initialText: 'Focus on me to type here.',
-                  style: const TextStyle(fontSize: 16.0),
+                  style: TextStyle(fontSize: 16.0),
                 ),
               ),
 
