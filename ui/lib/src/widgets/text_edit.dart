@@ -13,7 +13,6 @@ class TextEdit extends Component {
 
   /// The initial text for **uncontrolled** mode. Ignored if [value] is
   /// provided.
-
   final String initialText;
 
   /// Called whenever the text or selection changes.
@@ -28,6 +27,9 @@ class TextEdit extends Component {
   /// Spacing around the text edit area.
   final EdgeInsets padding;
 
+  /// Whether this text edit should focus itself upon mount.
+  final bool autofocus;
+
   const TextEdit({
     super.key,
     this.value,
@@ -36,10 +38,11 @@ class TextEdit extends Component {
     this.style,
     this.focusNode,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    this.autofocus = false,
   });
 
   @override
-  get props => (value, initialText, style, focusNode, padding);
+  get props => (value, initialText, style, focusNode, padding, autofocus);
 
   @override
   Iterable<Component>? render() {
@@ -75,8 +78,10 @@ class TextEdit extends Component {
     updateStateRef.value = updateState;
 
     // 2. Resolve FocusNode
-    final node = useMemo(() => focusNode ?? FocusNode(), [focusNode]);
-    final isFocused = useFocus(node);
+    final node = useMemo(() => focusNode ?? FocusNode(autofocus: autofocus), [
+      focusNode,
+    ]);
+    final isFocused = useFocus(node, autofocus: autofocus);
     final tappedSet = useContext(tappedContext);
     final myFiber = useFiber();
     final host = useContext(hostContext);

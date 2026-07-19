@@ -394,6 +394,43 @@ void main() {
 
       view.unmount();
     });
+
+    testWidgets('Autofocus focuses TextEdit upon startup', (tester) async {
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: const TextEdit(initialText: 'Autofocus Test', autofocus: true),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+
+      expect(focusManager, isNotNull);
+      expect(focusManager!.focusedNode, isNotNull);
+
+      // Find the painter and verify caretaker is active
+      TextEditPainter findPainter() {
+        TextEditPainter? found;
+        void walk(Layout layout) {
+          if (layout.painter is TextEditPainter) {
+            found = layout.painter as TextEditPainter;
+          }
+          if (layout.children != null) {
+            for (final child in layout.children!) {
+              walk(child);
+            }
+          }
+        }
+
+        walk(view.layout!);
+        return found!;
+      }
+
+      expect(findPainter().showCaret, isTrue);
+
+      view.unmount();
+    });
   });
 }
 

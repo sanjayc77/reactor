@@ -16,7 +16,11 @@ class FocusNode {
   /// Whether this node should be skipped during tab traversal.
   bool skipTraversal;
 
-  FocusNode({this.skipTraversal = false}) : id = _nextId++;
+  /// Whether this node should automatically request focus when mounted.
+  final bool autofocus;
+
+  FocusNode({this.skipTraversal = false, this.autofocus = false})
+    : id = _nextId++;
   static int _nextId = 0;
 }
 
@@ -241,13 +245,16 @@ class FocusSystem extends Component {
 /// Hook to subscribe to the focused state of a specific [FocusNode].
 ///
 /// Returns true if this node is focused, false otherwise.
-bool useFocus(FocusNode node) {
+bool useFocus(FocusNode node, {bool autofocus = false}) {
   final manager = useContext(focusManagerContext);
   final fiber = useFiber() as Fiber;
 
   useEffect(() {
     if (manager != null) {
       manager.registerFiber(node, fiber);
+      if (autofocus || node.autofocus) {
+        manager.requestFocus(node);
+      }
       return () => manager.unregisterFiber(node);
     }
     return null;

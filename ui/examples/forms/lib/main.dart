@@ -80,6 +80,7 @@ class FormsApp extends Component {
                 child: const TextEdit(
                   initialText: 'Hello from Reactor!',
                   style: TextStyle(fontSize: 16.0),
+                  autofocus: true,
                 ),
               ),
 

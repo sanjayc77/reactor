@@ -309,6 +309,66 @@ void main() {
 
       view.unmount();
     });
+
+    test('FocusSystem autofocus', () {
+      final mockHost = MockHost();
+      final view = mockHost.implicitView!;
+      final node1 = FocusNode();
+      final node2 = FocusNode(autofocus: true);
+      final node3 = FocusNode();
+
+      FocusManager? focusManager;
+      FocusNode? activeFocusNode;
+
+      final app = FocusSystem(
+        child: MockFocusTreeComponent(
+          onCapture: (fm, fn) {
+            focusManager = fm;
+            activeFocusNode = fn;
+          },
+          nodes: [node1, node2, node3],
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+
+      expect(focusManager, isNotNull);
+      expect(activeFocusNode, same(node2));
+      expect(focusManager!.focusedNode, same(node2));
+
+      view.unmount();
+    });
+
+    test('FocusSystem multiple autofocus (Last-Wins)', () {
+      final mockHost = MockHost();
+      final view = mockHost.implicitView!;
+      final node1 = FocusNode(autofocus: true);
+      final node2 = FocusNode(autofocus: true);
+      final node3 = FocusNode();
+
+      FocusManager? focusManager;
+      FocusNode? activeFocusNode;
+
+      final app = FocusSystem(
+        child: MockFocusTreeComponent(
+          onCapture: (fm, fn) {
+            focusManager = fm;
+            activeFocusNode = fn;
+          },
+          nodes: [node1, node2, node3],
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+
+      expect(focusManager, isNotNull);
+      expect(activeFocusNode, same(node2));
+      expect(focusManager!.focusedNode, same(node2));
+
+      view.unmount();
+    });
   });
 }
 
