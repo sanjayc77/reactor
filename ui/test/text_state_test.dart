@@ -10,7 +10,6 @@ void main() {
         selectionExtent: 3,
         composingStart: 0,
         composingEnd: 4,
-        scrollOffset: 10.0,
       );
 
       expect(state.isCollapsed, isFalse);

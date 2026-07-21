@@ -82,7 +82,6 @@ class TextEdit extends Component {
     final isFocused = useFocus(node, autofocus: autofocus);
     final tappedSet = useContext(tappedContext);
     final myFiber = useFiber();
-    final host = useContext(hostContext);
     final focusManager = useContext(focusManagerContext);
 
     // Tap-outside dismissal using tappedContext
@@ -161,10 +160,14 @@ class TextEdit extends Component {
       return pb.build()..layout(ui.ParagraphConstraints(width: paragraphWidth));
     }, [state.text, style, defaultStyle, theme, paragraphWidth]);
 
-    // Helper to calculate caret X offset using getBoxesForRange
-    double getCaretX() {
-      if (state.text.isEmpty) return 0.0;
-      final offset = state.selectionBase;
+    // 6. Caret Rect & Scroll Offset Calculation (synchronous auto-scroll)
+    final scrollOffsetRef = useRef<ui.Offset>(ui.Offset.zero);
+
+    ui.Rect getCaretRect() {
+      if (state.text.isEmpty) {
+        return ui.Rect.fromLTWH(0.0, 0.0, 0.0, paragraph.height);
+      }
+      final offset = state.selectionExtent;
       if (offset >= state.text.length) {
         final boxes = paragraph.getBoxesForRange(
           state.text.length - 1,
@@ -173,7 +176,8 @@ class TextEdit extends Component {
           boxWidthStyle: ui.BoxWidthStyle.tight,
         );
         if (boxes.isNotEmpty) {
-          return boxes.first.right;
+          final box = boxes.first;
+          return ui.Rect.fromLTRB(box.right, box.top, box.right, box.bottom);
         }
       } else {
         final boxes = paragraph.getBoxesForRange(
@@ -183,38 +187,26 @@ class TextEdit extends Component {
           boxWidthStyle: ui.BoxWidthStyle.tight,
         );
         if (boxes.isNotEmpty) {
-          return boxes.first.left;
+          final box = boxes.first;
+          return ui.Rect.fromLTRB(box.left, box.top, box.left, box.bottom);
         }
       }
-      return 0.0;
+      return ui.Rect.fromLTWH(0.0, 0.0, 0.0, paragraph.height);
     }
 
-    // 6. Scroll Offset Calculation (keeps cursor visible)
-    final caretX = useMemo(() {
-      if (!state.isCollapsed) return 0.0;
-      return getCaretX();
-    }, [state.selectionBase, paragraph]);
-
+    final caretRect = getCaretRect();
+    final double caretX = caretRect.left;
     final double viewportWidth = paragraphWidth;
-    double nextScrollOffset = state.scrollOffset;
+    double nextScrollX = scrollOffsetRef.value.dx;
 
-    if (caretX < nextScrollOffset) {
-      nextScrollOffset = caretX;
-    } else if (caretX > nextScrollOffset + viewportWidth - 20) {
-      nextScrollOffset = caretX - viewportWidth + 20;
+    if (caretX < nextScrollX) {
+      nextScrollX = caretX;
+    } else if (caretX > nextScrollX + viewportWidth - 20) {
+      nextScrollX = caretX - viewportWidth + 20;
     }
-    final maxScroll = paragraph.longestLine - viewportWidth;
-    nextScrollOffset = nextScrollOffset.clamp(
-      0.0,
-      maxScroll < 0 ? 0.0 : maxScroll,
-    );
-
-    if (nextScrollOffset != state.scrollOffset) {
-      // Correct scrollOffset in state
-      host.addPostFrameCallback(() {
-        updateState(state.copyWith(scrollOffset: nextScrollOffset));
-      });
-    }
+    final maxScrollX = paragraph.longestLine - viewportWidth;
+    nextScrollX = nextScrollX.clamp(0.0, maxScrollX < 0 ? 0.0 : maxScrollX);
+    scrollOffsetRef.value = ui.Offset(nextScrollX, 0.0);
 
     // 7. Physical Keyboard Events (Arrow left/right, backspace, delete, home, end)
     useEffect(() {
@@ -229,28 +221,42 @@ class TextEdit extends Component {
 
         final keyId = keyData.logical;
         if (keyId == LogicalKeyboardKey.arrowLeft.keyId) {
-          final nextIdx = (currentState.selectionBase - 1).clamp(
-            0,
-            currentState.text.length,
-          );
-          currentUpdateState(
-            currentState.copyWith(
-              selectionBase: nextIdx,
-              selectionExtent: nextIdx,
-            ),
-          );
+          if (!currentState.isCollapsed) {
+            final idx = currentState.selectionStart;
+            currentUpdateState(
+              currentState.copyWith(selectionBase: idx, selectionExtent: idx),
+            );
+          } else {
+            final nextIdx = (currentState.selectionExtent - 1).clamp(
+              0,
+              currentState.text.length,
+            );
+            currentUpdateState(
+              currentState.copyWith(
+                selectionBase: nextIdx,
+                selectionExtent: nextIdx,
+              ),
+            );
+          }
           return true;
         } else if (keyId == LogicalKeyboardKey.arrowRight.keyId) {
-          final nextIdx = (currentState.selectionBase + 1).clamp(
-            0,
-            currentState.text.length,
-          );
-          currentUpdateState(
-            currentState.copyWith(
-              selectionBase: nextIdx,
-              selectionExtent: nextIdx,
-            ),
-          );
+          if (!currentState.isCollapsed) {
+            final idx = currentState.selectionEnd;
+            currentUpdateState(
+              currentState.copyWith(selectionBase: idx, selectionExtent: idx),
+            );
+          } else {
+            final nextIdx = (currentState.selectionExtent + 1).clamp(
+              0,
+              currentState.text.length,
+            );
+            currentUpdateState(
+              currentState.copyWith(
+                selectionBase: nextIdx,
+                selectionExtent: nextIdx,
+              ),
+            );
+          }
           return true;
         } else if (keyId == LogicalKeyboardKey.home.keyId) {
           currentUpdateState(
@@ -280,8 +286,8 @@ class TextEdit extends Component {
                 ),
               ),
             );
-          } else if (currentState.selectionBase > 0) {
-            final idx = currentState.selectionBase - 1;
+          } else if (currentState.selectionExtent > 0) {
+            final idx = currentState.selectionExtent - 1;
             currentUpdateState(
               applyMutation(
                 currentState,
@@ -312,8 +318,8 @@ class TextEdit extends Component {
                 ),
               ),
             );
-          } else if (currentState.selectionBase < currentState.text.length) {
-            final idx = currentState.selectionBase;
+          } else if (currentState.selectionExtent < currentState.text.length) {
+            final idx = currentState.selectionExtent;
             currentUpdateState(
               applyMutation(
                 currentState,
@@ -347,7 +353,8 @@ class TextEdit extends Component {
         selectionColor: theme.resolve(const ui.Color(0x332196F3)),
         caretColor: theme.resolve(const ui.Color(0xFF000000)),
         caretWidth: 2.0,
-        caretX: getCaretX(),
+        scrollOffset: scrollOffsetRef.value,
+        caretRect: caretRect,
       ),
       delegate: FixedSizeLayoutDelegate(
         ui.Size(paragraphWidth, paragraph.height),
@@ -361,7 +368,7 @@ class TextEdit extends Component {
         final localOffset =
             event.localPosition -
             ui.Offset(padding.left, padding.top) +
-            ui.Offset(latestStateRef.value.scrollOffset, 0);
+            scrollOffsetRef.value;
         final position = paragraph.getPositionForOffset(localOffset);
         updateState(
           latestStateRef.value.copyWith(
@@ -375,7 +382,7 @@ class TextEdit extends Component {
         final localOffset =
             event.localPosition -
             ui.Offset(padding.left, padding.top) +
-            ui.Offset(latestStateRef.value.scrollOffset, 0);
+            scrollOffsetRef.value;
         dragStartRef.value = localOffset;
         final position = paragraph.getPositionForOffset(localOffset);
         updateState(
@@ -411,7 +418,8 @@ class TextEditPainter extends Painter {
   final ui.Color selectionColor;
   final ui.Color caretColor;
   final double caretWidth;
-  final double caretX;
+  final ui.Offset scrollOffset;
+  final ui.Rect caretRect;
 
   const TextEditPainter({
     required this.state,
@@ -421,7 +429,8 @@ class TextEditPainter extends Painter {
     required this.selectionColor,
     required this.caretColor,
     required this.caretWidth,
-    required this.caretX,
+    required this.scrollOffset,
+    required this.caretRect,
   });
 
   @override
@@ -433,7 +442,8 @@ class TextEditPainter extends Painter {
     selectionColor,
     caretColor,
     caretWidth,
-    caretX,
+    scrollOffset,
+    caretRect,
   );
 
   @override
@@ -451,7 +461,7 @@ class TextEditPainter extends Painter {
       ),
     );
 
-    final paintOffset = offset + ui.Offset(-state.scrollOffset, 0);
+    final paintOffset = offset - scrollOffset;
 
     // 1. Paint selection highlights
     if (isFocused && !state.isCollapsed) {
@@ -480,8 +490,8 @@ class TextEditPainter extends Painter {
         ..strokeWidth = caretWidth;
 
       canvas.drawLine(
-        paintOffset + ui.Offset(caretX, 0.0),
-        paintOffset + ui.Offset(caretX, paragraph.height),
+        paintOffset + ui.Offset(caretRect.left, caretRect.top),
+        paintOffset + ui.Offset(caretRect.left, caretRect.bottom),
         paint,
       );
     }

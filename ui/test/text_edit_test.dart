@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactor_ui/reactor_ui.dart';
 
@@ -784,6 +785,102 @@ void main() {
         view.unmount();
       },
     );
+
+    testWidgets('Arrow Left collapses non-collapsed selection to start', (
+      tester,
+    ) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Hello World',
+          focusNode: node,
+          value: const EditorStateSnapshot(
+            text: 'Hello World',
+            selectionBase: 2,
+            selectionExtent: 7,
+          ),
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Dispatch Arrow Left
+      final handled = view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowLeft.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      expect(handled, isTrue);
+      view.renderer.reconcile();
+
+      expect(currentState, isNotNull);
+      expect(currentState!.selectionBase, equals(2));
+      expect(currentState!.selectionExtent, equals(2));
+      expect(currentState!.isCollapsed, isTrue);
+
+      view.unmount();
+    });
+
+    testWidgets('Arrow Right collapses non-collapsed selection to end', (
+      tester,
+    ) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Hello World',
+          focusNode: node,
+          value: const EditorStateSnapshot(
+            text: 'Hello World',
+            selectionBase: 2,
+            selectionExtent: 7,
+          ),
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Dispatch Arrow Right
+      final handled = view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowRight.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      expect(handled, isTrue);
+      view.renderer.reconcile();
+
+      expect(currentState, isNotNull);
+      expect(currentState!.selectionBase, equals(7));
+      expect(currentState!.selectionExtent, equals(7));
+      expect(currentState!.isCollapsed, isTrue);
+
+      view.unmount();
+    });
   });
 }
 

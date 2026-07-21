@@ -15,17 +15,12 @@ class EditorStateSnapshot {
   /// The end index of the composing/IME region (-1 if none).
   final int composingEnd;
 
-  /// The horizontal scroll offset to keep the cursor visible in single-line
-  /// inputs.
-  final double scrollOffset;
-
   const EditorStateSnapshot({
     this.text = '',
     this.selectionBase = 0,
     this.selectionExtent = 0,
     this.composingStart = -1,
     this.composingEnd = -1,
-    this.scrollOffset = 0.0,
   });
 
   /// Whether the selection is collapsed (acting as a cursor).
@@ -46,7 +41,6 @@ class EditorStateSnapshot {
     int? selectionExtent,
     int? composingStart,
     int? composingEnd,
-    double? scrollOffset,
   }) {
     return EditorStateSnapshot(
       text: text ?? this.text,
@@ -54,7 +48,6 @@ class EditorStateSnapshot {
       selectionExtent: selectionExtent ?? this.selectionExtent,
       composingStart: composingStart ?? this.composingStart,
       composingEnd: composingEnd ?? this.composingEnd,
-      scrollOffset: scrollOffset ?? this.scrollOffset,
     );
   }
 
@@ -66,8 +59,7 @@ class EditorStateSnapshot {
         other.selectionBase == selectionBase &&
         other.selectionExtent == selectionExtent &&
         other.composingStart == composingStart &&
-        other.composingEnd == composingEnd &&
-        other.scrollOffset == scrollOffset;
+        other.composingEnd == composingEnd;
   }
 
   @override
@@ -77,15 +69,13 @@ class EditorStateSnapshot {
     selectionExtent,
     composingStart,
     composingEnd,
-    scrollOffset,
   );
 
   @override
   String toString() {
     return 'EditorStateSnapshot(text: "$text", '
         'selection: [$selectionBase, $selectionExtent], '
-        'composing: [$composingStart, $composingEnd], '
-        'scroll: $scrollOffset)';
+        'composing: [$composingStart, $composingEnd])';
   }
 }
 
