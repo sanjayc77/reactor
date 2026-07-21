@@ -11,7 +11,8 @@ class TapGestureRecognizer implements GestureArenaMember {
   final void Function()? onTapCancel;
   final GestureArenaManager arena;
 
-  final double touchSlop;
+  final double? touchSlop;
+  double _effectiveSlop = 18.0;
   bool _isAcceptedByArena = false;
   bool _isRejected = false;
   bool _hasPointerUpOccurred = false;
@@ -25,11 +26,13 @@ class TapGestureRecognizer implements GestureArenaMember {
     this.onTapUp,
     this.onTapCancel,
     required this.arena,
-    this.touchSlop = 18.0,
+    this.touchSlop,
   });
 
   void handlePointerDown(PointerDownEvent event) {
     _startPosition = event.localPosition;
+    _effectiveSlop =
+        touchSlop ?? (event.kind == ui.PointerDeviceKind.mouse ? 2.0 : 18.0);
     arena.add(pointer, this);
     onTapDown?.call(event);
   }
@@ -38,7 +41,7 @@ class TapGestureRecognizer implements GestureArenaMember {
     if (_isRejected) return;
     if (_startPosition != null) {
       final delta = event.localPosition - _startPosition!;
-      if (delta.distance > touchSlop) {
+      if (delta.distance > _effectiveSlop) {
         arena.reject(pointer, this);
       }
     }

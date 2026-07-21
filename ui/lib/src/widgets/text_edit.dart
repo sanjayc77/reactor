@@ -57,21 +57,19 @@ class TextEdit extends Component {
 
     final state = value ?? localState;
 
-    void updateState(EditorStateSnapshot nextState) {
-      if (value == null) {
-        setLocalState(nextState);
-      }
-      onChanged?.call(nextState);
-    }
-
-    final stateRef = useRef(state);
-    stateRef.value = state;
-
     final latestStateRef = useRef(state);
     if (latestStateRef.value.text != state.text ||
         latestStateRef.value.selectionBase != state.selectionBase ||
         latestStateRef.value.selectionExtent != state.selectionExtent) {
       latestStateRef.value = state;
+    }
+
+    void updateState(EditorStateSnapshot nextState) {
+      latestStateRef.value = nextState;
+      if (value == null) {
+        setLocalState(nextState);
+      }
+      onChanged?.call(nextState);
     }
 
     final updateStateRef = useRef(updateState);
@@ -226,7 +224,7 @@ class TextEdit extends Component {
           return false;
         }
 
-        final currentState = stateRef.value;
+        final currentState = latestStateRef.value;
         final currentUpdateState = updateStateRef.value;
 
         final keyId = keyData.logical;
@@ -344,6 +342,7 @@ class TextEdit extends Component {
       painter: TextEditPainter(
         state: state,
         paragraph: paragraph,
+        isFocused: isFocused,
         showCaret: showCaret,
         selectionColor: theme.resolve(const ui.Color(0x332196F3)),
         caretColor: theme.resolve(const ui.Color(0xFF000000)),
@@ -356,15 +355,16 @@ class TextEdit extends Component {
     );
 
     return GestureDetector(
+      touchSlop: 2.0,
       onTapDown: (event) {
         focusManager?.requestFocus(node);
         final localOffset =
             event.localPosition -
             ui.Offset(padding.left, padding.top) +
-            ui.Offset(state.scrollOffset, 0);
+            ui.Offset(latestStateRef.value.scrollOffset, 0);
         final position = paragraph.getPositionForOffset(localOffset);
         updateState(
-          state.copyWith(
+          latestStateRef.value.copyWith(
             selectionBase: position.offset,
             selectionExtent: position.offset,
           ),
@@ -375,11 +375,11 @@ class TextEdit extends Component {
         final localOffset =
             event.localPosition -
             ui.Offset(padding.left, padding.top) +
-            ui.Offset(state.scrollOffset, 0);
+            ui.Offset(latestStateRef.value.scrollOffset, 0);
         dragStartRef.value = localOffset;
         final position = paragraph.getPositionForOffset(localOffset);
         updateState(
-          state.copyWith(
+          latestStateRef.value.copyWith(
             selectionBase: position.offset,
             selectionExtent: position.offset,
           ),
@@ -389,7 +389,9 @@ class TextEdit extends Component {
         if (dragStartRef.value == null) return;
         dragStartRef.value = dragStartRef.value! + delta;
         final position = paragraph.getPositionForOffset(dragStartRef.value!);
-        updateState(state.copyWith(selectionExtent: position.offset));
+        updateState(
+          latestStateRef.value.copyWith(selectionExtent: position.offset),
+        );
       },
       onPanEnd: () {
         dragStartRef.value = null;
@@ -404,6 +406,7 @@ class TextEdit extends Component {
 class TextEditPainter extends Painter {
   final EditorStateSnapshot state;
   final ui.Paragraph paragraph;
+  final bool isFocused;
   final bool showCaret;
   final ui.Color selectionColor;
   final ui.Color caretColor;
@@ -413,6 +416,7 @@ class TextEditPainter extends Painter {
   const TextEditPainter({
     required this.state,
     required this.paragraph,
+    required this.isFocused,
     required this.showCaret,
     required this.selectionColor,
     required this.caretColor,
@@ -424,6 +428,7 @@ class TextEditPainter extends Painter {
   get props => (
     state,
     paragraph,
+    isFocused,
     showCaret,
     selectionColor,
     caretColor,
@@ -449,7 +454,7 @@ class TextEditPainter extends Painter {
     final paintOffset = offset + ui.Offset(-state.scrollOffset, 0);
 
     // 1. Paint selection highlights
-    if (!state.isCollapsed) {
+    if (isFocused && !state.isCollapsed) {
       final rects = paragraph.getBoxesForRange(
         state.selectionStart,
         state.selectionEnd,

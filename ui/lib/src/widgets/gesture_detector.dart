@@ -18,6 +18,7 @@ class GestureDetector extends Component {
   final void Function(ui.Offset)? onPanUpdate;
   final void Function()? onPanEnd;
   final void Function()? onPanCancel;
+  final double? touchSlop;
 
   const GestureDetector({
     Key? key,
@@ -37,10 +38,11 @@ class GestureDetector extends Component {
     this.onPanUpdate,
     this.onPanEnd,
     this.onPanCancel,
+    this.touchSlop,
   }) : super(key: key);
 
   @override
-  get props => (child,);
+  get props => (child, touchSlop);
 
   @override
   Iterable<Component>? render() => child;

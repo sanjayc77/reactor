@@ -217,6 +217,7 @@ class EventSystem extends Component {
             onTapUp: comp.onTapUp,
             onTapCancel: comp.onTapCancel,
             arena: arenaManager.value,
+            touchSlop: comp.touchSlop,
           );
           recognizers.add(recognizer);
           recognizer.handlePointerDown(tapEvent);
@@ -244,6 +245,7 @@ class EventSystem extends Component {
             onPanEnd: comp.onPanEnd,
             onPanCancel: comp.onPanCancel,
             arena: arenaManager.value,
+            touchSlop: comp.touchSlop,
           );
           recognizers.add(recognizer);
           recognizer.handlePointerDown(panEvent);

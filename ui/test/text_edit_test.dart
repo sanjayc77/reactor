@@ -431,6 +431,359 @@ void main() {
 
       view.unmount();
     });
+
+    testWidgets(
+      'Mouse drag selection selects exact range without offset drift',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final app = TextEdit(
+          initialText: 'Hello from Reactor!',
+          onChanged: (s) => currentState = s,
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+
+        TextEditPainter findPainter() {
+          TextEditPainter? found;
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              found = layout.painter as TextEditPainter;
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
+            }
+          }
+
+          walk(view.layout!);
+          return found!;
+        }
+
+        final painter = findPainter();
+        final endBoxes = painter.paragraph.getBoxesForRange(
+          18,
+          19,
+          boxHeightStyle: ui.BoxHeightStyle.tight,
+          boxWidthStyle: ui.BoxWidthStyle.tight,
+        );
+        final startBoxes = painter.paragraph.getBoxesForRange(
+          11,
+          12,
+          boxHeightStyle: ui.BoxHeightStyle.tight,
+          boxWidthStyle: ui.BoxWidthStyle.tight,
+        );
+
+        final endX = endBoxes.first.right + 12; // plus padding.left (12)
+        final startX = startBoxes.first.left + 12;
+
+        // Mouse down near end of string 'Hello from Reactor!'
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.down,
+                physicalX: endX,
+                physicalY: 15,
+                device: 1,
+                timeStamp: Duration.zero,
+              ),
+            ],
+          ),
+        );
+        view.renderer.reconcile();
+
+        // Drag left to middle of 'Reactor!'
+        final midX = (endX + startX) / 2;
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.move,
+                physicalX: midX,
+                physicalY: 15,
+                device: 1,
+                timeStamp: const Duration(milliseconds: 10),
+              ),
+            ],
+          ),
+        );
+        view.renderer.reconcile();
+
+        // Drag left to start of 'Reactor!'
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.move,
+                physicalX: startX,
+                physicalY: 15,
+                device: 1,
+                timeStamp: const Duration(milliseconds: 20),
+              ),
+            ],
+          ),
+        );
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionStart, 11);
+        expect(currentState!.selectionEnd, 19);
+
+        view.unmount();
+      },
+    );
+
+    testWidgets(
+      'Mouse drag selection starting from middle of string does not inherit '
+      'stale end selection',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final app = TextEdit(
+          initialText: 'Hello from Reactor!',
+          onChanged: (s) => currentState = s,
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+
+        TextEditPainter findPainter() {
+          TextEditPainter? found;
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              found = layout.painter as TextEditPainter;
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
+            }
+          }
+
+          walk(view.layout!);
+          return found!;
+        }
+
+        final painter = findPainter();
+
+        // Offset 9 is 'm' in 'from', offset 6 is 'f' in 'from'
+        final mBoxes = painter.paragraph.getBoxesForRange(
+          9,
+          10,
+          boxHeightStyle: ui.BoxHeightStyle.tight,
+          boxWidthStyle: ui.BoxWidthStyle.tight,
+        );
+        final fBoxes = painter.paragraph.getBoxesForRange(
+          6,
+          7,
+          boxHeightStyle: ui.BoxHeightStyle.tight,
+          boxWidthStyle: ui.BoxWidthStyle.tight,
+        );
+
+        final mX = mBoxes.first.left + 12; // plus padding
+        final fX = fBoxes.first.left + 12;
+
+        // 1. Mouse down at 'm' (offset 9)
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.down,
+                physicalX: mX,
+                physicalY: 15,
+                device: 1,
+                timeStamp: Duration.zero,
+              ),
+            ],
+          ),
+        );
+
+        // 2. Drag left to 'f' (offset 6)
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.move,
+                physicalX: fX,
+                physicalY: 15,
+                device: 1,
+                timeStamp: const Duration(milliseconds: 20),
+              ),
+            ],
+          ),
+        );
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionStart, 6);
+        expect(currentState!.selectionEnd, 9);
+
+        view.unmount();
+      },
+    );
+
+    testWidgets(
+      'Mouse drag selection across single narrow character updates selection '
+      'instantly',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final app = TextEdit(
+          initialText: 'Hi there',
+          onChanged: (s) => currentState = s,
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+
+        TextEditPainter findPainter() {
+          TextEditPainter? found;
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              found = layout.painter as TextEditPainter;
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
+            }
+          }
+
+          walk(view.layout!);
+          return found!;
+        }
+
+        final painter = findPainter();
+
+        // Offset 1 is 'i' in 'Hi'
+        final iBoxes = painter.paragraph.getBoxesForRange(
+          1,
+          2,
+          boxHeightStyle: ui.BoxHeightStyle.tight,
+          boxWidthStyle: ui.BoxWidthStyle.tight,
+        );
+
+        final iLeft = iBoxes.first.left + 12; // plus padding
+        final iRight = iBoxes.first.right + 12;
+
+        // 1. Mouse down at start of 'i' (offset 1)
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.down,
+                physicalX: iLeft,
+                physicalY: 15,
+                kind: ui.PointerDeviceKind.mouse,
+                device: 1,
+                timeStamp: Duration.zero,
+              ),
+            ],
+          ),
+        );
+
+        // 2. Small drag move to right end of 'i'
+        mockHost.onPointerDataPacket!(
+          ui.PointerDataPacket(
+            data: [
+              ui.PointerData(
+                viewId: 0,
+                change: ui.PointerChange.move,
+                physicalX: iRight,
+                physicalY: 15,
+                kind: ui.PointerDeviceKind.mouse,
+                device: 1,
+                timeStamp: const Duration(milliseconds: 20),
+              ),
+            ],
+          ),
+        );
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionStart, 1);
+        expect(currentState!.selectionEnd, 2);
+
+        view.unmount();
+      },
+    );
+
+    testWidgets(
+      'Selection highlight hides on focus loss while selection state remains '
+      'intact',
+      (tester) async {
+        FocusManager? focusManager;
+        final nodeA = FocusNode();
+        final nodeB = FocusNode();
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: Column(
+            children: [
+              TextEdit(
+                initialText: 'Focus Test',
+                focusNode: nodeA,
+                value: const EditorStateSnapshot(
+                  text: 'Focus Test',
+                  selectionBase: 0,
+                  selectionExtent: 5,
+                ),
+              ),
+              TextEdit(initialText: 'Second Input', focusNode: nodeB),
+            ],
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+
+        TextEditPainter findPainter() {
+          TextEditPainter? found;
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              final p = layout.painter as TextEditPainter;
+              if (p.state.text == 'Focus Test') {
+                found = p;
+              }
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
+            }
+          }
+
+          walk(view.layout!);
+          return found!;
+        }
+
+        // 1. Focus nodeA
+        focusManager!.requestFocus(nodeA);
+        view.renderer.reconcile();
+
+        var painter = findPainter();
+        expect(painter.isFocused, isTrue);
+        expect(painter.state.selectionStart, 0);
+        expect(painter.state.selectionEnd, 5);
+
+        // 2. Focus nodeB (unfocus nodeA)
+        focusManager!.requestFocus(nodeB);
+        view.renderer.reconcile();
+
+        painter = findPainter();
+        expect(painter.isFocused, isFalse);
+        expect(painter.state.selectionStart, 0);
+        expect(painter.state.selectionEnd, 5);
+
+        view.unmount();
+      },
+    );
   });
 }
 

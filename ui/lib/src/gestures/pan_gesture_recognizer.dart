@@ -11,7 +11,8 @@ class PanGestureRecognizer implements GestureArenaMember {
   final void Function()? onPanCancel;
   final GestureArenaManager arena;
 
-  final double touchSlop;
+  final double? touchSlop;
+  double _effectiveSlop = 18.0;
   bool _isAccepted = false;
   bool _isRejected = false;
   ui.Offset? _startPosition;
@@ -26,13 +27,15 @@ class PanGestureRecognizer implements GestureArenaMember {
     this.onPanEnd,
     this.onPanCancel,
     required this.arena,
-    this.touchSlop = 18.0,
+    this.touchSlop,
   });
 
   void handlePointerDown(PointerDownEvent event) {
     _startPosition = event.localPosition;
     _lastPosition = event.localPosition;
     _downEvent = event;
+    _effectiveSlop =
+        touchSlop ?? (event.kind == ui.PointerDeviceKind.mouse ? 2.0 : 18.0);
     arena.add(pointer, this);
   }
 
@@ -43,7 +46,7 @@ class PanGestureRecognizer implements GestureArenaMember {
 
     if (!_isAccepted && _startPosition != null) {
       final delta = currentLocalPos - _startPosition!;
-      if (delta.distance > touchSlop) {
+      if (delta.distance > _effectiveSlop) {
         arena.win(pointer, this);
       }
     }
@@ -68,6 +71,9 @@ class PanGestureRecognizer implements GestureArenaMember {
   void acceptGesture(int pointer) {
     if (!_isAccepted) {
       _isAccepted = true;
+      if (_startPosition != null) {
+        _lastPosition = _startPosition;
+      }
       if (_downEvent != null) {
         onPanStart?.call(_downEvent!);
       }

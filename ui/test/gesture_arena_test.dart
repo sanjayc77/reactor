@@ -87,7 +87,7 @@ void main() {
     );
 
     // Pan should win, forcing Tap to cancel
-    expect(logs, ['tap_cancel', 'pan_start', 'pan_update:20.0,0.0']);
+    expect(logs, ['tap_cancel', 'pan_start', 'pan_update:25.0,0.0']);
     logs.clear();
 
     // 4. Move more (another 10px -> 75 to 85)
@@ -305,5 +305,75 @@ void main() {
     );
 
     expect(logs, ['tap_up:2', 'tap']);
+  });
+
+  testWidgets('Gesture Arena - Mouse Pointer Kind uses 2.0px slop threshold', (
+    tester,
+  ) async {
+    final view = TestView(
+      viewId: 0,
+      physicalSize: const ui.Size(200, 200),
+      devicePixelRatio: 1.0,
+    );
+    final host = MockHost(view);
+    final List<String> logs = [];
+
+    final app = GestureDetector(
+      onTapDown: (e) => logs.add('tap_down'),
+      onPanStart: (e) => logs.add('pan_start'),
+      onPanUpdate: (delta) => logs.add('pan_update:${delta.dx},${delta.dy}'),
+      child: const SizedBox(width: 100, height: 100),
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    // 1. Mouse down event
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.down,
+            physicalX: 50,
+            physicalY: 50,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
+    logs.clear();
+
+    // 2. Move 1px (<= 2.0 slop for mouse) -> no pan start yet
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.move,
+            physicalX: 51,
+            physicalY: 50,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
+    expect(logs, isEmpty);
+
+    // 3. Move 3px total (> 2.0 slop for mouse) -> Pan wins!
+    host.onPointerDataPacket!(
+      const ui.PointerDataPacket(
+        data: [
+          ui.PointerData(
+            viewId: 0,
+            change: ui.PointerChange.move,
+            physicalX: 53,
+            physicalY: 50,
+            kind: ui.PointerDeviceKind.mouse,
+          ),
+        ],
+      ),
+    );
+    expect(logs, ['pan_start', 'pan_update:3.0,0.0']);
   });
 }
