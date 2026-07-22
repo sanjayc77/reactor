@@ -198,27 +198,46 @@ class TextEdit extends Component {
       return pb.build()..layout(ui.ParagraphConstraints(width: paragraphWidth));
     }, [state.text, style, defaultStyle, theme, paragraphWidth, maxLines]);
 
-    // 6. Caret Rect & Scroll Offset Calculation (synchronous auto-scroll)
-    final scrollOffsetRef = useRef<ui.Offset>(ui.Offset.zero);
+    // 6. Height & Layout Calculations
+    final lineMetrics = paragraph.computeLineMetrics();
+    final double singleLineHeight = lineMetrics.isNotEmpty
+        ? lineMetrics.first.height
+        : (style?.fontSize ?? 16.0) * (style?.height ?? 1.2);
+    final double minH = (minLines ?? 1) * singleLineHeight;
+    final double maxH = maxLines != null
+        ? maxLines! * singleLineHeight
+        : double.infinity;
+    final double layoutHeight = paragraph.height.clamp(minH, maxH);
 
-    ui.Rect getCaretRect() {
-      if (state.text.isEmpty) {
-        return ui.Rect.fromLTWH(0.0, 0.0, 0.0, paragraph.height);
+    // 7. Caret Rect & Scroll Offset Calculation (synchronous auto-scroll)
+    final scrollOffsetRef = useRef<ui.Offset>(ui.Offset.zero);
+    final stickyXColumnRef = useRef<double?>(null);
+
+    final paragraphRef = useRef<ui.Paragraph>(paragraph);
+    paragraphRef.value = paragraph;
+    final layoutHeightRef = useRef<double>(layoutHeight);
+    layoutHeightRef.value = layoutHeight;
+    final singleLineHeightRef = useRef<double>(singleLineHeight);
+    singleLineHeightRef.value = singleLineHeight;
+
+    ui.Rect getCaretRectFor(EditorStateSnapshot st, ui.Paragraph p) {
+      if (st.text.isEmpty) {
+        return ui.Rect.fromLTWH(0.0, 0.0, 0.0, p.height);
       }
-      final offset = state.selectionExtent;
-      if (offset >= state.text.length) {
-        if (state.text.endsWith('\n')) {
-          final lineMetrics = paragraph.computeLineMetrics();
-          if (lineMetrics.isNotEmpty) {
-            final lastLine = lineMetrics.last;
-            final top = lastLine.baseline + lastLine.descent;
+      final offset = st.selectionExtent;
+      final metrics = p.computeLineMetrics();
+      if (offset >= st.text.length) {
+        if (st.text.endsWith('\n')) {
+          if (metrics.isNotEmpty) {
+            final lastLine = metrics.last;
+            final top = lastLine.baseline - lastLine.ascent;
             final height = lastLine.height;
             return ui.Rect.fromLTWH(0.0, top, 0.0, height);
           }
         }
-        final boxes = paragraph.getBoxesForRange(
-          state.text.length - 1,
-          state.text.length,
+        final boxes = p.getBoxesForRange(
+          st.text.length - 1,
+          st.text.length,
           boxHeightStyle: ui.BoxHeightStyle.tight,
           boxWidthStyle: ui.BoxWidthStyle.tight,
         );
@@ -227,7 +246,7 @@ class TextEdit extends Component {
           return ui.Rect.fromLTRB(box.right, box.top, box.right, box.bottom);
         }
       } else {
-        final boxes = paragraph.getBoxesForRange(
+        final boxes = p.getBoxesForRange(
           offset,
           offset + 1,
           boxHeightStyle: ui.BoxHeightStyle.tight,
@@ -238,7 +257,79 @@ class TextEdit extends Component {
           return ui.Rect.fromLTRB(box.left, box.top, box.left, box.bottom);
         }
       }
-      return ui.Rect.fromLTWH(0.0, 0.0, 0.0, paragraph.height);
+      return ui.Rect.fromLTWH(0.0, 0.0, 0.0, p.height);
+    }
+
+    ui.Rect getCaretRect() => getCaretRectFor(state, paragraph);
+
+    int getCurrentLineIndex(ui.Rect caret, List<ui.LineMetrics> metrics) {
+      if (metrics.isEmpty) return 0;
+      final centerY = caret.top + (caret.height / 2.0);
+      for (int i = 0; i < metrics.length; i++) {
+        final lm = metrics[i];
+        final lTop = lm.baseline - lm.ascent;
+        final lBottom = lTop + lm.height;
+        if (centerY >= lTop && centerY <= lBottom) {
+          return i;
+        }
+      }
+      return centerY < (metrics.first.baseline - metrics.first.ascent)
+          ? 0
+          : metrics.length - 1;
+    }
+
+    (int, int) getLineBounds(int lineIndex, String text) {
+      if (text.isEmpty) return (0, 0);
+      int currentLine = 0;
+      int start = 0;
+      for (int i = 0; i < text.length; i++) {
+        if (currentLine == lineIndex) {
+          int end = text.indexOf('\n', start);
+          if (end == -1) end = text.length;
+          return (start, end);
+        }
+        if (text[i] == '\n') {
+          currentLine++;
+          start = i + 1;
+        }
+      }
+      if (currentLine == lineIndex) {
+        return (start, text.length);
+      }
+      return (0, text.length);
+    }
+
+    int getVerticalTargetIndex(int deltaLines) {
+      final p = paragraphRef.value;
+      final metrics = p.computeLineMetrics();
+      if (metrics.isEmpty) return 0;
+
+      final currentState = latestStateRef.value;
+      final caret = getCaretRectFor(currentState, p);
+      final targetX = stickyXColumnRef.value ?? caret.left;
+      stickyXColumnRef.value = targetX;
+
+      final curLineIdx = getCurrentLineIndex(caret, metrics);
+      final targetLineIdx = (curLineIdx + deltaLines).clamp(
+        0,
+        metrics.length - 1,
+      );
+
+      if (targetLineIdx == 0 && curLineIdx == 0 && deltaLines < 0) {
+        return 0;
+      }
+      if (targetLineIdx == metrics.length - 1 &&
+          curLineIdx == metrics.length - 1 &&
+          deltaLines > 0) {
+        return currentState.text.length;
+      }
+
+      final targetLine = metrics[targetLineIdx];
+      final targetY =
+          (targetLine.baseline - targetLine.ascent) + (targetLine.height / 2.0);
+      final rawIdx = p.getPositionForOffset(ui.Offset(targetX, targetY)).offset;
+      final (lStart, lEnd) = getLineBounds(targetLineIdx, currentState.text);
+      return rawIdx.clamp(lStart, lEnd);
     }
 
     final caretRect = getCaretRect();
@@ -279,6 +370,15 @@ class TextEdit extends Component {
                 HardwareKeyboard.instance.isControlPressed);
 
         final keyId = keyData.logical;
+
+        final isVerticalKey =
+            keyId == LogicalKeyboardKey.arrowUp.keyId ||
+            keyId == LogicalKeyboardKey.arrowDown.keyId ||
+            keyId == LogicalKeyboardKey.pageUp.keyId ||
+            keyId == LogicalKeyboardKey.pageDown.keyId;
+        if (!isVerticalKey) {
+          stickyXColumnRef.value = null;
+        }
 
         // Cmd+A / Ctrl+A: Select All
         if (isMetaOrControl && keyId == LogicalKeyboardKey.keyA.keyId) {
@@ -383,7 +483,7 @@ class TextEdit extends Component {
               while (i > 0 && !RegExp(r'\w').hasMatch(currentState.text[i])) {
                 i--;
               }
-              final range = paragraph.getWordBoundary(
+              final range = paragraphRef.value.getWordBoundary(
                 ui.TextPosition(offset: i),
               );
               return range.start;
@@ -440,7 +540,7 @@ class TextEdit extends Component {
               if (i >= currentState.text.length) {
                 return currentState.text.length;
               }
-              final range = paragraph.getWordBoundary(
+              final range = paragraphRef.value.getWordBoundary(
                 ui.TextPosition(offset: i),
               );
               return range.end;
@@ -485,35 +585,80 @@ class TextEdit extends Component {
           return true;
         } else if (keyId == LogicalKeyboardKey.arrowUp.keyId) {
           if (!isMultiline) {
-            // Single line Arrow Up behaves as Home
-            if (isShift) {
-              currentUpdateState(currentState.copyWith(selectionExtent: 0));
-            } else {
-              currentUpdateState(
-                currentState.copyWith(selectionBase: 0, selectionExtent: 0),
-              );
-            }
+            currentUpdateState(
+              isShift
+                  ? currentState.copyWith(selectionExtent: 0)
+                  : currentState.copyWith(selectionBase: 0, selectionExtent: 0),
+            );
+            return true;
+          } else {
+            final targetIdx = getVerticalTargetIndex(-1);
+            currentUpdateState(
+              isShift
+                  ? currentState.copyWith(selectionExtent: targetIdx)
+                  : currentState.copyWith(
+                      selectionBase: targetIdx,
+                      selectionExtent: targetIdx,
+                    ),
+            );
             return true;
           }
         } else if (keyId == LogicalKeyboardKey.arrowDown.keyId) {
           if (!isMultiline) {
-            // Single line Arrow Down behaves as End
-            if (isShift) {
-              currentUpdateState(
-                currentState.copyWith(
-                  selectionExtent: currentState.text.length,
-                ),
-              );
-            } else {
-              currentUpdateState(
-                currentState.copyWith(
-                  selectionBase: currentState.text.length,
-                  selectionExtent: currentState.text.length,
-                ),
-              );
-            }
+            final maxLen = currentState.text.length;
+            currentUpdateState(
+              isShift
+                  ? currentState.copyWith(selectionExtent: maxLen)
+                  : currentState.copyWith(
+                      selectionBase: maxLen,
+                      selectionExtent: maxLen,
+                    ),
+            );
+            return true;
+          } else {
+            final targetIdx = getVerticalTargetIndex(1);
+            currentUpdateState(
+              isShift
+                  ? currentState.copyWith(selectionExtent: targetIdx)
+                  : currentState.copyWith(
+                      selectionBase: targetIdx,
+                      selectionExtent: targetIdx,
+                    ),
+            );
             return true;
           }
+        } else if (keyId == LogicalKeyboardKey.pageUp.keyId) {
+          final visibleLines =
+              (layoutHeightRef.value / singleLineHeightRef.value).round().clamp(
+                1,
+                100,
+              );
+          final targetIdx = getVerticalTargetIndex(-visibleLines);
+          currentUpdateState(
+            isShift
+                ? currentState.copyWith(selectionExtent: targetIdx)
+                : currentState.copyWith(
+                    selectionBase: targetIdx,
+                    selectionExtent: targetIdx,
+                  ),
+          );
+          return true;
+        } else if (keyId == LogicalKeyboardKey.pageDown.keyId) {
+          final visibleLines =
+              (layoutHeightRef.value / singleLineHeightRef.value).round().clamp(
+                1,
+                100,
+              );
+          final targetIdx = getVerticalTargetIndex(visibleLines);
+          currentUpdateState(
+            isShift
+                ? currentState.copyWith(selectionExtent: targetIdx)
+                : currentState.copyWith(
+                    selectionBase: targetIdx,
+                    selectionExtent: targetIdx,
+                  ),
+          );
+          return true;
         } else if (keyId == LogicalKeyboardKey.home.keyId) {
           if (isShift) {
             currentUpdateState(currentState.copyWith(selectionExtent: 0));
@@ -632,16 +777,6 @@ class TextEdit extends Component {
     // Gestures and Drag selection
     final dragStartRef = useRef<ui.Offset?>(null);
 
-    final lineMetrics = paragraph.computeLineMetrics();
-    final double singleLineHeight = lineMetrics.isNotEmpty
-        ? lineMetrics.first.height
-        : (style?.fontSize ?? 16.0) * (style?.height ?? 1.2);
-    final double minH = (minLines ?? 1) * singleLineHeight;
-    final double maxH = maxLines != null
-        ? maxLines! * singleLineHeight
-        : double.infinity;
-    final double layoutHeight = paragraph.height.clamp(minH, maxH);
-
     final textRender = Render(
       painter: TextEditPainter(
         state: state,
@@ -660,6 +795,7 @@ class TextEdit extends Component {
     return GestureDetector(
       touchSlop: 2.0,
       onTapDown: (event) {
+        stickyXColumnRef.value = null;
         focusManager?.requestFocus(node);
         final localOffset =
             event.localPosition -
@@ -674,13 +810,26 @@ class TextEdit extends Component {
         );
       },
       onDoubleTap: (event) {
+        stickyXColumnRef.value = null;
         focusManager?.requestFocus(node);
         final localOffset =
             event.localPosition -
             ui.Offset(padding.left, padding.top) +
             scrollOffsetRef.value;
         final position = paragraph.getPositionForOffset(localOffset);
-        final range = paragraph.getWordBoundary(position);
+        final text = latestStateRef.value.text;
+        int targetPos = position.offset;
+        if (targetPos > 0 &&
+            targetPos <= text.length &&
+            (targetPos == text.length ||
+                !RegExp(r'\w').hasMatch(text[targetPos]))) {
+          if (RegExp(r'\w').hasMatch(text[targetPos - 1])) {
+            targetPos = targetPos - 1;
+          }
+        }
+        final range = paragraph.getWordBoundary(
+          ui.TextPosition(offset: targetPos),
+        );
         updateState(
           latestStateRef.value.copyWith(
             selectionBase: range.start,
@@ -689,6 +838,7 @@ class TextEdit extends Component {
         );
       },
       onTripleTap: (event) {
+        stickyXColumnRef.value = null;
         focusManager?.requestFocus(node);
         final localOffset =
             event.localPosition -
@@ -720,6 +870,7 @@ class TextEdit extends Component {
         );
       },
       onPanStart: (event) {
+        stickyXColumnRef.value = null;
         focusManager?.requestFocus(node);
         final localOffset =
             event.localPosition -

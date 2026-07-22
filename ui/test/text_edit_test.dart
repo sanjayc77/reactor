@@ -1299,7 +1299,7 @@ void main() {
       expect(currentState!.selectionBase, equals(7));
       expect(currentState!.selectionExtent, equals(7));
 
-      // Arrow Up in multiline should NOT act as Home (0)
+      // Arrow Up in multiline navigates up to Line 1 (index 0..6)
       final handledUp = view.dispatchKeyData(
         ui.KeyData(
           type: ui.KeyEventType.down,
@@ -1310,7 +1310,291 @@ void main() {
           synthesized: false,
         ),
       );
-      expect(handledUp, isFalse);
+      expect(handledUp, isTrue);
+      view.renderer.reconcile();
+
+      expect(currentState!.selectionBase, lessThan(7));
+
+      // Arrow Down in multiline navigates down to Line 2
+      final handledDown = view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowDown.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      expect(handledDown, isTrue);
+      view.renderer.reconcile();
+
+      expect(currentState!.selectionExtent, equals(7));
+
+      view.unmount();
+    });
+
+    testWidgets(
+      '3-line vertical navigation preserves X column and line targets',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Line 1: Hello World\nLine 2: Foo\nLine 3: Bar',
+            focusNode: node,
+            minLines: 5,
+            maxLines: 5,
+            value: const EditorStateSnapshot(
+              text: 'Line 1: Hello World\nLine 2: Foo\nLine 3: Bar',
+              selectionBase: 23, // At 'F' in 'Line 2: Foo'
+              selectionExtent: 23,
+            ),
+            onChanged: (s) => currentState = s,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // Press Arrow Up -> Should go to Line 1
+        view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowUp.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        view.renderer.reconcile();
+        expect(currentState!.selectionBase, lessThan(20));
+
+        // Press Arrow Down -> Should go back to Line 2
+        view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowDown.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        view.renderer.reconcile();
+        expect(currentState!.selectionBase, greaterThanOrEqualTo(20));
+
+        view.unmount();
+      },
+    );
+
+    testWidgets(
+      'stale closure prevention: vertical navigation after dynamic multiline'
+      ' text update',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        EditorStateSnapshot activeState = const EditorStateSnapshot(
+          text: 'Initial Line',
+          selectionBase: 12,
+          selectionExtent: 12,
+        );
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Initial Line',
+            focusNode: node,
+            minLines: 5,
+            maxLines: 5,
+            value: activeState,
+            onChanged: (s) {
+              currentState = s;
+              activeState = s;
+            },
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // Now dynamically update component to 3 lines (simulating multiline)
+        activeState = const EditorStateSnapshot(
+          text: 'Line 1: Hello\nLine 2: World\nLine 3: Test',
+          selectionBase: 20, // Inside Line 2 ('World')
+          selectionExtent: 20,
+        );
+
+        final updatedApp = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Initial Line',
+            focusNode: node,
+            minLines: 5,
+            maxLines: 5,
+            value: activeState,
+            onChanged: (s) {
+              currentState = s;
+              activeState = s;
+            },
+          ),
+        );
+
+        view.unmount();
+        view.mount(updatedApp, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // Press Arrow Up -> Should go to Line 1
+        view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowUp.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        // Ensure caret moved to Line 1 (index < 14) and did NOT jump to 0/end!
+        expect(currentState!.selectionBase, greaterThan(0));
+        expect(currentState!.selectionBase, lessThan(14));
+
+        view.unmount();
+      },
+    );
+
+    testWidgets('multiline word navigation (Alt/Option + Arrow Left / Right)', (
+      tester,
+    ) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Line 1: Alpha\nLine 2: Beta Gamma',
+          focusNode: node,
+          minLines: 5,
+          maxLines: 5,
+          value: const EditorStateSnapshot(
+            text: 'Line 1: Alpha\nLine 2: Beta Gamma',
+            selectionBase: 26, // At 'G' in 'Gamma' on Line 2
+            selectionExtent: 26,
+          ),
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Dispatch Alt Left key down first
+      view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.altLeft.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+
+      // Alt + Arrow Left -> Should jump to start of 'Gamma' (22)
+      view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowLeft.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      view.renderer.reconcile();
+
+      expect(currentState!.selectionExtent, equals(22));
+
+      view.unmount();
+    });
+
+    testWidgets('multiline double click word selection', (tester) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Line 1: Alpha\nLine 2: Beta Gamma',
+          focusNode: node,
+          minLines: 5,
+          maxLines: 5,
+          value: const EditorStateSnapshot(
+            text: 'Line 1: Alpha\nLine 2: Beta Gamma',
+            selectionBase: 0,
+            selectionExtent: 0,
+          ),
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Double click on Line 2 ('Beta')
+      view.dispatchPointerData(
+        const ui.PointerData(
+          change: ui.PointerChange.down,
+          physicalX: 35.0,
+          physicalY: 35.0,
+        ),
+      );
+      view.dispatchPointerData(
+        const ui.PointerData(
+          change: ui.PointerChange.up,
+          physicalX: 35.0,
+          physicalY: 35.0,
+        ),
+      );
+      view.dispatchPointerData(
+        const ui.PointerData(
+          change: ui.PointerChange.down,
+          physicalX: 35.0,
+          physicalY: 35.0,
+        ),
+      );
+      view.dispatchPointerData(
+        const ui.PointerData(
+          change: ui.PointerChange.up,
+          physicalX: 35.0,
+          physicalY: 35.0,
+        ),
+      );
+      view.renderer.reconcile();
+
+      expect(currentState, isNotNull);
+      expect(currentState!.isCollapsed, isFalse);
 
       view.unmount();
     });
