@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:flutter/services.dart';
 import 'package:reactor_core/reactor_core.dart';
 import '../services/view.dart';
 import '../widgets/gesture_detector.dart';
@@ -85,9 +86,61 @@ class FocusManager {
   /// Returns whether a specific logical key is currently pressed.
   bool isKeyPressed(int logicalKeyId) => _pressedKeys.contains(logicalKeyId);
 
+  bool get _safeHardwareShiftPressed {
+    try {
+      return HardwareKeyboard.instance.isShiftPressed;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool get _safeHardwareMetaPressed {
+    try {
+      return HardwareKeyboard.instance.isMetaPressed;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool get _safeHardwareControlPressed {
+    try {
+      return HardwareKeyboard.instance.isControlPressed;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool get _safeHardwareAltPressed {
+    try {
+      return HardwareKeyboard.instance.isAltPressed;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Returns whether the Shift key is currently pressed.
   bool get isShiftPressed =>
-      isKeyPressed(0x200000102) || isKeyPressed(0x200000103);
+      isKeyPressed(LogicalKeyboardKey.shiftLeft.keyId) ||
+      isKeyPressed(LogicalKeyboardKey.shiftRight.keyId) ||
+      _safeHardwareShiftPressed;
+
+  /// Returns whether the Alt/Option key is currently pressed.
+  bool get isAltPressed =>
+      isKeyPressed(LogicalKeyboardKey.altLeft.keyId) ||
+      isKeyPressed(LogicalKeyboardKey.altRight.keyId) ||
+      _safeHardwareAltPressed;
+
+  /// Returns whether Meta (Cmd) or Control key is currently pressed.
+  bool get isMetaOrControlPressed =>
+      isKeyPressed(LogicalKeyboardKey.metaLeft.keyId) ||
+      isKeyPressed(LogicalKeyboardKey.metaRight.keyId) ||
+      isKeyPressed(LogicalKeyboardKey.controlLeft.keyId) ||
+      isKeyPressed(LogicalKeyboardKey.controlRight.keyId) ||
+      _safeHardwareMetaPressed ||
+      _safeHardwareControlPressed;
+
+  /// Returns whether the word modifier key (Alt/Option or Control/Meta) is pressed.
+  bool get isWordModifierPressed => isAltPressed || isMetaOrControlPressed;
 
   /// Processes global/fallback key events such as Tab cycling and Escape dismissal.
   bool handleKeyEvent(ui.KeyData data) {

@@ -219,9 +219,149 @@ class TextEdit extends Component {
         final currentState = latestStateRef.value;
         final currentUpdateState = updateStateRef.value;
 
+        final isShift =
+            focusManager?.isShiftPressed ??
+            HardwareKeyboard.instance.isShiftPressed;
+        final isMetaOrControl =
+            focusManager?.isMetaOrControlPressed ??
+            (HardwareKeyboard.instance.isMetaPressed ||
+                HardwareKeyboard.instance.isControlPressed);
+        final isWordModifier =
+            focusManager?.isWordModifierPressed ??
+            (HardwareKeyboard.instance.isAltPressed ||
+                HardwareKeyboard.instance.isControlPressed);
+
         final keyId = keyData.logical;
-        if (keyId == LogicalKeyboardKey.arrowLeft.keyId) {
+
+        // Cmd+A / Ctrl+A: Select All
+        if (isMetaOrControl && keyId == LogicalKeyboardKey.keyA.keyId) {
+          currentUpdateState(
+            currentState.copyWith(
+              selectionBase: 0,
+              selectionExtent: currentState.text.length,
+            ),
+          );
+          return true;
+        }
+
+        // Cmd+C / Ctrl+C: Copy
+        if (isMetaOrControl && keyId == LogicalKeyboardKey.keyC.keyId) {
           if (!currentState.isCollapsed) {
+            final selectedText = currentState.text.substring(
+              currentState.selectionStart,
+              currentState.selectionEnd,
+            );
+            Clipboard.setData(ClipboardData(text: selectedText));
+          }
+          return true;
+        }
+
+        // Cmd+X / Ctrl+X: Cut
+        if (isMetaOrControl && keyId == LogicalKeyboardKey.keyX.keyId) {
+          if (!currentState.isCollapsed) {
+            final selectedText = currentState.text.substring(
+              currentState.selectionStart,
+              currentState.selectionEnd,
+            );
+            Clipboard.setData(ClipboardData(text: selectedText));
+            currentUpdateState(
+              applyMutation(
+                currentState,
+                DeleteRange(
+                  currentState.selectionStart,
+                  currentState.selectionEnd,
+                  selectionBase: currentState.selectionStart,
+                  selectionExtent: currentState.selectionStart,
+                  composingStart: -1,
+                  composingEnd: -1,
+                ),
+              ),
+            );
+          }
+          return true;
+        }
+
+        // Cmd+V / Ctrl+V: Paste
+        if (isMetaOrControl && keyId == LogicalKeyboardKey.keyV.keyId) {
+          Clipboard.getData('text/plain').then((data) {
+            final textToPaste = data?.text;
+            if (textToPaste != null && textToPaste.isNotEmpty) {
+              final latestState = latestStateRef.value;
+              final update = updateStateRef.value;
+              if (!latestState.isCollapsed) {
+                update(
+                  applyMutation(
+                    latestState,
+                    ReplaceRange(
+                      textToPaste,
+                      latestState.selectionStart,
+                      latestState.selectionEnd,
+                      selectionBase:
+                          latestState.selectionStart + textToPaste.length,
+                      selectionExtent:
+                          latestState.selectionStart + textToPaste.length,
+                      composingStart: -1,
+                      composingEnd: -1,
+                    ),
+                  ),
+                );
+              } else {
+                update(
+                  applyMutation(
+                    latestState,
+                    InsertText(
+                      textToPaste,
+                      latestState.selectionExtent,
+                      selectionBase:
+                          latestState.selectionExtent + textToPaste.length,
+                      selectionExtent:
+                          latestState.selectionExtent + textToPaste.length,
+                      composingStart: -1,
+                      composingEnd: -1,
+                    ),
+                  ),
+                );
+              }
+            }
+          });
+          return true;
+        }
+
+        // Arrow Left
+        if (keyId == LogicalKeyboardKey.arrowLeft.keyId) {
+          if (isWordModifier) {
+            int getWordLeft(int extent) {
+              if (extent <= 0) return 0;
+              int i = extent - 1;
+              while (i > 0 && !RegExp(r'\w').hasMatch(currentState.text[i])) {
+                i--;
+              }
+              final range = paragraph.getWordBoundary(
+                ui.TextPosition(offset: i),
+              );
+              return range.start;
+            }
+
+            final targetIdx = getWordLeft(currentState.selectionExtent);
+            if (isShift) {
+              currentUpdateState(
+                currentState.copyWith(selectionExtent: targetIdx),
+              );
+            } else {
+              currentUpdateState(
+                currentState.copyWith(
+                  selectionBase: targetIdx,
+                  selectionExtent: targetIdx,
+                ),
+              );
+            }
+          } else if (isShift) {
+            final nextIdx = (currentState.selectionExtent - 1).clamp(
+              0,
+              currentState.text.length,
+            );
+            currentUpdateState(currentState.copyWith(selectionExtent: nextIdx));
+          } else if (!currentState.isCollapsed) {
             final idx = currentState.selectionStart;
             currentUpdateState(
               currentState.copyWith(selectionBase: idx, selectionExtent: idx),
@@ -240,7 +380,45 @@ class TextEdit extends Component {
           }
           return true;
         } else if (keyId == LogicalKeyboardKey.arrowRight.keyId) {
-          if (!currentState.isCollapsed) {
+          if (isWordModifier) {
+            int getWordRight(int extent) {
+              if (extent >= currentState.text.length) {
+                return currentState.text.length;
+              }
+              int i = extent;
+              while (i < currentState.text.length &&
+                  !RegExp(r'\w').hasMatch(currentState.text[i])) {
+                i++;
+              }
+              if (i >= currentState.text.length) {
+                return currentState.text.length;
+              }
+              final range = paragraph.getWordBoundary(
+                ui.TextPosition(offset: i),
+              );
+              return range.end;
+            }
+
+            final targetIdx = getWordRight(currentState.selectionExtent);
+            if (isShift) {
+              currentUpdateState(
+                currentState.copyWith(selectionExtent: targetIdx),
+              );
+            } else {
+              currentUpdateState(
+                currentState.copyWith(
+                  selectionBase: targetIdx,
+                  selectionExtent: targetIdx,
+                ),
+              );
+            }
+          } else if (isShift) {
+            final nextIdx = (currentState.selectionExtent + 1).clamp(
+              0,
+              currentState.text.length,
+            );
+            currentUpdateState(currentState.copyWith(selectionExtent: nextIdx));
+          } else if (!currentState.isCollapsed) {
             final idx = currentState.selectionEnd;
             currentUpdateState(
               currentState.copyWith(selectionBase: idx, selectionExtent: idx),
@@ -258,18 +436,53 @@ class TextEdit extends Component {
             );
           }
           return true;
+        } else if (keyId == LogicalKeyboardKey.arrowUp.keyId) {
+          // Single line Arrow Up behaves as Home
+          if (isShift) {
+            currentUpdateState(currentState.copyWith(selectionExtent: 0));
+          } else {
+            currentUpdateState(
+              currentState.copyWith(selectionBase: 0, selectionExtent: 0),
+            );
+          }
+          return true;
+        } else if (keyId == LogicalKeyboardKey.arrowDown.keyId) {
+          // Single line Arrow Down behaves as End
+          if (isShift) {
+            currentUpdateState(
+              currentState.copyWith(selectionExtent: currentState.text.length),
+            );
+          } else {
+            currentUpdateState(
+              currentState.copyWith(
+                selectionBase: currentState.text.length,
+                selectionExtent: currentState.text.length,
+              ),
+            );
+          }
+          return true;
         } else if (keyId == LogicalKeyboardKey.home.keyId) {
-          currentUpdateState(
-            currentState.copyWith(selectionBase: 0, selectionExtent: 0),
-          );
+          if (isShift) {
+            currentUpdateState(currentState.copyWith(selectionExtent: 0));
+          } else {
+            currentUpdateState(
+              currentState.copyWith(selectionBase: 0, selectionExtent: 0),
+            );
+          }
           return true;
         } else if (keyId == LogicalKeyboardKey.end.keyId) {
-          currentUpdateState(
-            currentState.copyWith(
-              selectionBase: currentState.text.length,
-              selectionExtent: currentState.text.length,
-            ),
-          );
+          if (isShift) {
+            currentUpdateState(
+              currentState.copyWith(selectionExtent: currentState.text.length),
+            );
+          } else {
+            currentUpdateState(
+              currentState.copyWith(
+                selectionBase: currentState.text.length,
+                selectionExtent: currentState.text.length,
+              ),
+            );
+          }
           return true;
         } else if (keyId == LogicalKeyboardKey.backspace.keyId) {
           if (!currentState.isCollapsed) {

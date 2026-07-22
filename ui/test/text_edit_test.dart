@@ -881,6 +881,300 @@ void main() {
 
       view.unmount();
     });
+
+    testWidgets(
+      'Shift + Arrow Right extends selectionExtent preserving selectionBase',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Hello World',
+            focusNode: node,
+            value: const EditorStateSnapshot(
+              text: 'Hello World',
+              selectionBase: 2,
+              selectionExtent: 2,
+            ),
+            onChanged: (s) => currentState = s,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // Dispatch Shift Left key down
+        view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.shiftLeft.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+
+        // Dispatch Arrow Right key down
+        final handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowRight.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionBase, equals(2));
+        expect(currentState!.selectionExtent, equals(3));
+        expect(currentState!.isCollapsed, isFalse);
+
+        view.unmount();
+      },
+    );
+
+    testWidgets('Cmd+A / Ctrl+A selects all text in field', (tester) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Hello World',
+          focusNode: node,
+          value: const EditorStateSnapshot(
+            text: 'Hello World',
+            selectionBase: 2,
+            selectionExtent: 2,
+          ),
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Dispatch Meta Left key down
+      view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.metaLeft.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+
+      // Dispatch 'a' key down
+      final handled = view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.keyA.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: 'a',
+          synthesized: false,
+        ),
+      );
+      expect(handled, isTrue);
+      view.renderer.reconcile();
+
+      expect(currentState, isNotNull);
+      expect(currentState!.selectionBase, equals(0));
+      expect(currentState!.selectionExtent, equals(11));
+
+      view.unmount();
+    });
+
+    testWidgets(
+      'Arrow Up and Arrow Down in single line edit act as Home and End',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Hello World',
+            focusNode: node,
+            value: const EditorStateSnapshot(
+              text: 'Hello World',
+              selectionBase: 5,
+              selectionExtent: 5,
+            ),
+            onChanged: (s) => currentState = s,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // 1. Dispatch Arrow Up -> should act as Home (index 0)
+        var handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowUp.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionBase, equals(0));
+        expect(currentState!.selectionExtent, equals(0));
+
+        // 2. Dispatch Arrow Down -> should act as End (index 11)
+        handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowDown.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState!.selectionBase, equals(11));
+        expect(currentState!.selectionExtent, equals(11));
+
+        view.unmount();
+      },
+    );
+
+    testWidgets(
+      'Alt/Option or Ctrl + Arrow Right/Left navigates by word boundaries (first/last letter)',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Hello World',
+            focusNode: node,
+            value: const EditorStateSnapshot(
+              text: 'Hello World',
+              selectionBase: 0,
+              selectionExtent: 0,
+            ),
+            onChanged: (s) => currentState = s,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // Dispatch Alt Left key down
+        view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.altLeft.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+
+        // 1. Dispatch Arrow Right -> jump to end of "Hello" (index 5)
+        var handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowRight.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionBase, equals(5));
+        expect(currentState!.selectionExtent, equals(5));
+
+        // 2. Dispatch Arrow Right -> jump to end of "World" (index 11)
+        handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowRight.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState!.selectionBase, equals(11));
+        expect(currentState!.selectionExtent, equals(11));
+
+        // 3. Dispatch Arrow Left -> jump to start of "World" (index 6, 'W')
+        handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowLeft.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState!.selectionBase, equals(6));
+        expect(currentState!.selectionExtent, equals(6));
+
+        // 4. Dispatch Arrow Left -> jump to start of "Hello" (index 0, 'H')
+        handled = view.dispatchKeyData(
+          ui.KeyData(
+            type: ui.KeyEventType.down,
+            logical: LogicalKeyboardKey.arrowLeft.keyId,
+            physical: 0,
+            timeStamp: Duration.zero,
+            character: '',
+            synthesized: false,
+          ),
+        );
+        expect(handled, isTrue);
+        view.renderer.reconcile();
+
+        expect(currentState!.selectionBase, equals(0));
+        expect(currentState!.selectionExtent, equals(0));
+
+        view.unmount();
+      },
+    );
   });
 }
 
