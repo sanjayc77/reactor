@@ -738,4 +738,82 @@ void main() {
     // Next frame, it should have cleared
     expect(renderLogs.last, 'btn: tapped=false');
   });
+
+  test('GestureDetector onDoubleTap and onTripleTap multi-tap detection', () {
+    final host = MockHost();
+    final view = host.implicitView!;
+
+    int singleTapCount = 0;
+    int doubleTapCount = 0;
+    int tripleTapCount = 0;
+    ui.Offset? lastDoubleTapPosition;
+
+    final app = GestureDetector(
+      onTap: () => singleTapCount++,
+      onDoubleTap: (event) {
+        doubleTapCount++;
+        lastDoubleTapPosition = event.position;
+      },
+      onTripleTap: (event) {
+        tripleTapCount++;
+      },
+      child: const SizedBox(width: 200, height: 200),
+    );
+
+    view.mount(app, host: host);
+    view.renderer.reconcile();
+
+    void dispatchClickAt(double x, double y, Duration timestamp) {
+      host.onPointerDataPacket!(
+        ui.PointerDataPacket(
+          data: [
+            ui.PointerData(
+              viewId: 0,
+              change: ui.PointerChange.down,
+              physicalX: x,
+              physicalY: y,
+              device: 1,
+              timeStamp: timestamp,
+            ),
+          ],
+        ),
+      );
+      host.onPointerDataPacket!(
+        ui.PointerDataPacket(
+          data: [
+            ui.PointerData(
+              viewId: 0,
+              change: ui.PointerChange.up,
+              physicalX: x,
+              physicalY: y,
+              device: 1,
+              timeStamp: timestamp + const Duration(milliseconds: 20),
+            ),
+          ],
+        ),
+      );
+      view.renderer.reconcile();
+    }
+
+    // 1st click
+    dispatchClickAt(50.0, 50.0, const Duration(milliseconds: 100));
+    expect(singleTapCount, equals(1));
+    expect(doubleTapCount, equals(0));
+    expect(tripleTapCount, equals(0));
+
+    // 2nd click within 200ms -> should trigger double tap
+    dispatchClickAt(52.0, 50.0, const Duration(milliseconds: 300));
+    expect(singleTapCount, equals(2));
+    expect(doubleTapCount, equals(1));
+    expect(tripleTapCount, equals(0));
+    expect(lastDoubleTapPosition, equals(const ui.Offset(52.0, 50.0)));
+
+    // 3rd click within 200ms -> should trigger triple tap
+    dispatchClickAt(53.0, 50.0, const Duration(milliseconds: 500));
+    expect(singleTapCount, equals(3));
+    expect(doubleTapCount, equals(1));
+    expect(tripleTapCount, equals(1));
+
+    view.unmount();
+  });
 }

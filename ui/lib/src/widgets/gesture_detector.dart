@@ -11,6 +11,8 @@ class GestureDetector extends Component {
   final void Function(PointerExitEvent)? onPointerExit;
   final void Function(PointerScrollEvent)? onPointerScroll;
   final void Function()? onTap;
+  final void Function(PointerDownEvent)? onDoubleTap;
+  final void Function(PointerDownEvent)? onTripleTap;
   final void Function(PointerDownEvent)? onTapDown;
   final void Function(PointerUpEvent)? onTapUp;
   final void Function()? onTapCancel;
@@ -31,6 +33,8 @@ class GestureDetector extends Component {
     this.onPointerExit,
     this.onPointerScroll,
     this.onTap,
+    this.onDoubleTap,
+    this.onTripleTap,
     this.onTapDown,
     this.onTapUp,
     this.onTapCancel,

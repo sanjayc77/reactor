@@ -590,6 +590,52 @@ class TextEdit extends Component {
           ),
         );
       },
+      onDoubleTap: (event) {
+        focusManager?.requestFocus(node);
+        final localOffset =
+            event.localPosition -
+            ui.Offset(padding.left, padding.top) +
+            scrollOffsetRef.value;
+        final position = paragraph.getPositionForOffset(localOffset);
+        final range = paragraph.getWordBoundary(position);
+        updateState(
+          latestStateRef.value.copyWith(
+            selectionBase: range.start,
+            selectionExtent: range.end,
+          ),
+        );
+      },
+      onTripleTap: (event) {
+        focusManager?.requestFocus(node);
+        final localOffset =
+            event.localPosition -
+            ui.Offset(padding.left, padding.top) +
+            scrollOffsetRef.value;
+        final position = paragraph.getPositionForOffset(localOffset);
+        final text = latestStateRef.value.text;
+
+        int pStart = 0;
+        int pEnd = text.length;
+        if (text.contains('\n')) {
+          final lastNl = text.lastIndexOf(
+            '\n',
+            (position.offset - 1).clamp(0, text.length),
+          );
+          pStart = lastNl == -1 ? 0 : lastNl + 1;
+          final nextNl = text.indexOf(
+            '\n',
+            position.offset.clamp(0, text.length),
+          );
+          pEnd = nextNl == -1 ? text.length : nextNl;
+        }
+
+        updateState(
+          latestStateRef.value.copyWith(
+            selectionBase: pStart,
+            selectionExtent: pEnd,
+          ),
+        );
+      },
       onPanStart: (event) {
         focusManager?.requestFocus(node);
         final localOffset =

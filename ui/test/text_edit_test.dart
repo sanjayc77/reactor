@@ -1175,6 +1175,82 @@ void main() {
         view.unmount();
       },
     );
+
+    testWidgets(
+      'Double-click selects word and triple-click selects paragraph',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: 'Hello World',
+            focusNode: node,
+            value: const EditorStateSnapshot(
+              text: 'Hello World',
+              selectionBase: 0,
+              selectionExtent: 0,
+            ),
+            onChanged: (s) => currentState = s,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        void dispatchClickAt(double x, double y, Duration timestamp) {
+          mockHost.onPointerDataPacket!(
+            ui.PointerDataPacket(
+              data: [
+                ui.PointerData(
+                  viewId: 0,
+                  change: ui.PointerChange.down,
+                  physicalX: x,
+                  physicalY: y,
+                  device: 1,
+                  timeStamp: timestamp,
+                ),
+              ],
+            ),
+          );
+          mockHost.onPointerDataPacket!(
+            ui.PointerDataPacket(
+              data: [
+                ui.PointerData(
+                  viewId: 0,
+                  change: ui.PointerChange.up,
+                  physicalX: x,
+                  physicalY: y,
+                  device: 1,
+                  timeStamp: timestamp + const Duration(milliseconds: 20),
+                ),
+              ],
+            ),
+          );
+          view.renderer.reconcile();
+        }
+
+        // 1. First click at x=10 (over "Hello") -> caret set
+        dispatchClickAt(10.0, 10.0, const Duration(milliseconds: 100));
+
+        // 2. Second click at x=10 -> double-click selects word "Hello"
+        dispatchClickAt(10.0, 10.0, const Duration(milliseconds: 250));
+        expect(currentState, isNotNull);
+        expect(currentState!.selectionBase, equals(0));
+        expect(currentState!.selectionExtent, equals(5));
+
+        // 3. Third click at x=10 -> triple-click selects full text
+        dispatchClickAt(10.0, 10.0, const Duration(milliseconds: 400));
+        expect(currentState!.selectionBase, equals(0));
+        expect(currentState!.selectionExtent, equals(11));
+
+        view.unmount();
+      },
+    );
   });
 }
 

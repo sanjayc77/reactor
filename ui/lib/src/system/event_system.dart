@@ -19,6 +19,7 @@ class EventSystem extends Component {
     final hoveredFiberIdsByPointer = useRef<Map<int, Set<int>>>({});
     final arenaManager = useRef(GestureArenaManager());
     final activeRecognizers = useRef<Map<int, List<dynamic>>>({});
+    final tapTracker = useRef<Map<int, _TapHistory>>({});
 
     final (globalHoveredFibers, setGlobalHoveredFibers) = useState<Set<int>>(
       const {},
@@ -46,6 +47,7 @@ class EventSystem extends Component {
           hoveredFiberIdsByPointer: hoveredFiberIdsByPointer,
           arenaManager: arenaManager,
           activeRecognizers: activeRecognizers,
+          tapTracker: tapTracker,
           hoveredRef: hoveredRef,
           pressedRef: pressedRef,
           setGlobalHoveredFibers: setGlobalHoveredFibers,
@@ -79,6 +81,7 @@ class EventSystem extends Component {
     required Ref<Map<int, Set<int>>> hoveredFiberIdsByPointer,
     required Ref<GestureArenaManager> arenaManager,
     required Ref<Map<int, List<dynamic>>> activeRecognizers,
+    required Ref<Map<int, _TapHistory>> tapTracker,
     required Ref<Set<int>> hoveredRef,
     required Ref<Set<int>> pressedRef,
     required void Function(Set<int>) setGlobalHoveredFibers,
@@ -132,6 +135,7 @@ class EventSystem extends Component {
           setGlobalTappedFibers: setGlobalTappedFibers,
           arenaManager: arenaManager,
           activeRecognizers: activeRecognizers,
+          tapTracker: tapTracker,
         );
         break;
       case ui.PointerChange.move:
@@ -174,6 +178,7 @@ class EventSystem extends Component {
     required void Function(Set<int>) setGlobalTappedFibers,
     required Ref<GestureArenaManager> arenaManager,
     required Ref<Map<int, List<dynamic>>> activeRecognizers,
+    required Ref<Map<int, _TapHistory>> tapTracker,
   }) {
     ctx.bubblePointerEvent<PointerDownEvent>(
       PointerDownEvent.new,
@@ -189,6 +194,8 @@ class EventSystem extends Component {
       if (comp is GestureDetector) {
         final hasTap =
             comp.onTap != null ||
+            comp.onDoubleTap != null ||
+            comp.onTripleTap != null ||
             comp.onTapDown != null ||
             comp.onTapUp != null ||
             comp.onTapCancel != null;
@@ -212,6 +219,34 @@ class EventSystem extends Component {
               });
               setGlobalTappedFibers(tappedIds);
               comp.onTap?.call();
+
+              final now = ctx.timeStamp;
+              final pos = ctx.logicalOffset;
+              final history = tapTracker.value[f.id];
+
+              int count = 1;
+              if (history != null) {
+                final timeDiff = now - history.lastTime;
+                final dist = (pos - history.lastPosition).distance;
+                final slop =
+                    comp.touchSlop ??
+                    (ctx.kind == ui.PointerDeviceKind.mouse ? 2.0 : 18.0);
+                if (timeDiff <= const Duration(milliseconds: 300) &&
+                    dist <= slop * 2.0) {
+                  count = history.count + 1;
+                }
+              }
+              tapTracker.value[f.id] = _TapHistory(
+                count: count,
+                lastTime: now,
+                lastPosition: pos,
+              );
+
+              if (count == 2) {
+                comp.onDoubleTap?.call(tapEvent);
+              } else if (count >= 3) {
+                comp.onTripleTap?.call(tapEvent);
+              }
             },
             onTapDown: comp.onTapDown,
             onTapUp: comp.onTapUp,
@@ -529,4 +564,16 @@ class _PointerEventContext {
       }
     }
   }
+}
+
+class _TapHistory {
+  final int count;
+  final Duration lastTime;
+  final ui.Offset lastPosition;
+
+  const _TapHistory({
+    required this.count,
+    required this.lastTime,
+    required this.lastPosition,
+  });
 }
