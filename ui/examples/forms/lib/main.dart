@@ -12,14 +12,6 @@ class FormsApp extends Component {
 
   @override
   Iterable<Component>? render() {
-    final (controlledVal, setControlledVal) = useState(
-      const EditorStateSnapshot(
-        text: 'UPPERCASE ONLY',
-        selectionBase: 14,
-        selectionExtent: 14,
-      ),
-    );
-
     // Default container styling using Style
     final containerStyle = const Style(
       padding: EdgeInsets.all(32.0),
@@ -108,7 +100,7 @@ class FormsApp extends Component {
 
               const SizedBox(height: 16),
 
-              // Field 3: Controlled Field (with Uppercase Transformation)
+              // Field 3: Multiline Text Area (5 lines height)
               const Box(
                 styles: Style(
                   textStyle: TextStyle(
@@ -117,18 +109,16 @@ class FormsApp extends Component {
                     color: ui.Color(0xFF374151),
                   ),
                 ),
-                child: Text('Controlled Uppercase Field'),
+                child: Text('Multiline Text Area (5 lines)'),
               ),
               const SizedBox(height: 8),
               Box(
                 styles: inputStyle,
-                child: TextEdit(
-                  value: controlledVal,
-                  style: const TextStyle(fontSize: 16.0),
-                  onChanged: (nextState) {
-                    final upperText = nextState.text.toUpperCase();
-                    setControlledVal(nextState.copyWith(text: upperText));
-                  },
+                child: const TextEdit(
+                  initialText: 'This is line 1.\nPress Enter for line 2.',
+                  style: TextStyle(fontSize: 16.0),
+                  minLines: 5,
+                  maxLines: 5,
                 ),
               ),
 

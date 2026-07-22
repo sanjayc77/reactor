@@ -1010,13 +1010,14 @@ extension TextStyleUiExt on TextStyle {
 
   /// Converts this style to a [ui.ParagraphStyle] for use with
   /// [ui.ParagraphBuilder].
-  ui.ParagraphStyle toParagraphStyle() {
+  ui.ParagraphStyle toParagraphStyle({int? maxLines}) {
     return ui.ParagraphStyle(
       fontSize: fontSize,
       fontWeight: fontWeight,
       fontStyle: fontStyle,
       fontFamily: fontFamily ?? _defaultFont,
       height: height,
+      maxLines: maxLines,
     );
   }
 }

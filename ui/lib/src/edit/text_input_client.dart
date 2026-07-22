@@ -21,15 +21,19 @@ class ReactorTextInputClient implements DeltaTextInputClient {
   ReactorTextInputClient({required this.onMutations, this.onAction});
 
   /// Opens the connection to the native OS keyboard/IME.
-  void attach(EditorStateSnapshot state) {
+  void attach(
+    EditorStateSnapshot state, {
+    TextInputConfiguration? configuration,
+  }) {
     _currentTextLength = state.text.length;
     _connection = TextInput.attach(
       this,
-      const TextInputConfiguration(
-        inputType: TextInputType.text,
-        inputAction: TextInputAction.done,
-        enableDeltaModel: true, // Streams operational changes, not raw strings
-      ),
+      configuration ??
+          const TextInputConfiguration(
+            inputType: TextInputType.text,
+            inputAction: TextInputAction.done,
+            enableDeltaModel: true,
+          ),
     );
     _connection?.show();
     synchronize(state);

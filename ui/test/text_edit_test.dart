@@ -1251,6 +1251,69 @@ void main() {
         view.unmount();
       },
     );
+
+    testWidgets('Enter key inserts newline in multiline TextEdit', (
+      tester,
+    ) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Line 1',
+          focusNode: node,
+          minLines: 3,
+          maxLines: 3,
+          value: const EditorStateSnapshot(
+            text: 'Line 1',
+            selectionBase: 6,
+            selectionExtent: 6,
+          ),
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Dispatch Enter key down -> should insert \n
+      final handled = view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.enter.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '\n',
+          synthesized: false,
+        ),
+      );
+      expect(handled, isTrue);
+      view.renderer.reconcile();
+
+      expect(currentState, isNotNull);
+      expect(currentState!.text, equals('Line 1\n'));
+      expect(currentState!.selectionBase, equals(7));
+      expect(currentState!.selectionExtent, equals(7));
+
+      // Arrow Up in multiline should NOT act as Home (0)
+      final handledUp = view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowUp.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      expect(handledUp, isFalse);
+
+      view.unmount();
+    });
   });
 }
 

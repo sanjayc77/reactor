@@ -30,19 +30,43 @@ class TextEdit extends Component {
   /// Whether this text edit should focus itself upon mount.
   final bool autofocus;
 
+  /// Minimum lines to display.
+  final int? minLines;
+
+  /// Maximum lines to display.
+  final int? maxLines;
+
+  /// Called when user submits single line (e.g. Enter key).
+  final void Function(String)? onSubmitted;
+
+  /// Whether this text edit supports multiline editing.
+  bool get isMultiline => maxLines == null || maxLines! > 1;
+
   const TextEdit({
     super.key,
     this.value,
     this.initialText = '',
     this.onChanged,
+    this.onSubmitted,
     this.style,
     this.focusNode,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     this.autofocus = false,
+    this.minLines = 1,
+    this.maxLines = 1,
   });
 
   @override
-  get props => (value, initialText, style, focusNode, padding, autofocus);
+  get props => (
+    value,
+    initialText,
+    style,
+    focusNode,
+    padding,
+    autofocus,
+    minLines,
+    maxLines,
+  );
 
   @override
   Iterable<Component>? render() {
@@ -109,7 +133,18 @@ class TextEdit extends Component {
 
     useEffect(() {
       if (isFocused) {
-        keyboardClient.attach(state);
+        keyboardClient.attach(
+          state,
+          configuration: TextInputConfiguration(
+            inputType: isMultiline
+                ? TextInputType.multiline
+                : TextInputType.text,
+            inputAction: isMultiline
+                ? TextInputAction.newline
+                : TextInputAction.done,
+            enableDeltaModel: true,
+          ),
+        );
       } else {
         if (focusManager?.focusedNode == null) {
           keyboardClient.detach();
@@ -120,7 +155,7 @@ class TextEdit extends Component {
           keyboardClient.detach();
         }
       };
-    }, [isFocused, focusManager]);
+    }, [isFocused, focusManager, isMultiline]);
 
     useEffect(() {
       if (isFocused && keyboardClient.isAttached) {
@@ -151,14 +186,17 @@ class TextEdit extends Component {
           .merge(style);
       final resolvedColor = theme.resolve(effectiveStyle.color);
 
-      final pb = ui.ParagraphBuilder(effectiveStyle.toParagraphStyle())
-        ..pushStyle(effectiveStyle.toTextStyle(color: resolvedColor))
-        ..addText(
-          state.text.isEmpty ? ' ' : state.text,
-        ); // Non-empty to avoid layout height collapse
+      final pb =
+          ui.ParagraphBuilder(
+              effectiveStyle.toParagraphStyle(maxLines: maxLines),
+            )
+            ..pushStyle(effectiveStyle.toTextStyle(color: resolvedColor))
+            ..addText(
+              state.text.isEmpty ? ' ' : state.text,
+            ); // Non-empty to avoid layout height collapse
 
       return pb.build()..layout(ui.ParagraphConstraints(width: paragraphWidth));
-    }, [state.text, style, defaultStyle, theme, paragraphWidth]);
+    }, [state.text, style, defaultStyle, theme, paragraphWidth, maxLines]);
 
     // 6. Caret Rect & Scroll Offset Calculation (synchronous auto-scroll)
     final scrollOffsetRef = useRef<ui.Offset>(ui.Offset.zero);
@@ -169,6 +207,15 @@ class TextEdit extends Component {
       }
       final offset = state.selectionExtent;
       if (offset >= state.text.length) {
+        if (state.text.endsWith('\n')) {
+          final lineMetrics = paragraph.computeLineMetrics();
+          if (lineMetrics.isNotEmpty) {
+            final lastLine = lineMetrics.last;
+            final top = lastLine.baseline + lastLine.descent;
+            final height = lastLine.height;
+            return ui.Rect.fromLTWH(0.0, top, 0.0, height);
+          }
+        }
         final boxes = paragraph.getBoxesForRange(
           state.text.length - 1,
           state.text.length,
@@ -437,30 +484,36 @@ class TextEdit extends Component {
           }
           return true;
         } else if (keyId == LogicalKeyboardKey.arrowUp.keyId) {
-          // Single line Arrow Up behaves as Home
-          if (isShift) {
-            currentUpdateState(currentState.copyWith(selectionExtent: 0));
-          } else {
-            currentUpdateState(
-              currentState.copyWith(selectionBase: 0, selectionExtent: 0),
-            );
+          if (!isMultiline) {
+            // Single line Arrow Up behaves as Home
+            if (isShift) {
+              currentUpdateState(currentState.copyWith(selectionExtent: 0));
+            } else {
+              currentUpdateState(
+                currentState.copyWith(selectionBase: 0, selectionExtent: 0),
+              );
+            }
+            return true;
           }
-          return true;
         } else if (keyId == LogicalKeyboardKey.arrowDown.keyId) {
-          // Single line Arrow Down behaves as End
-          if (isShift) {
-            currentUpdateState(
-              currentState.copyWith(selectionExtent: currentState.text.length),
-            );
-          } else {
-            currentUpdateState(
-              currentState.copyWith(
-                selectionBase: currentState.text.length,
-                selectionExtent: currentState.text.length,
-              ),
-            );
+          if (!isMultiline) {
+            // Single line Arrow Down behaves as End
+            if (isShift) {
+              currentUpdateState(
+                currentState.copyWith(
+                  selectionExtent: currentState.text.length,
+                ),
+              );
+            } else {
+              currentUpdateState(
+                currentState.copyWith(
+                  selectionBase: currentState.text.length,
+                  selectionExtent: currentState.text.length,
+                ),
+              );
+            }
+            return true;
           }
-          return true;
         } else if (keyId == LogicalKeyboardKey.home.keyId) {
           if (isShift) {
             currentUpdateState(currentState.copyWith(selectionExtent: 0));
@@ -548,14 +601,46 @@ class TextEdit extends Component {
             );
           }
           return true;
+        } else if (keyId == LogicalKeyboardKey.enter.keyId ||
+            keyId == LogicalKeyboardKey.numpadEnter.keyId) {
+          if (isMultiline) {
+            final start = currentState.selectionStart;
+            final end = currentState.selectionEnd;
+            final nextState = applyMutation(
+              currentState,
+              ReplaceRange(
+                '\n',
+                start,
+                end,
+                selectionBase: start + 1,
+                selectionExtent: start + 1,
+                composingStart: -1,
+                composingEnd: -1,
+              ),
+            );
+            currentUpdateState(nextState);
+          } else {
+            onSubmitted?.call(currentState.text);
+          }
+          return true;
         }
         return false;
       };
       return () => node.onKeyEvent = null;
-    }, [node]);
+    }, [node, isMultiline, onSubmitted]);
 
     // Gestures and Drag selection
     final dragStartRef = useRef<ui.Offset?>(null);
+
+    final lineMetrics = paragraph.computeLineMetrics();
+    final double singleLineHeight = lineMetrics.isNotEmpty
+        ? lineMetrics.first.height
+        : (style?.fontSize ?? 16.0) * (style?.height ?? 1.2);
+    final double minH = (minLines ?? 1) * singleLineHeight;
+    final double maxH = maxLines != null
+        ? maxLines! * singleLineHeight
+        : double.infinity;
+    final double layoutHeight = paragraph.height.clamp(minH, maxH);
 
     final textRender = Render(
       painter: TextEditPainter(
@@ -569,9 +654,7 @@ class TextEdit extends Component {
         scrollOffset: scrollOffsetRef.value,
         caretRect: caretRect,
       ),
-      delegate: FixedSizeLayoutDelegate(
-        ui.Size(paragraphWidth, paragraph.height),
-      ),
+      delegate: FixedSizeLayoutDelegate(ui.Size(paragraphWidth, layoutHeight)),
     );
 
     return GestureDetector(
