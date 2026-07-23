@@ -1598,6 +1598,212 @@ void main() {
 
       view.unmount();
     });
+
+    testWidgets(
+      'PointerScrollEvent updates 2D viewport scroll offset without altering'
+      ' selection',
+      (tester) async {
+        EditorStateSnapshot? currentState;
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        const initialSelection = EditorStateSnapshot(
+          text: 'Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7',
+          selectionBase: 0,
+          selectionExtent: 0,
+        );
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText:
+                'Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7',
+            focusNode: node,
+            minLines: 3,
+            maxLines: 3,
+            value: initialSelection,
+            onChanged: (s) => currentState = s,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        // Dispatch pointer scroll event (scroll down by 40px)
+        view.dispatchPointerData(
+          const ui.PointerData(
+            change: ui.PointerChange.hover,
+            physicalX: 35.0,
+            physicalY: 35.0,
+            signalKind: ui.PointerSignalKind.scroll,
+            scrollDeltaY: 40.0,
+          ),
+        );
+        view.renderer.reconcile();
+
+        // Selection remains untouched (scroll does not change text selection)
+        final effectiveState = currentState ?? initialSelection;
+        expect(effectiveState.selectionBase, equals(0));
+        expect(effectiveState.selectionExtent, equals(0));
+
+        TextEditPainter findPainter() {
+          TextEditPainter? found;
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              found = layout.painter as TextEditPainter;
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
+            }
+          }
+
+          walk(view.layout!);
+          return found!;
+        }
+
+        final painter = findPainter();
+        expect(painter.scrollOffset.dy, greaterThan(0.0));
+
+        view.unmount();
+      },
+    );
+
+    testWidgets('Vertical caret auto-scrolling updates Y viewport offset', (
+      tester,
+    ) async {
+      EditorStateSnapshot? currentState;
+      final node = FocusNode();
+      FocusManager? focusManager;
+
+      final app = MockComponent(
+        onCapture: (fm) => focusManager = fm,
+        child: TextEdit(
+          initialText: 'Line 1\nLine 2\nLine 3\nLine 4\nLine 5',
+          focusNode: node,
+          minLines: 2,
+          maxLines: 2,
+          onChanged: (s) => currentState = s,
+        ),
+      );
+
+      view.mount(app, host: mockHost);
+      view.renderer.reconcile();
+      focusManager!.requestFocus(node);
+      view.renderer.reconcile();
+
+      // Press Arrow Down to navigate down lines past visible viewport
+      view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowDown.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      view.renderer.reconcile();
+
+      view.dispatchKeyData(
+        ui.KeyData(
+          type: ui.KeyEventType.down,
+          logical: LogicalKeyboardKey.arrowDown.keyId,
+          physical: 0,
+          timeStamp: Duration.zero,
+          character: '',
+          synthesized: false,
+        ),
+      );
+      view.renderer.reconcile();
+
+      expect(currentState, isNotNull);
+      expect(currentState!.selectionBase, greaterThan(0));
+
+      TextEditPainter findPainter() {
+        TextEditPainter? found;
+        void walk(Layout layout) {
+          if (layout.painter is TextEditPainter) {
+            found = layout.painter as TextEditPainter;
+          }
+          if (layout.children != null) {
+            for (final child in layout.children!) {
+              walk(child);
+            }
+          }
+        }
+
+        walk(view.layout!);
+        return found!;
+      }
+
+      final painter = findPainter();
+      expect(painter.scrollOffset.dy, greaterThan(0.0));
+
+      view.unmount();
+    });
+
+    testWidgets(
+      'Caret blink / periodic re-render preserves scroll offset on multiline TextEdit',
+      (tester) async {
+        final node = FocusNode();
+        FocusManager? focusManager;
+
+        const text = 'Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7';
+        const initialSelection = EditorStateSnapshot(
+          text: text,
+          selectionBase: text.length,
+          selectionExtent: text.length,
+        );
+
+        final app = MockComponent(
+          onCapture: (fm) => focusManager = fm,
+          child: TextEdit(
+            initialText: text,
+            focusNode: node,
+            minLines: 3,
+            maxLines: 3,
+            value: initialSelection,
+          ),
+        );
+
+        view.mount(app, host: mockHost);
+        view.renderer.reconcile();
+        focusManager!.requestFocus(node);
+        view.renderer.reconcile();
+
+        TextEditPainter findPainter() {
+          TextEditPainter? found;
+          void walk(Layout layout) {
+            if (layout.painter is TextEditPainter) {
+              found = layout.painter as TextEditPainter;
+            }
+            if (layout.children != null) {
+              for (final child in layout.children!) {
+                walk(child);
+              }
+            }
+          }
+
+          walk(view.layout!);
+          return found!;
+        }
+
+        final initialScrollY = findPainter().scrollOffset.dy;
+        expect(initialScrollY, greaterThan(0.0));
+
+        // Reconcile again (simulating caret blink re-render)
+        view.renderer.reconcile();
+
+        final subsequentScrollY = findPainter().scrollOffset.dy;
+        expect(subsequentScrollY, equals(initialScrollY));
+
+        view.unmount();
+      },
+    );
   });
 }
 

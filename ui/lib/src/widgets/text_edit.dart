@@ -74,8 +74,8 @@ class TextEdit extends Component {
     final (localState, setLocalState) = useState(
       EditorStateSnapshot(
         text: initialText,
-        selectionBase: initialText.length,
-        selectionExtent: initialText.length,
+        selectionBase: 0,
+        selectionExtent: 0,
       ),
     );
 
@@ -186,14 +186,11 @@ class TextEdit extends Component {
           .merge(style);
       final resolvedColor = theme.resolve(effectiveStyle.color);
 
-      final pb =
-          ui.ParagraphBuilder(
-              effectiveStyle.toParagraphStyle(maxLines: maxLines),
-            )
-            ..pushStyle(effectiveStyle.toTextStyle(color: resolvedColor))
-            ..addText(
-              state.text.isEmpty ? ' ' : state.text,
-            ); // Non-empty to avoid layout height collapse
+      final pb = ui.ParagraphBuilder(effectiveStyle.toParagraphStyle())
+        ..pushStyle(effectiveStyle.toTextStyle(color: resolvedColor))
+        ..addText(
+          state.text.isEmpty ? ' ' : state.text,
+        ); // Non-empty to avoid layout height collapse
 
       return pb.build()..layout(ui.ParagraphConstraints(width: paragraphWidth));
     }, [state.text, style, defaultStyle, theme, paragraphWidth, maxLines]);
@@ -210,7 +207,10 @@ class TextEdit extends Component {
     final double layoutHeight = paragraph.height.clamp(minH, maxH);
 
     // 7. Caret Rect & Scroll Offset Calculation (synchronous auto-scroll)
-    final scrollOffsetRef = useRef<ui.Offset>(ui.Offset.zero);
+    final (scrollOffsetState, setScrollOffsetState) = useState<ui.Offset>(
+      ui.Offset.zero,
+    );
+    final scrollOffsetRef = useRef<ui.Offset>(scrollOffsetState);
     final stickyXColumnRef = useRef<double?>(null);
 
     final paragraphRef = useRef<ui.Paragraph>(paragraph);
@@ -332,19 +332,51 @@ class TextEdit extends Component {
       return rawIdx.clamp(lStart, lEnd);
     }
 
-    final caretRect = getCaretRect();
-    final double caretX = caretRect.left;
-    final double viewportWidth = paragraphWidth;
-    double nextScrollX = scrollOffsetRef.value.dx;
+    final lastStateRef = useRef<EditorStateSnapshot?>(null);
+    final bool selectionChanged =
+        lastStateRef.value == null ||
+        lastStateRef.value!.text != state.text ||
+        lastStateRef.value!.selectionBase != state.selectionBase ||
+        lastStateRef.value!.selectionExtent != state.selectionExtent;
+    lastStateRef.value = state;
 
-    if (caretX < nextScrollX) {
-      nextScrollX = caretX;
-    } else if (caretX > nextScrollX + viewportWidth - 20) {
-      nextScrollX = caretX - viewportWidth + 20;
+    final caretRect = getCaretRect();
+    final double viewportWidth = paragraphWidth;
+    final double viewportHeight = layoutHeight;
+
+    double nextScrollX = scrollOffsetRef.value.dx;
+    double nextScrollY = scrollOffsetRef.value.dy;
+
+    final double maxScrollX = (paragraph.longestLine - viewportWidth).clamp(
+      0.0,
+      double.infinity,
+    );
+    final double maxScrollY = (paragraph.height - viewportHeight).clamp(
+      0.0,
+      double.infinity,
+    );
+
+    if (selectionChanged) {
+      final double caretX = caretRect.left;
+      if (caretX < nextScrollX) {
+        nextScrollX = caretX;
+      } else if (caretX > nextScrollX + viewportWidth - 20) {
+        nextScrollX = caretX - viewportWidth + 20;
+      }
+
+      final double caretTop = caretRect.top;
+      final double caretBottom = caretRect.bottom;
+      if (caretTop < nextScrollY) {
+        nextScrollY = caretTop;
+      } else if (caretBottom > nextScrollY + viewportHeight) {
+        nextScrollY = caretBottom - viewportHeight;
+      }
     }
-    final maxScrollX = paragraph.longestLine - viewportWidth;
-    nextScrollX = nextScrollX.clamp(0.0, maxScrollX < 0 ? 0.0 : maxScrollX);
-    scrollOffsetRef.value = ui.Offset(nextScrollX, 0.0);
+
+    nextScrollX = nextScrollX.clamp(0.0, maxScrollX);
+    nextScrollY = nextScrollY.clamp(0.0, maxScrollY);
+
+    scrollOffsetRef.value = ui.Offset(nextScrollX, nextScrollY);
 
     // 7. Physical Keyboard Events (Arrow left/right, backspace, delete, home, end)
     useEffect(() {
@@ -895,6 +927,24 @@ class TextEdit extends Component {
       },
       onPanEnd: () {
         dragStartRef.value = null;
+      },
+      onPointerScroll: (event) {
+        final double maxScrollX = (paragraph.longestLine - paragraphWidth)
+            .clamp(0.0, double.infinity);
+        final double maxScrollY = (paragraph.height - layoutHeight).clamp(
+          0.0,
+          double.infinity,
+        );
+
+        final cur = scrollOffsetRef.value;
+        final nextX = (cur.dx + event.scrollDelta.dx).clamp(0.0, maxScrollX);
+        final nextY = (cur.dy + event.scrollDelta.dy).clamp(0.0, maxScrollY);
+
+        if (cur.dx != nextX || cur.dy != nextY) {
+          final nextOffset = ui.Offset(nextX, nextY);
+          scrollOffsetRef.value = nextOffset;
+          setScrollOffsetState(nextOffset);
+        }
       },
       child: padding == EdgeInsets.zero
           ? textRender
