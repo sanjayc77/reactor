@@ -1,0 +1,1 @@
+wgpu is a Reactor sub-project to use GPU programming using the `reactor_core` framework and is inspired by `use.gpu` (https://gitlab.com/unconed/use.gpu) typescript library by Steve Wittens.

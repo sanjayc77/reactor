@@ -3,3 +3,6 @@ include: package:lints/recommended.yaml
 analyzer:
   errors:
     implementation_imports: ignore
+  exclude:
+    - build/**
+    - macos/**
